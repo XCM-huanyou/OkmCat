@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <title>OkmCat Icon Renderer</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: linear-gradient(180deg, #fbfdff 0%, #eaf4fd 55%, #d8ecfc 100%);
+      }
+      canvas {
+        display: block;
+        width: 74vw;
+        height: 74vh;
+        margin: 13vh auto 0;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="icon-canvas"></canvas>
+    <script type="module">
+      import { DEFAULT_BUILTIN_CATS } from '/src/catSkins.ts';
+
+      const params = new URLSearchParams(window.location.search);
+      const mode = params.get('mode') === '2d' ? '2d' : '3d';
+      const orient = params.get('orient') === 'cat' ? 'cat' : 'viewer';
+      const layout = params.get('layout') === '108' ? '108' : '65';
+      const pad = Math.max(0, Math.min(0.4, Number(params.get('pad') ?? 0.26)));
+      const skin = DEFAULT_BUILTIN_CATS.find((c) => c.id === 'okcat') ?? DEFAULT_BUILTIN_CATS[0];
+      const canvas = document.getElementById('icon-canvas');
+      canvas.style.width = `${(1 - pad) * 100}vw`;
+      canvas.style.height = `${(1 - pad) * 100}vh`;
+      canvas.style.margin = `${(pad / 2) * 100}vh auto 0`;
+
+      // Home-row keys held down so both paws rest on the keycaps (typing pose)
+      const HOLD_VKS = [0x46, 0x4a]; // F + J
+
+      if (mode === '2d') {
+        const { OkmCatEngine } = await import('/src/catEngine.ts');
+        const engine = new OkmCatEngine(canvas, { embedded: true });
+        engine.showKeyBubbles = false;
+        engine.setCatAppearance(skin.id, skin);
+        engine.setKeyboardConfig(layout, orient);
+        engine.resize();
+        engine.start();
+        setTimeout(() => {
+          for (const vk of HOLD_VKS) engine.onKeyDown(vk, false);
+        }, 600);
+      } else {
+        const { OkmCatEngine3D } = await import('/src/catEngine3d.ts');
+        const engine3d = new OkmCatEngine3D(canvas, { embedded: true });
+        engine3d.showKeyBubbles = false;
+        engine3d.setRenderStyle('3d');
+        engine3d.setCatSkin(skin);
+        engine3d.setCollar('none');
+        engine3d.setHeadphones(false);
+        engine3d.setKeyboardConfig(layout, orient);
+        engine3d.resize();
+        engine3d.start();
+        setTimeout(() => {
+          for (const vk of HOLD_VKS) engine3d.onKeyDown(vk, false);
+        }, 600);
+      }
+    </script>
+  </body>
+</html>
