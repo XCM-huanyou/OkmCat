@@ -102,6 +102,7 @@
       <div class="nav-right">
         <nav class="nav-links" aria-label="主导航" data-i18n-aria="nav.mainAria">
           <a href="#playground" data-i18n="nav.playground">在线试玩</a>
+          <a href="#perform" data-i18n="nav.perform">演奏</a>
           <a href="#download" data-i18n="nav.download">立即下载</a>
           <a href="#features" data-i18n="nav.features">核心特性</a>
           <a href="#mcp" data-i18n="nav.mcp">AI 捏猫</a>
@@ -142,6 +143,10 @@
             <span id="hero-primary-dl-label">免费下载 Windows 版（2.16 MB）</span>
           </a>
           <a class="btn-outline" href="#download" data-i18n="hero.allPlatforms">全部平台与版本</a>
+          <a class="btn-perform-hero" href="#perform" id="hero-perform-btn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            <span data-i18n="hero.performBtn">体验演奏模式</span>
+          </a>
           <a class="btn-ghost" href="https://github.com/XCM-huanyou/OkmCat" target="_blank" rel="noopener" data-i18n="hero.ghSource">
             GitHub 源码 ›
           </a>
@@ -228,7 +233,7 @@
               <button class="chip-btn" id="btn-curious-demo" type="button" title="触发逗猫棒好奇大圆瞳（也可快速甩动鼠标自然触发）" data-i18n="pg.btnCurious" data-i18n-title="pg.curiousTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg><span data-i18n="pg.btnCurious">好奇眼</span></button>
               <button class="chip-btn" id="btn-cross-demo" type="button" title="触发飞机耳 + 尾巴三连捶桌（也可乱拍键盘自然触发）" data-i18n="pg.btnCross" data-i18n-title="pg.crossTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg><span data-i18n="pg.btnCross">尾巴捶桌</span></button>
               <button class="chip-btn" id="btn-sleep-demo" type="button" title="触发趴下打瞌睡冒 Zzz（敲任意键抖头醒来）" data-i18n="pg.btnSleep" data-i18n-title="pg.sleepTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg><span data-i18n="pg.btnSleep">打瞌睡</span></button>
-              <button class="chip-btn" id="btn-perform-demo" type="button" title="开启键盘演奏：Z/Q 排为白键、S/数字排为黑键，打字实时弹出滚动乐谱" data-i18n="pg.btnPerform" data-i18n-title="pg.performTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span data-i18n="pg.btnPerform">演奏</span></button>
+              <button class="chip-btn chip-perform" id="btn-perform-demo" type="button" title="开启键盘演奏：Z/Q 排为白键、S/数字排为黑键，打字实时弹出滚动乐谱" data-i18n="pg.btnPerform" data-i18n-title="pg.performTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg><span data-i18n="pg.btnPerform">演奏</span></button>
               <button class="chip-btn active" id="btn-bubbles" type="button" title="开关悬浮按键气泡" data-i18n="pg.btnBubbles" data-i18n-title="pg.bubblesTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.6L3 21l1.9-5.6A8.5 8.5 0 1 1 21 11.5z"/></svg><span data-i18n="pg.btnBubbles">气泡</span></button>
               <button class="chip-btn active" id="btn-purr" type="button" title="开关摸头说爱你语音" data-i18n="pg.btnPurr" data-i18n-title="pg.purrTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg><span data-i18n="pg.btnPurr">说爱你</span></button>
               <button class="chip-btn" id="btn-web-headphones" type="button" title="开关电竞耳机（桌面端支持检测到游戏自动戴上）" data-i18n="pg.btnHeadphones" data-i18n-title="pg.headphonesTitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 14v-2a9 9 0 0 1 18 0v2"/><rect x="2.5" y="13" width="4.5" height="7" rx="2"/><rect x="17" y="13" width="4.5" height="7" rx="2"/></svg><span data-i18n="pg.btnHeadphones">电竞耳机</span></button>
@@ -269,6 +274,84 @@
             <input id="web-scale-slider" class="scale-slider" type="range" min="20" max="150" step="1" value="100" aria-label="缩放比例 20% 到 150%" data-i18n-aria="pg.scaleAria" />
             <button class="scale-val-btn" id="web-scale-val" type="button" title="点击重置为 100%" data-i18n-title="pg.scaleResetTitle">100%</button>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-block perform-section reveal" id="perform">
+      <div class="perform-grid">
+        <div class="perform-copy">
+          <div class="eyebrow" data-i18n="perf.eyebrow">键盘演奏 · 全新功能</div>
+          <h2 class="perform-title" data-i18n="perf.title">打字，即演奏</h2>
+          <p class="perform-sub" data-i18n="perf.sub">开启演奏模式，字母与数字键即刻化作钢琴琴键：乐谱随指尖滚动，还能把整段演奏录下来一键回放。</p>
+
+          <div class="perform-feats">
+            <div class="perform-feat">
+              <div class="pf-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></div>
+              <div>
+                <div class="pf-title" data-i18n="perf.f1t">真实钢琴音色</div>
+                <div class="pf-body" data-i18n="perf.f1b">泛音合成与击锤瞬态，力度响应与音高摆位</div>
+              </div>
+            </div>
+            <div class="perform-feat">
+              <div class="pf-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="11" x2="21" y2="11"/><line x1="3" y1="15" x2="21" y2="15"/><ellipse cx="8" cy="17" rx="2.4" ry="1.8" fill="currentColor" stroke="none"/><line x1="10.4" y1="17" x2="10.4" y2="8"/></svg></div>
+              <div>
+                <div class="pf-title" data-i18n="perf.f2t">实时滚动乐谱</div>
+                <div class="pf-body" data-i18n="perf.f2b">高音谱号五线谱，音符、升号、加线一目了然</div>
+              </div>
+            </div>
+            <div class="perform-feat">
+              <div class="pf-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3" fill="currentColor" stroke="none"/></svg></div>
+              <div>
+                <div class="pf-title" data-i18n="perf.f3t">录制与回放</div>
+                <div class="pf-body" data-i18n="perf.f3b">一键录下整段演奏，随时原样重播</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="perform-cta-row">
+            <button class="btn-lime" id="try-perform-btn" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              <span data-i18n="perf.cta">立即试玩演奏</span>
+            </button>
+            <div class="perform-keys-hint" data-i18n="perf.keys">Z / Q 排 = 白键 · S / 数字排 = 黑键</div>
+          </div>
+        </div>
+
+        <div class="perform-stage" aria-hidden="true">
+          <div class="notation-mock">
+            <div class="nm-head">
+              <span class="nm-title">🎹 演奏模式</span>
+              <span class="nm-rec"><i></i>REC 04.2s · 12</span>
+              <span class="nm-btns"><b class="rec">●</b><b>▶</b><b>✕</b></span>
+            </div>
+            <div class="nm-staff">
+              <svg class="nm-clef" viewBox="0 0 40 100" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                <path d="M24 10 C30 4 36 12 30 18 C24 24 16 30 16 42 C16 54 28 56 28 66 C28 78 16 82 12 74 C8 66 18 62 22 68"/>
+                <line x1="24" y1="10" x2="24" y2="88"/>
+                <path d="M24 88 C24 94 16 96 14 91"/>
+              </svg>
+              <div class="nm-lines"><i></i><i></i><i></i><i></i><i></i></div>
+              <span class="nm-note" style="left:30%;top:56%;"></span>
+              <span class="nm-note" style="left:41%;top:44%;"></span>
+              <span class="nm-note sharp" style="left:52%;top:50%;"></span>
+              <span class="nm-note" style="left:63%;top:32%;"></span>
+              <span class="nm-note sharp" style="left:74%;top:26%;"></span>
+              <span class="nm-note low" style="left:19%;top:82%;"></span>
+              <span class="nm-name" style="left:41%;">E4</span>
+              <span class="nm-name" style="left:63%;">G4</span>
+              <span class="nm-pill" style="left:41%;">Q</span>
+              <span class="nm-pill" style="left:63%;">T</span>
+            </div>
+            <div class="nm-piano">
+              <i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i class="on"></i><i></i><i></i><i></i><i></i>
+              <b style="left:4.2%"></b><b style="left:10.1%"></b><b style="left:21.9%"></b><b style="left:27.8%"></b><b style="left:33.7%"></b><b style="left:45.5%"></b><b style="left:51.4%"></b><b class="on" style="left:63.2%"></b><b style="left:69.1%"></b><b style="left:75%"></b>
+            </div>
+            <div class="nm-progress"><i></i></div>
+          </div>
+          <span class="nm-float f1">♪</span>
+          <span class="nm-float f2">♫</span>
+          <span class="nm-float f3">♪</span>
         </div>
       </div>
     </section>

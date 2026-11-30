@@ -785,6 +785,12 @@ function initPlayground(): void {
     performanceMode.setActive(next);
     document.getElementById('btn-perform-demo')?.classList.toggle('active', next);
   });
+  document.getElementById('try-perform-btn')?.addEventListener('click', () => {
+    document.getElementById('playground')?.scrollIntoView({ behavior: 'smooth' });
+    if (!performanceMode.isActive()) {
+      document.getElementById('btn-perform-demo')?.click();
+    }
+  });
 
   const scaleSlider = document.getElementById('web-scale-slider') as HTMLInputElement | null;
   const scaleValBtn = document.getElementById('web-scale-val');
