@@ -34,7 +34,6 @@ struct Display {
 struct DisplayMenu(Submenu<tauri::Wry>);
 
 fn displays(mtm: MainThreadMarker) -> Vec<Display> {
-    // AppKit returns the primary display first.
     NSScreen::screens(mtm)
         .iter()
         .filter_map(|screen| {
@@ -70,7 +69,6 @@ fn with_native_window<T>(
 ) -> Option<T> {
     let mtm = MainThreadMarker::new()?;
     let native = window.ns_window().ok()?.cast::<NSWindow>();
-    // Tauri owns the NSWindow, and the reference stays on the main thread for this call.
     let native = unsafe { native.as_ref()? };
     Some(action(mtm, native))
 }
@@ -182,7 +180,6 @@ pub fn create_display_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>
         restore_pinned_position(&handle);
         let _ = refresh_menu(&handle);
     });
-    // The notification center retains the observer for the lifetime of the app.
     unsafe {
         NSNotificationCenter::defaultCenter().addObserverForName_object_queue_usingBlock(
             Some(NSApplicationDidChangeScreenParametersNotification),

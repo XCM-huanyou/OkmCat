@@ -31,7 +31,6 @@ class CatAudio {
     const bufLen = Math.floor(sampleRate * 3.0);
     const noiseBuf = ctx.createBuffer(1, bufLen, sampleRate);
     const data = noiseBuf.getChannelData(0);
-    // Smooth warm noise buffer for organic feline throat & breath texture
     for (let i = 0; i < bufLen; i++) {
       data[i] = Math.random() * 2 - 1;
     }
@@ -40,7 +39,6 @@ class CatAudio {
     noiseSrc.buffer = noiseBuf;
     noiseSrc.loop = true;
 
-    // Layer 1: Warm chest rumble (~190 Hz)
     const warmFilter = ctx.createBiquadFilter();
     warmFilter.type = 'bandpass';
     warmFilter.frequency.value = 190;
@@ -48,7 +46,6 @@ class CatAudio {
     const warmGain = ctx.createGain();
     warmGain.gain.value = 1.45;
 
-    // Layer 2: Soft breathy throat resonance (~520 Hz)
     const breathFilter = ctx.createBiquadFilter();
     breathFilter.type = 'bandpass';
     breathFilter.frequency.value = 520;
@@ -56,7 +53,6 @@ class CatAudio {
     const breathGain = ctx.createGain();
     breathGain.gain.value = 0.34;
 
-    // 24.5 Hz feline purr flutter amplitude modulation (0.30 .. 1.00)
     const flutterGain = ctx.createGain();
     flutterGain.gain.value = 0.65;
     const flutterLfo = ctx.createOscillator();
@@ -67,7 +63,6 @@ class CatAudio {
     flutterLfo.connect(flutterDepth);
     flutterDepth.connect(flutterGain.gain);
 
-    // Slow cozy breathing cadence (~0.68 Hz: inhale/exhale swell)
     const breathCycleGain = ctx.createGain();
     breathCycleGain.gain.value = 0.76;
     const breathLfo = ctx.createOscillator();
@@ -78,12 +73,10 @@ class CatAudio {
     breathLfo.connect(breathDepth);
     breathDepth.connect(breathCycleGain.gain);
 
-    // Soft lowpass polish so it sounds cozy on both speakers & headphones
     const polishFilter = ctx.createBiquadFilter();
     polishFilter.type = 'lowpass';
     polishFilter.frequency.value = 1400;
 
-    // Master output gain (starts silent, ramps smoothly during petting)
     const master = ctx.createGain();
     master.gain.value = 0;
 
@@ -109,9 +102,6 @@ class CatAudio {
     return true;
   }
 
-  /**
-   * Smoothly drives real-time organic cat purring (0 = silent, 1 = full cozy purr).
-   */
   public setPurrIntensity(intensity: number): void {
     const target = this.enabled ? Math.max(0, Math.min(1, intensity)) : 0;
     if (target <= 0.01 && !this.graphReady) return;

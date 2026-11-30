@@ -67,10 +67,6 @@ pub fn window_dimensions(layout: &str, scale: f64) -> (f64, f64) {
     )
 }
 
-/// Clamps a dragged pet window's top-left physical position against the virtual desktop bounds
-/// while explicitly allowing the transparent headspace above the cat's ears (~17% of window height)
-/// to slide above the screen top edge (`y < v_top`), so the cat itself can reach the very top bezel
-/// without ever getting lost off-screen.
 fn clamp_pet_drag_position(
     x: i32,
     y: i32,
@@ -84,8 +80,6 @@ fn clamp_pet_drag_position(
     let v_right = v_left + v_width.max(320);
     let v_bottom = v_top + v_height.max(240);
 
-    // Transparent visual padding around the cat/keyboard inside the window:
-    // ~17% empty air above the ears/headset, ~10% side margins, ~8% below keyboard.
     let top_headroom = ((win_h as f64) * 0.17).round() as i32;
     let side_margin = ((win_w as f64) * 0.10).round() as i32;
     let min_visible_h = ((win_h as f64) * 0.68).round() as i32;
@@ -379,7 +373,6 @@ fn update_settings(app: AppHandle, state: State<'_, AppState>, mut patch: AppSet
         let mut s = state.settings.lock().unwrap();
         #[cfg(target_os = "macos")]
         {
-            // Display placement is changed by the native menu and window drag, not by web settings.
             patch.display_id = s.display_id.clone();
             if patch.display_id.is_some() || !size_changed {
                 patch.x = s.x;
@@ -406,9 +399,6 @@ fn update_settings(app: AppHandle, state: State<'_, AppState>, mut patch: AppSet
 
 const SIDE_MENU_LOGICAL_W: f64 = 266.0;
 
-/// Computes a non-overlapping physical position `(mx, my)` for the floating menu popover
-/// beside the cat window: prefers LEFT (since the cat defaults to bottom-right), then RIGHT,
-/// then ABOVE, never covering the cat when screen space allows.
 fn compute_side_menu_pos(
     pet_rect: (i32, i32, i32, i32),
     work_area: (i32, i32, i32, i32),
@@ -439,7 +429,6 @@ fn compute_side_menu_pos(
         return (mx.clamp(min_x, max_x), my);
     }
 
-    // Tight horizontal screen fallback: try placing directly above the cat
     let space_above = (py - gap) - min_y;
     if space_above >= mh {
         let mx = (px + (pw - mw) / 2).clamp(min_x, max_x);
@@ -447,7 +436,6 @@ fn compute_side_menu_pos(
         return (mx, my);
     }
 
-    // Last resort on very small viewports: pick side with more space, clamped on-screen
     let mx = if space_left >= space_right { min_x } else { max_x };
     let my = (py + ph - mh).clamp(min_y, max_y);
     (mx, my)
@@ -533,9 +521,6 @@ fn win_is_menu_still_focused(menu_win: &tauri::WebviewWindow) -> bool {
     fg == menu_hwnd || unsafe { IsChild(menu_hwnd, fg) != 0 }
 }
 
-/// IMPORTANT: Must be `async fn` so Tauri executes it off the Windows UI main thread!
-/// Calling `WebviewWindowBuilder::build()` inside a synchronous `#[tauri::command]`
-/// deadlocks the Windows WebView2 / tao event loop (freezing right-click, left-drag, and tray exit).
 #[tauri::command]
 async fn open_context_menu(app: AppHandle) -> Result<(), String> {
     let Some((mx, my, lw, lh)) = side_menu_geometry(&app) else {
@@ -561,7 +546,6 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
         }
         let _reset_guard = ResetFlag(creating_flag);
 
-        // Re-check after acquiring creation guard in case a concurrent call just finished.
         if let Some(existing) = app.get_webview_window("menu") {
             existing
         } else {
@@ -584,9 +568,6 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
             .always_on_top(true)
             .skip_taskbar(true)
             .visible(false)
-            // MUST match `tauri.conf.json` main window's `additionalBrowserArgs` identically;
-            // otherwise Windows WebView2 rejects creating a 2nd window in the same userDataFolder
-            // with HRESULT 0x8007139F (ERROR_INVALID_STATE)!
             .additional_browser_args("--autoplay-policy=no-user-gesture-required")
             .build()
             {
@@ -705,12 +686,6 @@ fn set_dragging(state: State<'_, AppState>, dragging: bool) {
     state.dragging.store(dragging, Ordering::Relaxed);
 }
 
-/// Native 120Hz unclamped pointer drag on Windows:
-/// Bypasses Windows' `WM_NCLBUTTONDOWN(HTCAPTION)` titlebar drag loop so Aero Snap never fights
-/// the user and the transparent headspace above the cat's ears can smoothly slide above `y = 0`,
-/// allowing the cat itself to reach the very top edge of any monitor cleanly.
-/// Returns `true` when handled natively (Windows); `false` on other platforms so the frontend
-/// falls back to Tauri's `startDragging()`.
 #[tauri::command]
 async fn start_pet_drag(app: AppHandle) -> bool {
     #[cfg(windows)]
@@ -1248,8 +1223,6 @@ fn win_force_click_through(win: &tauri::WebviewWindow, ignore: bool) {
         let new_ex = if ignore {
             ex | (WS_EX_TRANSPARENT as isize) | (WS_EX_LAYERED as isize)
         } else if is_win7 {
-            // Keep the offscreen/overlay WebView2 HWND free of WS_EX_LAYERED so popup overlays
-            // (context menu / toast) never hit Win7's layered-alpha=0 invisibility quirk.
             ex & !(WS_EX_TRANSPARENT as isize) & !(WS_EX_LAYERED as isize)
         } else {
             ex & !(WS_EX_TRANSPARENT as isize)
@@ -1345,10 +1318,6 @@ fn win_rects_overlap(
     ra.left < rb.right && ra.right > rb.left && ra.top < rb.bottom && ra.bottom > rb.top
 }
 
-/// Inspired by BongoCat ADR-0096: determine whether the foreground window is
-/// currently stacked above our pet window in Windows Z-order using early-exit
-/// synchronous EnumWindows (covering both WS_EX_TOPMOST fullscreen windows and
-/// Shell-elevated borderless / FSO fullscreen windows on any monitor).
 #[cfg(windows)]
 fn win_window_is_above(
     candidate: windows_sys::Win32::Foundation::HWND,
@@ -1563,13 +1532,11 @@ fn win_wait_for_previous_pid_if_requested() {
 }
 
 fn is_over_interactive_silhouette(rx: f64, ry: f64, is_108: bool) -> (bool, bool) {
-    // Cat body/head oval centered around (0.48, 0.49) for 65% or (0.51, 0.48) for 108-key
     let (cat_cx, cat_rx) = if is_108 { (0.51, 0.21) } else { (0.48, 0.25) };
     let dx_cat = (rx - cat_cx) / cat_rx;
     let dy_cat = (ry - 0.49) / 0.27;
     let over_cat = (dx_cat * dx_cat + dy_cat * dy_cat) <= 1.0;
 
-    // Keyboard & mouse lower area
     let over_desk = if is_108 {
         rx >= 0.04 && rx <= 0.94 && ry >= 0.65 && ry <= 0.94
     } else {
@@ -1598,7 +1565,6 @@ fn tail_picker_captures_cursor(
     let [left, top, right, bottom] = bounds.close_button;
     let radius_x = (right - left) * 0.5;
     let radius_y = (bottom - top) * 0.5;
-    // The close button is circular in screen pixels, with separate radii in normalized space.
     radius_x > 0.0
         && radius_y > 0.0
         && ((rx - left - radius_x) / radius_x).powi(2)
@@ -1634,8 +1600,6 @@ mod tail_picker_hit_tests {
     }
 }
 
-/// Ensures the top update/unlock toast pill (up to ~54px tall including top margin)
-/// remains clickable even when the pet window is scaled down to 20%-36%.
 pub(crate) fn banner_hit_ry_limit(win_log_h: f64) -> f64 {
     (54.0 / win_log_h.max(1.0)).clamp(0.19, 0.55)
 }
@@ -1744,10 +1708,6 @@ fn start_hit_test_loop(
             let is_drag = dragging.load(Ordering::Relaxed);
             let is_banner = update_banner_open.load(Ordering::Relaxed);
 
-            // Continuous ADR-0096-style Windows Z-order guard for borderless & FSO fullscreen games:
-            // - Checks O(1) topmost flag every ~200ms (or promptly ~50ms after foreground switch)
-            // - Runs EnumWindows immediately on foreground switches and every ~900ms steady-state
-            //   instead of every 150ms, saving CPU during active gameplay.
             #[cfg(windows)]
             if always_on_top && !is_menu && picker_bounds.is_none() && !is_drag {
                 let fg_raw = win_foreground_hwnd();
@@ -1839,8 +1799,6 @@ fn start_hit_test_loop(
             let alt_override = input_hook::is_alt_pressed();
             let effective_locked = locked && !alt_override;
 
-            // Map window-relative (rx, ry) into exact pet-local (pet_rx, pet_ry),
-            // since at small scales (20%..90%) the pet is anchored bottom-right inside a min-safe menu window!
             let (bw, bh) = base_dimensions(layout_str);
             let win_log_w = (w / sf).max(1.0);
             let win_log_h = (h / sf).max(1.0);
@@ -1857,8 +1815,6 @@ fn start_hit_test_loop(
             } else {
                 (false, false)
             };
-            // While click-through is locked (and Alt is not held), suppress petting hover so users
-            // aren't misled by squinting eyes when the cat is intentionally click-through.
             let over_cat = if effective_locked { false } else { raw_over_cat };
 
             #[cfg(windows)]
@@ -1867,7 +1823,6 @@ fn start_hit_test_loop(
             }
 
             let over_banner = is_banner && inside && ry <= banner_hit_ry_limit(win_log_h);
-            // The picker lives inside the pet window, unlike the separate side menu.
             let over_tail_picker =
                 inside && tail_picker_captures_cursor(picker_bounds, rx, ry, !is_win7_ulw);
 
@@ -1898,7 +1853,6 @@ fn start_hit_test_loop(
                     drift_ticks = 0;
                 }
             } else {
-                // Self-heal Windows WS_EX_TRANSPARENT if DWM / Wallpaper Engine / Show-Desktop drifted it
                 #[cfg(windows)]
                 if inside || last_drift_check.elapsed() >= Duration::from_millis(250) {
                     last_drift_check = Instant::now();
@@ -1961,7 +1915,6 @@ fn start_hit_test_loop(
                 );
             }
 
-            // Adaptive polling interval: fast 25ms near/over pet window, low-overhead 50-65ms elsewhere!
             let near_window = rx >= -0.15 && rx <= 1.15 && ry >= -0.15 && ry <= 1.15;
             sleep_ms = if near_window || is_drag || is_menu || picker_bounds.is_some() || alt_override {
                 25
@@ -1990,8 +1943,6 @@ fn win_needs_win7_ulw() -> bool {
                 }
             }
         }
-        // Query real OS version via ntdll!RtlGetVersion (immune to compatibility manifest lies).
-        // Windows 7 = 6.1, Windows 8 = 6.2, Windows 8.1 = 6.3, Windows 10/11 = 10.0+.
         #[repr(C)]
         struct RtlOsVersionInfoW {
             dw_os_version_info_size: u32,
@@ -2016,8 +1967,6 @@ fn win_needs_win7_ulw() -> bool {
     })
 }
 
-/// Build a rounded GDI HRGN from `[left, top, right, bottom, corner_radius_px]` tuples
-/// for on-demand DOM overlays (`#context-menu` and `#update-toast`) on Windows 7/8.
 #[cfg(windows)]
 fn build_rounded_overlay_hrgn(rects: &[i32]) -> windows_sys::Win32::Graphics::Gdi::HRGN {
     use windows_sys::Win32::Graphics::Gdi::{
@@ -2128,7 +2077,6 @@ fn win7_sync_overlay(window: tauri::WebviewWindow, rects: Vec<i32>, focus_menu: 
             return;
         }
 
-        // Ensure WebView2 overlay HWND is opaque & clickable on Win7 (no WS_EX_LAYERED/TRANSPARENT)
         win_force_click_through(&window, false);
         let Some((ux, uy, _, _)) = win7_layered::get_rect() else {
             unsafe {
@@ -2177,8 +2125,6 @@ fn win_configure_local_webview2_runtime() {
             }
         }
     }
-    // Isolate Fixed-Version WebView2 (v109 for Win7) user data folder so it never collides
-    // with a newer system WebView2 (Chromium 13x/14x) profile when tested or co-installed.
     if (found_local_rt || cfg!(feature = "win7"))
         && std::env::var_os("WEBVIEW2_USER_DATA_FOLDER").is_none()
     {
@@ -2190,11 +2136,9 @@ fn win_configure_local_webview2_runtime() {
         std::env::set_var("WEBVIEW2_USER_DATA_FOLDER", &udf);
     }
     if win_needs_win7_ulw() {
-        // Dark surface matching `#context-menu` / `#update-toast` so rounded overlays blend cleanly.
         if std::env::var_os("WEBVIEW2_DEFAULT_BACKGROUND_COLOR").is_none() {
             std::env::set_var("WEBVIEW2_DEFAULT_BACKGROUND_COLOR", "FF18191E");
         }
-        // Keep offscreen-parked WebView2 rendering smoothly at 30-60 FPS without Chromium occlusion throttling!
         let existing = std::env::var("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS").unwrap_or_default();
         let mut merged = existing.trim().to_string();
         for flag in [
@@ -2215,13 +2159,9 @@ fn win_configure_local_webview2_runtime() {
 
 #[cfg(target_os = "linux")]
 fn linux_configure_display_env() {
-    // Prevent WebKitGTK 4.1 DMABUF blank/black transparent window issues on KylinOS/Mesa/NVIDIA/VMs
-    // while keeping RGBA compositing transparency intact.
     if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
         std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
     }
-    // Prefer X11/XWayland when DISPLAY is available so bottom-right window placement,
-    // XShape click-through, and zero-root XRecord global input work reliably across desktop environments.
     if std::env::var_os("WAYLAND_DISPLAY").is_some()
         && std::env::var_os("DISPLAY").map(|v| !v.is_empty()).unwrap_or(false)
         && std::env::var_os("GDK_BACKEND").is_none()
@@ -2244,8 +2184,6 @@ pub fn run() {
     }
 
     let mut initial_settings = load_settings();
-    // Respect persisted `clickThroughLocked` across restarts (Issue #41).
-    // Emergency CLI escape hatch: launching with `--unlock` clears click-through lock immediately.
     if std::env::args().any(|a| a == "--unlock") && initial_settings.click_through_locked {
         initial_settings.click_through_locked = false;
         save_settings(&initial_settings);
@@ -2314,9 +2252,6 @@ pub fn run() {
 
                 #[cfg(windows)]
                 if win_needs_win7_ulw() {
-                    // On Windows 7/8: spawn our dedicated Win32 UpdateLayeredWindow (ULW_ALPHA)
-                    // 256-level anti-aliased presenter window at (target_x, target_y), and park the
-                    // WebView2 offscreen renderer at (-16000, -16000) so there is ZERO white box!
                     win_force_click_through(&win, false);
                     let _ = win.set_always_on_top(s.always_on_top);
                     let _ = win.set_position(PhysicalPosition::new(
@@ -2397,7 +2332,6 @@ pub fn run() {
                 reload_and_emit_all(&http_handle);
             });
 
-            // Forward settings / cats / privacy broadcasts to OBS SSE clients (1ns no-op when OBS is off)
             handle.listen("kuro-settings", |ev| {
                 obs::broadcast_raw("settings", ev.payload());
             });
@@ -2536,7 +2470,6 @@ mod windows_zorder_tests {
             assert!(win_is_topmost(model));
             assert!(win_is_topmost(fg));
 
-            // Place simulated foreground topmost window above model
             SetWindowPos(
                 fg,
                 HWND_TOPMOST,
@@ -2551,7 +2484,6 @@ mod windows_zorder_tests {
                 "expected fg topmost window to be detected above model"
             );
 
-            // Reassert model to HWND_TOPMOST (same call as win_gentle_reassert_topmost)
             SetWindowPos(
                 model,
                 HWND_TOPMOST,
@@ -2566,14 +2498,12 @@ mod windows_zorder_tests {
                 "expected model to sit above fg after HWND_TOPMOST reassert"
             );
 
-            // Move fg away so rectangles no longer overlap (e.g. another monitor)
             SetWindowPos(fg, HWND_TOPMOST, 2000, 2000, 200, 200, SWP_NOACTIVATE);
             assert!(
                 !win_window_is_above(fg, model),
                 "non-overlapping fg window should never trigger topmost reorder"
             );
 
-            // Verify SetWindowPos allows borderless pet window top headroom above y=0 (no Aero top-edge lock!)
             SetWindowPos(
                 model,
                 std::ptr::null_mut(),
@@ -2601,14 +2531,12 @@ mod windows_zorder_tests {
             let _ = DestroyWindow(model);
         }
 
-        // Verify elevation query runs safely without panicking
         let _ = win_is_elevated();
     }
 
     #[test]
     fn win7_rounded_overlay_region_clips_menu_and_toast_cleanly() {
         use windows_sys::Win32::Graphics::Gdi::{DeleteObject, PtInRegion};
-        // Context menu card (radius 12) + update toast pill (radius 20)
         let rects = vec![
             10, 10, 224, 310, 12,
             60, 8, 340, 42, 20,
@@ -2631,7 +2559,6 @@ mod side_menu_layout_tests {
 
     #[test]
     fn places_menu_to_left_of_bottom_right_cat_with_zero_overlap() {
-        // 1920x1040 monitor, cat at bottom-right (1580, 620, 315, 410)
         let pet = (1580, 620, 315, 410);
         let work = (0, 0, 1920, 1040);
         let menu = (266, 620);
@@ -2662,12 +2589,10 @@ mod side_menu_layout_tests {
 
     #[test]
     fn drag_clamp_allows_cat_ears_to_reach_top_of_screen_without_losing_window() {
-        // 1920x1080 virtual desktop, 420x440 window: transparent top headroom (~75px) may go above y=0
         let (x, y) = super::clamp_pet_drag_position(500, -140, 420, 440, 0, 0, 1920, 1080);
         assert_eq!(x, 500);
         assert_eq!(y, -75, "cat window should smoothly slide up by ~17% headroom so ears touch y=0");
 
-        // Trying to drag way off-screen left/right/bottom keeps pet safely reachable
         let (lx, by) = super::clamp_pet_drag_position(-500, 2000, 420, 440, 0, 0, 1920, 1080);
         assert_eq!(lx, -42);
         assert!(by <= 1080 - 290 && by >= 700, "pet body stays safely visible at bottom edge");
@@ -2675,12 +2600,9 @@ mod side_menu_layout_tests {
 
     #[test]
     fn banner_hit_limit_covers_toast_at_mini_scales() {
-        // 100% scale (~440px tall): preserves classic 19% top band (~83.6px)
         assert!((super::banner_hit_ry_limit(440.0) - 0.19).abs() < 1e-6);
-        // 36% scale (~160px tall): 54/160 = 0.3375 so 54px toast stays 100% clickable
         let lim36 = super::banner_hit_ry_limit(160.0);
         assert!(lim36 * 160.0 >= 53.9 && lim36 <= 0.55);
-        // 20% mini scale (~95px tall): clamped at 55% so toast never steals the whole cat
         let lim20 = super::banner_hit_ry_limit(95.0);
         assert!((lim20 - 0.55).abs() < 1e-6);
     }

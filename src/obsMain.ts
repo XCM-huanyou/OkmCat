@@ -53,10 +53,8 @@ let webglBlocked = false;
 let privacyActive = false;
 let gameActive = false;
 
-// Mute audio inside OBS Browser Source so purring never double-plays on stream
 catAudio.setEnabled(false);
 
-// Optional query overrides for streamers (e.g. /obs?mode=3d&collar=red&scale=1.15&bubbles=0&breed=okcat&layout=108&orient=viewer)
 const params = new URLSearchParams(window.location.search);
 const overrideBreed = params.get('breed')?.trim() || null;
 const overrideModeRaw = params.get('mode')?.trim().toLowerCase() || null;
@@ -99,8 +97,8 @@ let currentSettings: ObsAppSettings = {
   tailKeyMode: 'smart',
   tailKeyIds: [...DEFAULT_TAIL_KEY_IDS],
   renderMode: '3d',
-  collarColor: 'none',
-  headphoneMode: 'off',
+  collarColor: 'red',
+  headphoneMode: 'on',
 };
 
 function computeObsHeadphonesOn(activeCat: CatSkinConfig | undefined): boolean {

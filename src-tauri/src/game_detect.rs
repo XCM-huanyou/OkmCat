@@ -1,10 +1,3 @@
-//! Lightweight, anti-cheat-safe automatic game detector for OkmCat gaming headphones.
-//!
-//! - Read-only foreground window/executable metadata query ONLY (never injects DLLs, never opens
-//!   game memory, uses `PROCESS_QUERY_LIMITED_INFORMATION` on Windows).
-//! - Runs only when `headphone_mode == "auto"` and app is not paused (~1.8s poll interval, ~0% CPU).
-//! - Includes an ~7s Alt-Tab grace period so briefly switching to WeChat/browser doesn't flicker
-//!   the headphones off and back on.
 
 use crate::config::AppSettings;
 use serde::Serialize;
@@ -26,8 +19,6 @@ pub struct GameActivePayload {
     pub game_name: Option<String>,
 }
 
-/// Known non-game apps (browsers, video players, office, chat, IDEs, streaming tools) that must
-/// NEVER trigger gaming headphones even when playing fullscreen video or running hardware acceleration.
 const EXCLUDED_EXES: &[&str] = &[
     "okmcat.exe",
     "okm-cat-pet.exe",
@@ -39,7 +30,6 @@ const EXCLUDED_EXES: &[&str] = &[
     "applicationframehost.exe",
     "dwm.exe",
     "taskmgr.exe",
-    // Browsers
     "chrome.exe",
     "msedge.exe",
     "firefox.exe",
@@ -52,7 +42,6 @@ const EXCLUDED_EXES: &[&str] = &[
     "qqbrowser.exe",
     "sogouexplorer.exe",
     "quark.exe",
-    // Media & video players
     "vlc.exe",
     "potplayermini64.exe",
     "potplayermini.exe",
@@ -69,7 +58,6 @@ const EXCLUDED_EXES: &[&str] = &[
     "cloudmusic.exe",
     "qqmusic.exe",
     "spotify.exe",
-    // Office / productivity / chat / streaming
     "powerpnt.exe",
     "winword.exe",
     "excel.exe",
@@ -100,7 +88,6 @@ const EXCLUDED_EXES: &[&str] = &[
     "cmd.exe",
     "powershell.exe",
     "pwsh.exe",
-    // Game store launchers themselves (should wait until actual game launches)
     "steam.exe",
     "steamwebhelper.exe",
     "epicgameslauncher.exe",
@@ -116,9 +103,7 @@ const EXCLUDED_EXES: &[&str] = &[
     "eadesktop.exe",
 ];
 
-/// Popular PC games (MOBA, FPS, Battle Royale, Action/RPG, Gacha, Sandbox, Indie, Rhythm, Party).
 const KNOWN_GAME_EXES: &[(&str, &str)] = &[
-    // MOBA & Competitive FPS / Battle Royale
     ("league of legends.exe", "League of Legends"),
     ("valorant-win64-shipping.exe", "VALORANT"),
     ("cs2.exe", "Counter-Strike 2"),
@@ -146,7 +131,6 @@ const KNOWN_GAME_EXES: &[(&str, &str)] = &[
     ("worldoftanks.exe", "World of Tanks"),
     ("aces.exe", "War Thunder"),
     ("marvel-win64-shipping.exe", "Marvel Rivals"),
-    // RPG / Open World / Gacha / Action
     ("genshinimpact.exe", "Genshin Impact"),
     ("yuanshen.exe", "原神"),
     ("starrail.exe", "崩坏：星穹铁道"),
@@ -185,7 +169,6 @@ const KNOWN_GAME_EXES: &[(&str, &str)] = &[
     ("nikke.exe", "NIKKE"),
     ("identityv.exe", "第五人格"),
     ("yys.exe", "阴阳师"),
-    // Sandbox / Indie / Rhythm / Strategy / Party
     ("minecraft.windows.exe", "Minecraft"),
     ("robloxplayerbeta.exe", "Roblox"),
     ("osu!.exe", "osu!"),
@@ -272,7 +255,6 @@ fn clean_display_name(exe_name: &str, window_title: &str) -> String {
         .to_string()
 }
 
-/// Pure, unit-testable Windows foreground game classifier.
 pub fn classify_windows_foreground(
     exe_path: &str,
     window_title: &str,
@@ -288,14 +270,12 @@ pub fn classify_windows_foreground(
         return None;
     }
 
-    // 1) Exact match against popular PC games
     for &(known_exe, display) in KNOWN_GAME_EXES {
         if exe_name == known_exe {
             return Some(display.to_string());
         }
     }
 
-    // 2) Java Minecraft / modded launchers
     let title_lower = window_title.to_ascii_lowercase();
     if (exe_name == "javaw.exe" || exe_name == "java.exe")
         && (title_lower.contains("minecraft") || title_lower.contains("我的世界"))
@@ -303,7 +283,6 @@ pub fn classify_windows_foreground(
         return Some("Minecraft".to_string());
     }
 
-    // 3) Unreal Engine shipping binaries (e.g. `*-Win64-Shipping.exe`, `*-WinGDK-Shipping.exe`)
     if exe_name.ends_with("-win64-shipping.exe")
         || exe_name.ends_with("-wingdk-shipping.exe")
         || exe_name.ends_with("_shipping.exe")
@@ -311,14 +290,12 @@ pub fn classify_windows_foreground(
         return Some(clean_display_name(exe_name, window_title));
     }
 
-    // 4) Executable located inside a major game store library directory (excluding helper tools)
     if GAME_LIBRARY_PATH_MARKERS.iter().any(|m| path_lower.contains(m))
         && !NON_GAME_HELPER_WORDS.iter().any(|w| exe_name.contains(w))
     {
         return Some(clean_display_name(exe_name, window_title));
     }
 
-    // 5) DirectX / D3D exclusive fullscreen reported by Windows Shell (excluding browsers/media above)
     if is_d3d_fullscreen && !NON_GAME_HELPER_WORDS.iter().any(|w| exe_name.contains(w)) {
         return Some(clean_display_name(exe_name, window_title));
     }
@@ -335,7 +312,6 @@ pub fn classify_macos_foreground(bundle_id: &str, app_name: &str) -> Option<Stri
         return None;
     }
 
-    // Exclude system/browsers/media/productivity
     if bid.starts_with("com.apple.")
         || bid.contains("google.chrome")
         || bid.contains("microsoft.edgemac")
@@ -389,9 +365,6 @@ pub fn classify_macos_foreground(bundle_id: &str, app_name: &str) -> Option<Stri
     None
 }
 
-/// Starts a super-lightweight background watcher that detects active PC games for BOTH
-/// automatic Game Eco Mode (30 FPS GPU-saving pacing) and optional auto gaming headphones,
-/// emitting `kuro-game-active` to the frontend and OBS.
 pub fn start_game_detection_watcher(
     app: AppHandle,
     _settings: Arc<Mutex<AppSettings>>,
@@ -401,7 +374,6 @@ pub fn start_game_detection_watcher(
         let mut active = false;
         let mut active_name: Option<String> = None;
         let mut clear_streak: u8 = 0;
-        // ~8s Alt-Tab grace window (4 ticks * 2000ms) so quick Alt-Tabs don't flicker Eco Mode / headphones
         const CLEAR_GRACE_TICKS: u8 = 4;
         #[cfg(windows)]
         let mut fg_cache = win_impl::ForegroundCache::default();
@@ -615,7 +587,6 @@ mod tests {
             classify_windows_foreground(r"D:\Indie\MyCoolGame-Win64-Shipping.exe", "My Cool Game", false).as_deref(),
             Some("My Cool Game")
         );
-        // Unknown D3D fullscreen game should be detected
         assert!(
             classify_windows_foreground(r"D:\CustomGames\SpaceRacer.exe", "Space Racer", true).is_some()
         );

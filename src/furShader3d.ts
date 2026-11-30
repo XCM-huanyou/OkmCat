@@ -5,10 +5,6 @@ const MAX_CUSTOM_SPOTS = 8;
 
 export type RenderStyle3D = '3d' | '2d';
 
-/**
- * Push shoulder vertices slightly away from the camera along view ray
- * so sleek 3D arms emerge seamlessly from the continuous plush torso with zero seam.
- */
 export const ARM_ROOT_PUSH_GLSL = `
   float rootK = 1.0 - smoothstep(0.0, 0.28, along);
   float rootPush = 0.34 * rootK * rootK;
@@ -88,7 +84,6 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
     case 'black':
       return {
         id: 'black',
-        // Pure deep velvety obsidian black matching original OkmCat (#141314) & app icon
         fur: '#0d0d0f',
         light: '#0d0d0f',
         dark: '#0d0d0f',
@@ -104,7 +99,6 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         calico: 0,
         tuxedo: 0,
         points: 0,
-        // Subtle dark slate inner ear scoop in 3D mode (like okmcat-icon.png), pure black in 2D flat mode
         innerAmt: is3D ? 0.42 : 0,
         shade: is3D ? 1.0 : 0,
         paw: '#0e0e11',
@@ -324,7 +318,6 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
     case 'okcat':
       return {
         id: 'okcat',
-        // Signature vivid OK-cat blue vinyl with white belly & inner ears
         fur: '#42a4f4',
         light: '#ffffff',
         dark: '#2f86dd',
@@ -416,10 +409,6 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
 
 export type FurPart = 'CAT_BODY' | 'EAR' | 'TAIL' | 'ARM' | 'PAW';
 
-/**
- * Unified rest-space GLSL fur shader crafted specifically for OkmCat's
- * continuous one-piece mochi-pear silhouette & soft designer-vinyl studio lighting (NO KeyCat white sticker rim!).
- */
 export class FurShaderSystem {
   public readonly uniforms: Record<string, THREE.IUniform>;
 
@@ -450,9 +439,8 @@ export class FurShaderSystem {
       uSpotPos: { value: Array.from({ length: MAX_CUSTOM_SPOTS }, () => new THREE.Vector4()) },
       uSpotCol: { value: Array.from({ length: MAX_CUSTOM_SPOTS }, () => new THREE.Vector4()) },
       uSpotMeta: { value: Array.from({ length: MAX_CUSTOM_SPOTS }, () => new THREE.Vector4()) },
-      // GPU body+head deformation uniforms (eliminates 4,745-vert CPU deformation + computeVertexNormals + PCIe upload every frame!)
-      uBend: { value: new THREE.Vector4(0, 0, 0, 0) }, // (x, z, squash, bellySwell)
-      uHeadRot: { value: new THREE.Vector3(-0.04, 0, 0) }, // (pitch, yaw, roll) Euler YXZ
+      uBend: { value: new THREE.Vector4(0, 0, 0, 0) },
+      uHeadRot: { value: new THREE.Vector3(-0.04, 0, 0) },
     };
   }
 

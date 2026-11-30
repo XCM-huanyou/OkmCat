@@ -152,7 +152,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
         )
 
-        // Header
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -184,7 +183,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         })
         root.addView(header)
 
-        // Live Interactive Preview Card (mount WebView right after first frame so app opens instantaneously!)
         val previewCard = FrameLayout(this).apply {
             background = roundedBg(0xFF131824.toInt(), 20, 0x33FFFFFF, 1)
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(235)).apply {
@@ -260,7 +258,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         }, 120L)
         root.addView(previewCard)
 
-        // Primary Start / Stop Floating Pet Button
         mainToggleBtn = TextView(this).apply {
             text = "🚀 开启桌面悬浮桌宠"
             gravity = Gravity.CENTER
@@ -279,7 +276,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         }
         root.addView(mainToggleBtn)
 
-        // 2-Step Permission Setup Card
         val permCard = makeCard(root, "两步开启完整体验（仅首次需要）")
         val (ovBadge, ovBtn) = addPermissionRow(
             permCard,
@@ -310,7 +306,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         a11yStatusBadge = a11yBadge
         a11yPermBtn = a11yBtn
 
-        // Skin Picker Card
         val skinCard = makeCard(root, "切换外观（6 款猫咪 + 🐳 大肥鱼鲸鱼娘）")
         val skinScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
@@ -343,7 +338,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         skinScroll.addView(skinRow)
         skinCard.addView(skinScroll)
 
-        // Keyboard Layout & Scale Card
         val styleCard = makeCard(root, "键盘配列、方向与悬浮大小")
 
         val segRow = LinearLayout(this).apply {
@@ -406,7 +400,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         styleCard.addView(scaleHeader)
 
         scaleSeekBar = SeekBar(this).apply {
-            max = 105 // 35..140 -> progress + 35
+            max = 105
             progress = (OkmPrefs.getScale(this@MainActivity) * 100).roundToInt() - 35
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -429,7 +423,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         }
         styleCard.addView(scaleSeekBar)
 
-        // Switches Card
         val switchCard = makeCard(root, "互动与隐私开关")
         swTouchThrough = addSwitchRow(
             switchCard,
@@ -467,7 +460,6 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
             OkmEventBus.postSettingsChanged()
         }
 
-        // Built-in Live Test Card (works immediately even before enabling Accessibility!)
         val testCard = makeCard(root, "现场测试打字 & 密码捂眼")
         val normalInput = EditText(this).apply {
             hint = "在这里随便打几个字，看看上方小猫/鲸鱼娘同步敲键盘…"
@@ -530,9 +522,8 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         }
         testCard.addView(pwdInput)
 
-        // Footer Tip
         root.addView(TextView(this).apply {
-            text = "悬浮手势：按住拖动移位 · 单击猫头摸头呼噜 · 双击打开设置\n免费开源 · 官网：okmcat.github.io/okmcat"
+            text = "悬浮手势：按住拖动移位 · 单击猫头摸头呼噜 · 双击打开设置\n免费开源 · 地址：github.com/XCM-huanyou/OkmCat"
             gravity = Gravity.CENTER
             setTextColor(0xFF6F7B94.toInt())
             textSize = 11.5f

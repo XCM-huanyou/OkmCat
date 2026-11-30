@@ -43,7 +43,7 @@ pub fn normalize_render_mode(raw: &str) -> String {
 }
 
 pub fn default_collar_color() -> String {
-    "none".to_string()
+    "red".to_string()
 }
 
 pub fn normalize_collar_color(raw: &str) -> String {
@@ -57,7 +57,7 @@ pub fn normalize_collar_color(raw: &str) -> String {
 }
 
 pub fn default_headphone_mode() -> String {
-    "off".to_string()
+    "on".to_string()
 }
 
 pub fn normalize_headphone_mode(raw: &str) -> String {
@@ -317,7 +317,6 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
             return Err(format!("RegOpenKeyExW failed with code {}", status));
         }
 
-        // Clean up legacy autostart key so users upgrading from <=v4.2 never run two copies
         let _ = RegDeleteValueW(hkey, legacy_value_name.as_ptr());
 
         let result = if enabled {

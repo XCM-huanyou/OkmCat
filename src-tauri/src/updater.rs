@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 
-const QIANYI_API_LATEST: &str = "https://okmcat.github.io/okmcat/releases/latest.json";
+const QIANYI_API_LATEST: &str = "https://xcm-huanyou.github.io/OkmCat/releases/latest.json";
 const REPO_API_LATEST: &str = "https://api.github.com/repos/XCM-huanyou/OkmCat/releases/latest";
 const REPO_RELEASES_PAGE: &str = "https://github.com/XCM-huanyou/OkmCat/releases/latest";
 
@@ -251,7 +251,6 @@ fn parse_http_url(url: &str) -> Result<(bool, String, u16, String), String> {
     ))
 }
 
-/// Compact pure-Rust FIPS 180-4 SHA-256 hasher (zero external crate overhead, zero PowerShell).
 #[cfg(any(windows, test))]
 struct Sha256 {
     state: [u32; 8],
@@ -417,9 +416,6 @@ mod winhttp_client {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
-    /// Performs a native WinHTTP GET request (no PowerShell / curl child process),
-    /// streaming response chunks into `on_chunk`. Supports Win7 SP1 through Win11
-    /// and honors system / PAC proxies automatically.
     pub fn get_stream(
         url: &str,
         user_agent: &str,
@@ -430,8 +426,6 @@ mod winhttp_client {
         let (is_https, host, port, path) = parse_http_url(url)?;
         let ua_w = to_wide(user_agent);
 
-        // Win8.1/10/11: AUTOMATIC_PROXY reads user IE/system proxy & PAC automatically.
-        // Win7 SP1 fallback: DEFAULT_PROXY.
         let session_raw = unsafe {
             let h = WinHttpOpen(
                 ua_w.as_ptr(),
@@ -606,13 +600,11 @@ fn fetch_json_from_url(url: &str, accept: Option<&str>, timeout_ms: i32) -> Resu
 
 #[cfg(windows)]
 fn fetch_latest_release_json() -> Result<String, String> {
-    // Primary: fast domestic CDN mirror (no proxy needed, zero GitHub API rate limit)
     if let Ok(text) = fetch_json_from_url(QIANYI_API_LATEST, Some("Accept: application/json\r\n"), 8_000) {
         if serde_json::from_str::<GhRelease>(&text).is_ok() {
             return Ok(text);
         }
     }
-    // Fallback: official GitHub Releases API
     fetch_json_from_url(
         REPO_API_LATEST,
         Some("Accept: application/vnd.github+json\r\n"),
@@ -663,13 +655,11 @@ fn fetch_json_from_url(url: &str, accept: &str, connect_secs: &str, max_secs: &s
 
 #[cfg(not(windows))]
 fn fetch_latest_release_json() -> Result<String, String> {
-    // Primary: fast domestic CDN mirror (no proxy needed, zero GitHub API rate limit)
     if let Ok(text) = fetch_json_from_url(QIANYI_API_LATEST, "Accept: application/json", "5", "9") {
         if serde_json::from_str::<GhRelease>(&text).is_ok() {
             return Ok(text);
         }
     }
-    // Fallback: official GitHub Releases API
     fetch_json_from_url(REPO_API_LATEST, "Accept: application/vnd.github+json", "10", "20")
 }
 
@@ -852,15 +842,11 @@ fn install_windows_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), Stri
     let is_setup_installer = asset_name.to_ascii_lowercase().ends_with("-setup.exe");
 
     if is_setup_installer {
-        // Launch Tauri NSIS installer in passive auto-relaunch update mode (/P /R /UPDATE)
         Command::new(&target_file)
             .args(["/P", "/R", "/UPDATE"])
             .spawn()
             .map_err(|e| format!("启动安装程序失败: {}", e))?;
     } else {
-        // Zero-PowerShell portable atomic swap: Windows allows renaming a running .exe in place,
-        // so we move the running binary aside, copy the verified new binary into place, and launch
-        // the new process with --wait-pid + --cleanup-old-exe to remove the old binary once we exit.
         let current_exe = std::env::current_exe().map_err(|e| e.to_string())?;
         let pid = std::process::id();
         let old_exe = current_exe.with_extension("exe.old");
@@ -963,7 +949,6 @@ fn install_macos_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), String
         return Err("下载 macOS 更新包失败".to_string());
     }
 
-    // Verify SHA-256 if GitHub Release provided a digest
     if let Some(expected_sha) = info.asset_sha256.as_deref() {
         emit_progress(
             app,
@@ -997,7 +982,6 @@ fn install_macos_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), String
         return Err("解压更新包失败".to_string());
     }
 
-    // Find extracted .app (OkmCat.app or OkmCatPet.app)
     let new_app = std::fs::read_dir(&extract_dir)
         .ok()
         .and_then(|mut it| {
@@ -1012,7 +996,6 @@ fn install_macos_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), String
         })
         .ok_or_else(|| "更新包内未找到 .app 程序".to_string())?;
 
-    // Clear quarantine flag so macOS Gatekeeper won't block the freshly updated open-source app
     let _ = Command::new("/usr/bin/xattr")
         .args(["-dr", "com.apple.quarantine", new_app.to_str().unwrap_or("")])
         .status();
@@ -1099,7 +1082,6 @@ pub fn perform_update_install(app: &AppHandle, info: UpdateInfo) -> Result<(), S
 
 pub fn start_background_update_checker(app: AppHandle) {
     std::thread::spawn(move || {
-        // Gentle initial delay after launch so startup stays instant & quiet
         std::thread::sleep(std::time::Duration::from_secs(8));
         loop {
             if let Ok(info) = check_latest_update() {
@@ -1112,7 +1094,6 @@ pub fn start_background_update_checker(app: AppHandle) {
                     );
                 }
             }
-            // Re-check every 6 hours while running
             std::thread::sleep(std::time::Duration::from_secs(6 * 3600));
         }
     });
@@ -1145,18 +1126,18 @@ mod tests {
     fn qianyi_mirror_latest_json_parses_assets_and_digest() {
         let sample = r#"{
             "tag_name": "v9.9.9",
-            "html_url": "https://okmcat.github.io/okmcat/",
+            "html_url": "https://xcm-huanyou.github.io/OkmCat/",
             "body": "Performance & UX update",
             "assets": [
                 {
                     "name": "OkmCat-9.9.9-x64-setup.exe",
-                    "browser_download_url": "https://okmcat.github.io/okmcat/releases/v9.9.9/OkmCat-9.9.9-x64-setup.exe",
+                    "browser_download_url": "https://xcm-huanyou.github.io/OkmCat/releases/v9.9.9/OkmCat-9.9.9-x64-setup.exe",
                     "size": 2250000,
                     "digest": "sha256:05c1be2c444f5303770f6d59e216bc0ed7b69321fc44368e4ec231405570f950"
                 },
                 {
                     "name": "OkmCat-9.9.9-macos-universal.app.tar.gz",
-                    "browser_download_url": "https://okmcat.github.io/okmcat/releases/v9.9.9/OkmCat-9.9.9-macos-universal.app.tar.gz",
+                    "browser_download_url": "https://xcm-huanyou.github.io/OkmCat/releases/v9.9.9/OkmCat-9.9.9-macos-universal.app.tar.gz",
                     "size": 3100000,
                     "digest": "sha256:05c1be2c444f5303770f6d59e216bc0ed7b69321fc44368e4ec231405570f950"
                 }
@@ -1165,7 +1146,7 @@ mod tests {
         let rel: GhRelease = serde_json::from_str(sample).expect("parse mirror json");
         assert!(is_newer_version(&rel.tag_name, CURRENT_VERSION));
         let win_asset = select_asset(&rel.assets, "windows-nsis").expect("select win nsis");
-        assert!(win_asset.browser_download_url.starts_with("https://okmcat.github.io/"));
+        assert!(win_asset.browser_download_url.starts_with("https://xcm-huanyou.github.io/"));
         assert_eq!(
             extract_sha256(&win_asset.digest).as_deref(),
             Some("05c1be2c444f5303770f6d59e216bc0ed7b69321fc44368e4ec231405570f950")

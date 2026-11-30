@@ -19,8 +19,6 @@ import {
 } from './keyboardLayout';
 import type { CollarColorId, OkmCatEngine3D } from './catEngine3d';
 
-// Browser preview (plain `vite dev` without the Tauri shell) has no IPC bridge.
-// Route every invoke/listen through guards so bootstrap never dies mid-way there.
 const isTauriRuntime = '__TAURI_INTERNALS__' in window;
 
 type InvokeArgs = Parameters<typeof tauriInvoke>[1];
@@ -28,8 +26,6 @@ type InvokeOptions = Parameters<typeof tauriInvoke>[2];
 
 function invoke<T>(cmd: string, args?: InvokeArgs, options?: InvokeOptions): Promise<T> {
   if (!isTauriRuntime) {
-    // Pre-mark the rejection as handled: fire-and-forget `void invoke(...)` stays quiet,
-    // while `await` call sites still land in their own try/catch.
     const rejected = Promise.reject<T>(new Error(`Tauri IPC unavailable in browser preview: ${cmd}`));
     rejected.catch(() => {});
     return rejected;
@@ -127,11 +123,10 @@ function saveDismissedVersion(version: string): void {
   try {
     window.localStorage.setItem(DISMISSED_UPDATE_STORAGE_KEY, version);
   } catch {
-    // Ignore storage quota/sandbox errors
   }
 }
 
-let appVersion = '5.1.0';
+let appVersion = '1.0.0';
 let latestUpdateInfo: UpdateInfo | null = null;
 let updateBusy = false;
 let dismissedVersion: string | null = loadDismissedVersion();
@@ -173,8 +168,8 @@ let settings: AppSettings = {
   tailKeyMode: 'smart',
   tailKeyIds: [...DEFAULT_TAIL_KEY_IDS],
   renderMode: '3d',
-  collarColor: 'none',
-  headphoneMode: 'off',
+  collarColor: 'red',
+  headphoneMode: 'on',
 };
 
 let catList: CatSkinConfig[] = [...DEFAULT_BUILTIN_CATS];
@@ -201,7 +196,6 @@ const tailKeysCountEl = document.getElementById('tail-keys-count') as HTMLSpanEl
 const engine = new OkmCatEngine(canvas);
 engine.setCatAppearance(DEFAULT_BUILTIN_CATS[0].id, DEFAULT_BUILTIN_CATS[0]);
 
-// Lazy-loaded Three.js 3D engine (NEVER imported when user stays in 2D mode -> +0 MB overhead!)
 let engine3d: OkmCatEngine3D | null = null;
 let loading3dPromise: Promise<void> | null = null;
 let webgl3dUnavailable = false;
@@ -480,14 +474,12 @@ function closeContextMenu(): void {
 }
 
 function openContextMenu(clientX: number, clientY: number): void {
-  // Always pop the dedicated non-overlapping side menu window beside the cat so it NEVER blocks the pet!
   if (!menuEl.classList.contains('hidden')) {
     menuEl.classList.add('hidden');
     syncWindowInteractiveState();
     syncWin7OverlayFn?.(false);
   }
   void invoke('open_context_menu').catch(() => {
-    // Defensive fallback to inline menu if side-window creation ever fails on an unsupported WM
     menuEl.classList.remove('hidden');
     const mw = menuEl.offsetWidth || 236;
     const mh = menuEl.offsetHeight || 360;
@@ -591,7 +583,6 @@ async function confirmTailPicker(): Promise<void> {
         keyIds: [...tailPickerSelection],
       });
     } else {
-      // Browser preview: apply the selection locally (mirrors save_tail_picker_selection).
       settings = {
         ...settings,
         tailKeyMode: 'custom',
@@ -620,7 +611,6 @@ async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
     settings = await invoke<AppSettings>('update_settings', { patch: settings });
     syncMenuUI();
   } catch (err) {
-    // Browser preview: keep the locally patched settings without persistence.
     if (isTauriRuntime) console.error('保存设置失败', err);
   }
 }
@@ -831,7 +821,6 @@ async function triggerInstallUpdate(): Promise<void> {
 
 async function triggerManualUpdateCheck(): Promise<void> {
   if (updateBusy) return;
-  // If we already know an update is ready, clicking the menu item immediately starts installing it!
   if (latestUpdateInfo?.hasUpdate && latestUpdateInfo.downloadUrl) {
     await triggerInstallUpdate();
     return;
@@ -902,7 +891,6 @@ function dispatchInputEvent(p: InputEvent): void {
   }
 }
 
-// Maps KeyboardEvent.code (physical key) to the Windows virtual-key codes the engines expect.
 const DOM_CODE_TO_VK: Record<string, number> = {
   Escape: 0x1b,
   Digit1: 0x31,
@@ -981,13 +969,11 @@ const DOM_CODE_TO_VK: Record<string, number> = {
 
 function domCodeToVk(code: string): number | null {
   if (code.length === 4 && code.startsWith('Key')) {
-    return code.charCodeAt(3); // KeyA..KeyZ -> 0x41..0x5A
+    return code.charCodeAt(3);
   }
   return DOM_CODE_TO_VK[code] ?? null;
 }
 
-// Browser preview only: feed local page input into the engines through the same
-// dispatch path as the desktop global hook, so the cat types/pets/sleeps identically.
 function registerBrowserInputFallback(): void {
   window.addEventListener('keydown', (e) => {
     const vk = domCodeToVk(e.code);
@@ -1001,7 +987,6 @@ function registerBrowserInputFallback(): void {
     const nx = e.clientX / Math.max(1, window.innerWidth);
     const ny = e.clientY / Math.max(1, window.innerHeight);
     dispatchInputEvent({ kind: 'mouseMove', x: e.clientX, y: e.clientY, nx, ny });
-    // Mirror the native cat-silhouette hit test (is_over_interactive_silhouette in lib.rs).
     const is108 = settings.keyboardLayout === '108';
     const dx = (nx - (is108 ? 0.51 : 0.48)) / (is108 ? 0.21 : 0.25);
     const dy = (ny - (is108 ? 0.48 : 0.49)) / 0.27;
@@ -1027,7 +1012,6 @@ function registerBrowserInputFallback(): void {
 async function bootstrap(): Promise<void> {
   engine.start();
 
-  // Hide Windows-only desktop shortcut button on macOS
   if (/Mac/i.test(navigator.platform) || /Macintosh/i.test(navigator.userAgent)) {
     const shortcutBtn = document.getElementById('btn-desktop-shortcut');
     if (shortcutBtn) shortcutBtn.style.display = 'none';
@@ -1051,7 +1035,6 @@ async function bootstrap(): Promise<void> {
     syncMenuUI();
   } catch (err) {
     console.error('Failed to load settings or cats:', err);
-    // Browser preview: still apply built-in defaults so the menu and 3D engine initialize.
     syncMenuUI();
   }
 
@@ -1212,7 +1195,6 @@ async function bootstrap(): Promise<void> {
     engine.setHeadphones(wearNow);
     engine3d?.setHeadphones(wearNow);
   } catch {
-    // non-Tauri or older backend
   }
 
   await listen<{ active?: boolean; gameName?: string | null }>('kuro-game-active', (ev) => {
@@ -1252,7 +1234,6 @@ async function bootstrap(): Promise<void> {
     canvas.classList.remove('tail-key-hover');
   });
 
-  // Left-click keycap toggle in tail-picker mode, OR drag to reposition transparent window (both 2D & 3D canvases!)
   const handleCanvasMouseDown = async (e: MouseEvent) => {
     if (e.button === 0) {
       closeContextMenu();
@@ -1287,7 +1268,6 @@ async function bootstrap(): Promise<void> {
   canvas.addEventListener('mousedown', handleCanvasMouseDown);
   canvas3d.addEventListener('mousedown', handleCanvasMouseDown);
 
-  // Right-click opens sleek dark glass settings menu (both 2D & 3D canvases!)
   const handleCanvasContextMenu = (e: MouseEvent) => {
     e.preventDefault();
     if (tailPickerSaving) return;
@@ -1300,10 +1280,8 @@ async function bootstrap(): Promise<void> {
   canvas.addEventListener('contextmenu', handleCanvasContextMenu);
   canvas3d.addEventListener('contextmenu', handleCanvasContextMenu);
 
-  // Side menu window auto-closes on its own focus loss; do NOT close on main blur (clicking the menu blurs main!)
   window.addEventListener('keydown', (e) => {
     if (tailPickerOpen) {
-      // Enter and Space can be selected without activating the focused toolbar button.
       e.preventDefault();
     } else if (e.key === 'Escape') {
       closeContextMenu();
@@ -1424,10 +1402,6 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  // On Windows 7/8 (where Microsoft WebView2 does not support DirectComposition alpha),
-  // stream the live 2D Canvas RGBA pixels via zero-copy binary IPC to a native Win32
-  // UpdateLayeredWindow(ULW_ALPHA) presenter window for true 256-level per-pixel anti-aliased
-  // transparency (zero white box, zero jagged edges) on both Aero and Win7 Basic desktops.
   try {
     const useWin7Ulw = await invoke<boolean>('is_win7_ulw_mode');
     if (useWin7Ulw) {
@@ -1551,16 +1525,12 @@ async function bootstrap(): Promise<void> {
       };
 
       engine.onAfterRender = presentWin7Frame;
-      // Kick initial presentation immediately & keep overlay bounds in sync if toast/menu resizes
       setTimeout(presentWin7Frame, 30);
       setInterval(() => syncWin7Overlay(false), 200);
     }
   } catch {
-    // Non-Win7 or unsupported: keep native transparency untouched
   }
 
-  // Issue #41 safety reminder: when click-through lock was persisted across restarts,
-  // briefly show a one-click [解锁] toast so users can never feel trapped (even at 20%-36% scale).
   if (settings.clickThroughLocked && !(settings.obsEnabled && settings.obsHidePet)) {
     showUpdateToast(formatLockedToastText(true), {
       showUnlock: true,
@@ -1569,7 +1539,6 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  // If the background updater already discovered a release before the webview finished loading, show it.
   try {
     const cachedUpd = await invoke<UpdateInfo | null>('get_cached_update_info');
     if (cachedUpd?.hasUpdate) {
@@ -1580,7 +1549,6 @@ async function bootstrap(): Promise<void> {
       }
     }
   } catch {
-    // Ignore if command unavailable
   }
 }
 

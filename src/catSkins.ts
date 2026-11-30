@@ -219,7 +219,6 @@ export const DEFAULT_BUILTIN_CATS: CatSkinConfig[] = [
     accentColor: '#2f8de8',
     accentSideColor: '#1b62b8',
     spots: [
-      // Signature darker-blue forehead oval + two round bumps nestled below it (OK-cat layout)
       { part: 'head', x: 0, y: -0.72, rx: 15, ry: 6, color: '#226cbf', opacity: 1 },
       { part: 'head', x: -0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#226cbf', opacity: 1 },
       { part: 'head', x: 0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#226cbf', opacity: 1 },

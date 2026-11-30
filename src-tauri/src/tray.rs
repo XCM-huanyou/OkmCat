@@ -345,7 +345,6 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let icon = Image::from_bytes(include_bytes!("../icons/tray-icon.png"))?;
     let pause_guard_for_click = pause_guard.clone();
 
-    // Keep tray checkmarks synchronized when settings change from right-click menu, toast, or MCP.
     {
         let ct = click_through.clone();
         let kb = key_bubbles.clone();

@@ -7,13 +7,6 @@ import android.view.KeyEvent
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 
-/**
- * Privacy-first AccessibilityService for OkmCat Android:
- * - Drives the cat typing rhythm purely from event character-count deltas (NEVER stores or
- *   transmits typed text content!).
- * - Detects password fields via `isPassword` / `InputType` to automatically close eyes / cover eyes.
- * - Captures physical Bluetooth/USB keyboard KeyEvents (returning `false` so keys are never consumed).
- */
 class OkmAccessibilityService : AccessibilityService() {
 
     private var lastTextEventMs = 0L
@@ -26,7 +19,6 @@ class OkmAccessibilityService : AccessibilityService() {
     }
 
     override fun onInterrupt() {
-        // Nothing to interrupt
     }
 
     override fun onDestroy() {
@@ -70,10 +62,6 @@ class OkmAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
-        // CRITICAL: Never call `event.source` on events from our own package! Both MainActivity
-        // and OkmAccessibilityService share the main thread, so querying `event.source` for our
-        // own window deadlocks the AccessibilityInteractionController binder call (5s ANR!).
-        // MainActivity handles its own in-app test typing & password boxes directly.
         if (event.packageName?.toString() == packageName) return
         val privacyGuardOn = OkmPrefs.isPrivacyGuardEnabled(this)
 
@@ -110,7 +98,6 @@ class OkmAccessibilityService : AccessibilityService() {
             }
 
             AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED -> {
-                // Clear privacy eye-cover when switching away to a new window/screen
                 if (OkmEventBus.privacyActive.get() && !event.isPassword) {
                     OkmEventBus.postPrivacyChanged(false)
                 }
@@ -164,7 +151,6 @@ class OkmAccessibilityService : AccessibilityService() {
                 OkmEventBus.postHardwareKey(vk, false, false)
             }
         }
-        // Always return false so OkmCat never intercepts or blocks normal user input!
         return false
     }
 

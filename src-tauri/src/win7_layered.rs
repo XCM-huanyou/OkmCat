@@ -79,8 +79,6 @@ fn hub() -> &'static Win7LayeredHub {
     })
 }
 
-/// Convert straight (un-premultiplied) RGBA bytes from HTML5 Canvas 2D `getImageData()`
-/// into Windows GDI premultiplied BGRA bytes required by `UpdateLayeredWindow(..., ULW_ALPHA)`.
 pub fn rgba_to_premultiplied_bgra(rgba: &[u8], out_bgra: &mut [u8]) {
     debug_assert_eq!(rgba.len(), out_bgra.len());
     debug_assert_eq!(rgba.len() % 4, 0);
@@ -177,7 +175,7 @@ impl DibPresenter {
                 bmiHeader: BITMAPINFOHEADER {
                     biSize: std::mem::size_of::<BITMAPINFOHEADER>() as u32,
                     biWidth: w as i32,
-                    biHeight: -(h as i32), // top-down 32-bit DIB
+                    biHeight: -(h as i32),
                     biPlanes: 1,
                     biBitCount: 32,
                     biCompression: BI_RGB,
@@ -251,8 +249,6 @@ impl DibPresenter {
                 SourceConstantAlpha: 255,
                 AlphaFormat: AC_SRC_ALPHA as u8,
             };
-            // Passing pptDst = NULL keeps the current screen position untouched, so frames
-            // keep animating smoothly even while the user is dragging the window!
             let ok = UpdateLayeredWindow(
                 hwnd,
                 hdc_screen,
@@ -296,7 +292,6 @@ fn present_latest_on_thread(hwnd: HWND) {
     let ok = PRESENTER.with(|cell| cell.borrow_mut().present(hwnd, w, h_px, &buf));
     if ok {
         let count = h.presented_frames.fetch_add(1, Ordering::Relaxed) + 1;
-        // Optional diagnostic frame dump for automated visual verification (only when env var set)
         if count >= 6 && !h.dumped_once.load(Ordering::Relaxed) {
             if let Ok(dump_path) = std::env::var("OKMCAT_WIN7_ULW_DUMP") {
                 if !dump_path.trim().is_empty()
@@ -448,9 +443,6 @@ unsafe extern "system" fn ulw_wnd_proc(
             0
         }
         WM_MOUSEACTIVATE => {
-            // Only activate on right-click so opening #context-menu grants clean foreground focus
-            // (allowing Esc and click-outside blur to dismiss the menu reliably on Win7); left-click
-            // dragging never steals focus from editors or games.
             let mouse_msg = ((lparam >> 16) & 0xffff) as u32;
             if mouse_msg == WM_RBUTTONDOWN {
                 MA_ACTIVATE as LRESULT
@@ -606,7 +598,6 @@ pub fn init(app: AppHandle, x: i32, y: i32, w: u32, h: u32, always_on_top: bool)
                 hub().hwnd.store(hwnd as isize, Ordering::Release);
                 let _ = ready_tx.send(true);
 
-                // If a frame arrived right as we initialized, present it immediately
                 if hub().pending.lock().unwrap().has_frame {
                     present_latest_on_thread(hwnd);
                 }
@@ -767,13 +758,9 @@ mod tests {
     #[test]
     fn premultiplies_straight_rgba_to_bgra_accurately() {
         let rgba: [u8; 16] = [
-            // Fully transparent pixel with dirty RGB -> must become (0,0,0,0)
             255, 128, 64, 0,
-            // Fully opaque pixel (R=20, G=140, B=240, A=255) -> BGRA (240, 140, 20, 255)
             20, 140, 240, 255,
-            // 50% translucent anti-aliased edge pixel (R=200, G=100, B=50, A=128)
             200, 100, 50, 128,
-            // Soft 10% shadow pixel (R=30, G=30, B=30, A=26)
             30, 30, 30, 26,
         ];
         let mut bgra = [0u8; 16];
@@ -781,9 +768,7 @@ mod tests {
 
         assert_eq!(&bgra[0..4], &[0, 0, 0, 0]);
         assert_eq!(&bgra[4..8], &[240, 140, 20, 255]);
-        // (50*128+127)/255 = 25, (100*128+127)/255 = 50, (200*128+127)/255 = 100
         assert_eq!(&bgra[8..12], &[25, 50, 100, 128]);
-        // (30*26+127)/255 = 3
         assert_eq!(&bgra[12..16], &[3, 3, 3, 26]);
     }
 
@@ -812,7 +797,6 @@ mod tests {
             let w = 64u32;
             let h = 64u32;
             let mut rgba = vec![0u8; (w * h * 4) as usize];
-            // Draw a smooth anti-aliased disc in the center, leaving corners alpha=0
             for y in 0..h {
                 for x in 0..w {
                     let dx = x as f32 - 31.5;
@@ -835,7 +819,6 @@ mod tests {
                 "UpdateLayeredWindow(..., ULW_ALPHA) must succeed with 32-bit premultiplied DIBSection"
             );
 
-            // Verify pptDst = NULL preserved initial screen coordinates (120, 140)
             let mut rc = RECT {
                 left: 0,
                 top: 0,
@@ -846,7 +829,6 @@ mod tests {
             assert_eq!((rc.left, rc.top), (120, 140));
             assert_eq!((rc.right - rc.left, rc.bottom - rc.top), (64, 64));
 
-            // Resize to 96x80 and verify DIB recreation + ULW_ALPHA succeeds cleanly
             let rgba2 = vec![0u8; (96 * 80 * 4) as usize];
             let mut bgra2 = vec![0u8; rgba2.len()];
             rgba_to_premultiplied_bgra(&rgba2, &mut bgra2);

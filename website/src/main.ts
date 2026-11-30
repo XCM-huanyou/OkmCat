@@ -19,7 +19,7 @@ import { keyboardEventToVk } from './webKeyMap';
 import type { CollarColorId, OkmCatEngine3D } from '../../src/catEngine3d';
 
 const LOCAL_MIRROR_VERSION = 'v1.0.0';
-const LOCAL_MIRROR_VER_NUM = '5.1.0';
+const LOCAL_MIRROR_VER_NUM = '1.0.0';
 const MACOS_MIRROR_VERSION = 'v1.0.0';
 
 let currentLocale: Locale = detectInitialLocale();
@@ -51,7 +51,7 @@ function buildDefaultAssets(): ReleaseAssetMap {
   const n65 = `OkmCat-${LOCAL_MIRROR_VER_NUM}-x64-setup.exe`;
   const nMac = `OkmCat-${MACOS_MIRROR_VERSION}-macos-universal.dmg`;
   return {
-    win65: { name: n65, primaryUrl: `${localBase}/${n65}`, ghUrl: `${ghBase}/${n65}`, sizeText: '2.15 MB' },
+    win65: { name: n65, primaryUrl: `${localBase}/${n65}`, ghUrl: `${ghBase}/${n65}`, sizeText: '1.73 MB' },
     macos: { name: nMac, primaryUrl: `${macLocalBase}/${nMac}`, ghUrl: `${macGhBase}/${nMac}`, sizeText: '5.96 MB' },
   };
 }
@@ -179,13 +179,85 @@ function initDownloadTracking(): void {
           });
         }
       } catch {
-        // Never block outbound navigation
       }
     });
   });
 }
 
+interface GhAssetInfo {
+  name: string;
+  browser_download_url: string;
+  size: number;
+}
+
+interface GhMetaCache {
+  at: number;
+  stars: number | null;
+  tag: string | null;
+  assets: GhAssetInfo[];
+  blockedUntil?: number;
+}
+
+const GH_META_CACHE_KEY = 'okmcat_gh_meta_v1';
+const GH_META_TTL_MS = 6 * 60 * 60 * 1000;
+
+function readGhMetaCache(): GhMetaCache | null {
+  try {
+    const raw = window.localStorage.getItem(GH_META_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as GhMetaCache;
+    return parsed && typeof parsed.at === 'number' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeGhMetaCache(meta: GhMetaCache): void {
+  try {
+    window.localStorage.setItem(GH_META_CACHE_KEY, JSON.stringify(meta));
+  } catch {
+  }
+}
+
+function applyGhMeta(meta: GhMetaCache): void {
+  if (typeof meta.stars === 'number') {
+    const sep = document.getElementById('github-stats-sep');
+    const txt = document.getElementById('github-stats-text');
+    if (sep && txt) {
+      sep.style.display = '';
+      txt.style.display = '';
+      txt.textContent = `★ ${meta.stars} Stars`;
+    }
+  }
+  const tag = meta.tag ?? undefined;
+  const ghAssets = Array.isArray(meta.assets) ? meta.assets : [];
+  if (tag && tag !== LOCAL_MIRROR_VERSION && ghAssets.length >= 2) {
+    const defaults = buildDefaultAssets();
+    const find = (pred: (n: string) => boolean) => ghAssets.find((a) => pred(a.name));
+    const a65 = find((n) => n.endsWith('-x64-setup.exe') && !n.includes('108key'));
+    const aMac = find((n) => n.endsWith('-macos-universal.dmg'));
+
+    const updated: ReleaseAssetMap = {
+      win65: a65
+        ? { name: a65.name, primaryUrl: a65.browser_download_url, ghUrl: a65.browser_download_url, sizeText: formatBytesMB(a65.size) }
+        : defaults.win65,
+      macos: aMac
+        ? { name: aMac.name, primaryUrl: aMac.browser_download_url, ghUrl: aMac.browser_download_url, sizeText: formatBytesMB(aMac.size) }
+        : defaults.macos,
+    };
+    applyReleaseUI(tag, updated);
+  }
+}
+
 async function syncGithubMetadata(): Promise<void> {
+  const cached = readGhMetaCache();
+  if (cached) {
+    applyGhMeta(cached);
+    const fresh = Date.now() - cached.at < GH_META_TTL_MS;
+    const blocked = typeof cached.blockedUntil === 'number' && Date.now() < cached.blockedUntil;
+    if (fresh || blocked) return;
+  }
+
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), 4500);
   try {
@@ -194,44 +266,38 @@ async function syncGithubMetadata(): Promise<void> {
       fetch('https://api.github.com/repos/XCM-huanyou/OkmCat/releases/latest', { signal: controller.signal }),
     ]);
 
+    if (repoRes.status === 403 || relRes.status === 403) {
+      const resetHeader = repoRes.headers.get('x-ratelimit-reset') ?? relRes.headers.get('x-ratelimit-reset');
+      const resetMs = resetHeader ? Number(resetHeader) * 1000 : NaN;
+      writeGhMetaCache({
+        at: cached?.at ?? 0,
+        stars: cached?.stars ?? null,
+        tag: cached?.tag ?? null,
+        assets: cached?.assets ?? [],
+        blockedUntil: Number.isFinite(resetMs) ? resetMs : Date.now() + 60 * 60 * 1000,
+      });
+      return;
+    }
+
+    const next: GhMetaCache = { at: Date.now(), stars: null, tag: null, assets: [] };
     if (repoRes.ok) {
       const repo = await repoRes.json();
-      if (typeof repo.stargazers_count === 'number') {
-        const sep = document.getElementById('github-stats-sep');
-        const txt = document.getElementById('github-stats-text');
-        if (sep && txt) {
-          sep.style.display = '';
-          txt.style.display = '';
-          txt.textContent = `★ ${repo.stargazers_count} Stars`;
-        }
-      }
+      if (typeof repo.stargazers_count === 'number') next.stars = repo.stargazers_count;
     }
-
     if (relRes.ok) {
       const rel = await relRes.json();
-      const tag: string | undefined = rel.tag_name;
-      const ghAssets: Array<{ name: string; browser_download_url: string; size: number }> = Array.isArray(rel.assets)
-        ? rel.assets
-        : [];
-      if (tag && tag !== LOCAL_MIRROR_VERSION && ghAssets.length >= 2) {
-        const defaults = buildDefaultAssets();
-        const find = (pred: (n: string) => boolean) => ghAssets.find((a) => pred(a.name));
-        const a65 = find((n) => n.endsWith('-x64-setup.exe') && !n.includes('108key'));
-        const aMac = find((n) => n.endsWith('-macos-universal.dmg'));
-
-        const updated: ReleaseAssetMap = {
-          win65: a65
-            ? { name: a65.name, primaryUrl: a65.browser_download_url, ghUrl: a65.browser_download_url, sizeText: formatBytesMB(a65.size) }
-            : defaults.win65,
-          macos: aMac
-            ? { name: aMac.name, primaryUrl: aMac.browser_download_url, ghUrl: aMac.browser_download_url, sizeText: formatBytesMB(aMac.size) }
-            : defaults.macos,
-        };
-        applyReleaseUI(tag, updated);
+      if (typeof rel.tag_name === 'string') next.tag = rel.tag_name;
+      if (Array.isArray(rel.assets)) {
+        next.assets = rel.assets.map((a: GhAssetInfo) => ({
+          name: a.name,
+          browser_download_url: a.browser_download_url,
+          size: a.size,
+        }));
       }
     }
+    writeGhMetaCache(next);
+    applyGhMeta(next);
   } catch {
-    // Gracefully stay on fast local mirror defaults if GitHub API is unreachable
   } finally {
     window.clearTimeout(timer);
   }
@@ -366,7 +432,7 @@ function initPlayground(): void {
     });
     if (btnWebTailPicker) {
       btnWebTailPicker.classList.toggle('active', tailPickerOpen);
-      btnWebTailPicker.textContent = i18n.fmt.tailPickerBtn(tailPickerOpen, currentTailKeyIds.length);
+      btnWebTailPicker.querySelector('.chip-label')!.textContent = i18n.fmt.tailPickerBtn(tailPickerOpen, currentTailKeyIds.length);
     }
     if (webTailPickerBar) {
       webTailPickerBar.classList.toggle('hidden', !tailPickerOpen);
@@ -428,7 +494,6 @@ function initPlayground(): void {
   });
   ro.observe(viewport);
 
-  // 3D / 2D visual mode switch
   document.querySelectorAll<HTMLButtonElement>('[data-web-rendermode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const m = btn.dataset.webRendermode === '2d' ? '2d' : '3d';
@@ -441,7 +506,6 @@ function initPlayground(): void {
     });
   });
 
-  // Gaming headset toggle (works in both 3D & 2D!)
   btnWebHeadphones?.addEventListener('click', () => {
     headphonesOn = !headphonesOn;
     btnWebHeadphones.classList.toggle('active', headphonesOn);
@@ -449,7 +513,6 @@ function initPlayground(): void {
     engine3d?.setHeadphones(headphonesOn);
   });
 
-  // 3D collar switcher
   document.querySelectorAll<HTMLButtonElement>('[data-web-collar]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const raw = btn.dataset.webCollar;
@@ -463,7 +526,6 @@ function initPlayground(): void {
     });
   });
 
-  // 360° 3D Orbit toggle
   btnWebOrbit?.addEventListener('click', () => {
     if (!active3d) return;
     orbitMode = !orbitMode;
@@ -476,7 +538,6 @@ function initPlayground(): void {
     }
   });
 
-  // Build 7 skin buttons (re-labeled automatically when switching language)
   const skinHost = document.getElementById('skin-pills');
   const syncSkinLabels = () => {
     if (!skinHost) return;
@@ -485,7 +546,10 @@ function initPlayground(): void {
       const skin = BUILTIN_WEB_CATS.find((c) => c.id === id);
       if (skin) {
         const displayName = i18n.skins[skin.id] || skin.name;
-        btn.textContent = `${skin.emoji || '🐱'} ${displayName}`;
+        btn.innerHTML = `<i class="skin-dot" style="background:${skin.furColor || '#3d8bff'}"></i>`;
+        const nameEl = document.createElement('span');
+        nameEl.textContent = displayName;
+        btn.appendChild(nameEl);
       }
     });
   };
@@ -495,7 +559,10 @@ function initPlayground(): void {
       btn.type = 'button';
       btn.className = `skin-btn${skin.id === currentSkinId ? ' active' : ''}`;
       btn.dataset.skinId = skin.id;
-      btn.textContent = `${skin.emoji || '🐱'} ${i18n.skins[skin.id] || skin.name}`;
+      btn.innerHTML = `<i class="skin-dot" style="background:${skin.furColor || '#3d8bff'}"></i>`;
+        const nameEl2 = document.createElement('span');
+        nameEl2.textContent = i18n.skins[skin.id] || skin.name;
+        btn.appendChild(nameEl2);
       btn.addEventListener('click', () => {
         currentSkinId = skin.id;
         engine.setCatAppearance(skin.id, skin);
@@ -512,7 +579,6 @@ function initPlayground(): void {
     });
   }
 
-  // Layout & Orientation buttons
   const setLayout = (layout: KeyboardLayoutId) => {
     currentLayout = layout;
     engine.setKeyboardConfig(currentLayout, currentOrient);
@@ -547,7 +613,6 @@ function initPlayground(): void {
     });
   });
 
-  // Tail key mode pills & visual keycap picker controls
   document.querySelectorAll<HTMLButtonElement>('[data-web-tailmode]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const val = btn.dataset.webTailmode;
@@ -603,7 +668,6 @@ function initPlayground(): void {
     }
   });
 
-  // Feature card button to jump & test 108-key
   const try108Btn = document.getElementById('try-108-btn');
   if (try108Btn) {
     try108Btn.addEventListener('click', () => {
@@ -614,7 +678,6 @@ function initPlayground(): void {
     });
   }
 
-  // Backdrop switcher (Dark / Light desktop wallpaper preview)
   document.querySelectorAll('[data-backdrop]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const mode = (btn as HTMLElement).dataset.backdrop === 'light' ? 'light' : 'dark';
@@ -626,7 +689,6 @@ function initPlayground(): void {
     });
   });
 
-  // Bubbles & Purr toggles
   const btnBubbles = document.getElementById('btn-bubbles');
   if (btnBubbles) {
     btnBubbles.addEventListener('click', () => {
@@ -646,7 +708,6 @@ function initPlayground(): void {
     });
   }
 
-  // Password privacy interactive demo (manual toggle OR focusing the real <input type="password">)
   const btnPrivacy = document.getElementById('btn-privacy-demo');
   const pwdInput = document.getElementById('web-pwd-test') as HTMLInputElement | null;
   let manualPrivacyPinned = false;
@@ -657,7 +718,7 @@ function initPlayground(): void {
     engine3d?.setPrivacyMode(active);
     if (btnPrivacy) {
       btnPrivacy.classList.toggle('active', active);
-      btnPrivacy.textContent = i18n.fmt.privacyBtn(active);
+      btnPrivacy.querySelector('.chip-label')!.textContent = i18n.fmt.privacyBtn(active);
     }
   };
   if (btnPrivacy) {
@@ -683,7 +744,6 @@ function initPlayground(): void {
     });
   }
 
-  // Alive cat emotion quick-test buttons (also trigger organically via fast cursor / key mash / idle!)
   const ensureCatForEmotion = () => {
     if (autoDemoRunning) stopAutoDemo();
     if (manualPrivacyPinned) {
@@ -707,7 +767,6 @@ function initPlayground(): void {
     engine3d?.triggerSleepDemo();
   });
 
-  // Scale slider (20% - 150%)
   const scaleSlider = document.getElementById('web-scale-slider') as HTMLInputElement | null;
   const scaleValBtn = document.getElementById('web-scale-val');
   const applyScalePct = (pct: number) => {
@@ -724,22 +783,21 @@ function initPlayground(): void {
     scaleValBtn.addEventListener('click', () => applyScalePct(100));
   }
 
-  // Auto-demo choreography (stops immediately when user starts typing/clicking)
   const btnAutoDemo = document.getElementById('btn-auto-demo');
   const DEMO_SCRIPT: Array<{ type: 'key'; vk: number; hold: number; gap: number } | { type: 'mouse'; btn: 'left' | 'right'; hold: number; gap: number }> = [
-    { type: 'key', vk: 0x4b, hold: 90, gap: 165 }, // K
-    { type: 'key', vk: 0x55, hold: 85, gap: 155 }, // U
-    { type: 'key', vk: 0x52, hold: 90, gap: 160 }, // R
-    { type: 'key', vk: 0x4f, hold: 85, gap: 170 }, // O
-    { type: 'key', vk: 0x43, hold: 90, gap: 160 }, // C
-    { type: 'key', vk: 0x41, hold: 85, gap: 155 }, // A
-    { type: 'key', vk: 0x54, hold: 95, gap: 220 }, // T
-    { type: 'key', vk: 0x20, hold: 90, gap: 260 }, // Space
+    { type: 'key', vk: 0x4b, hold: 90, gap: 165 },
+    { type: 'key', vk: 0x55, hold: 85, gap: 155 },
+    { type: 'key', vk: 0x52, hold: 90, gap: 160 },
+    { type: 'key', vk: 0x4f, hold: 85, gap: 170 },
+    { type: 'key', vk: 0x43, hold: 90, gap: 160 },
+    { type: 'key', vk: 0x41, hold: 85, gap: 155 },
+    { type: 'key', vk: 0x54, hold: 95, gap: 220 },
+    { type: 'key', vk: 0x20, hold: 90, gap: 260 },
     { type: 'mouse', btn: 'left', hold: 240, gap: 360 },
     { type: 'mouse', btn: 'right', hold: 240, gap: 420 },
-    { type: 'key', vk: 0x48, hold: 80, gap: 150 }, // H
-    { type: 'key', vk: 0x49, hold: 85, gap: 180 }, // I
-    { type: 'key', vk: 0x0d, hold: 110, gap: 680 }, // Enter
+    { type: 'key', vk: 0x48, hold: 80, gap: 150 },
+    { type: 'key', vk: 0x49, hold: 85, gap: 180 },
+    { type: 'key', vk: 0x0d, hold: 110, gap: 680 },
   ];
   let demoStep = 0;
 
@@ -751,7 +809,7 @@ function initPlayground(): void {
     }
     if (btnAutoDemo) {
       btnAutoDemo.classList.remove('active');
-      btnAutoDemo.textContent = i18n.fmt.autoDemoBtn(false);
+      btnAutoDemo.querySelector('.chip-label')!.textContent = i18n.fmt.autoDemoBtn(false);
     }
   };
 
@@ -782,7 +840,7 @@ function initPlayground(): void {
     autoDemoRunning = true;
     if (btnAutoDemo) {
       btnAutoDemo.classList.add('active');
-      btnAutoDemo.textContent = i18n.fmt.autoDemoBtn(true);
+      btnAutoDemo.querySelector('.chip-label')!.textContent = i18n.fmt.autoDemoBtn(true);
     }
     autoDemoTimer = window.setTimeout(runDemoTick, 240);
   };
@@ -792,7 +850,7 @@ function initPlayground(): void {
     syncTailUI();
     syncPrivacyState();
     if (btnAutoDemo) {
-      btnAutoDemo.textContent = i18n.fmt.autoDemoBtn(autoDemoRunning);
+      btnAutoDemo.querySelector('.chip-label')!.textContent = i18n.fmt.autoDemoBtn(autoDemoRunning);
     }
   });
 
@@ -803,7 +861,6 @@ function initPlayground(): void {
     });
   }
 
-  // Dedicated L/R Mouse Demo button (great for mobile visitors!)
   const btnMouseDemo = document.getElementById('btn-mouse-demo');
   if (btnMouseDemo) {
     btnMouseDemo.addEventListener('click', () => {
@@ -825,7 +882,6 @@ function initPlayground(): void {
     });
   }
 
-  // Real physical keyboard interaction
   window.addEventListener('keydown', (e) => {
     const tag = (e.target as HTMLElement | null)?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
@@ -864,7 +920,6 @@ function initPlayground(): void {
     }
   });
 
-  // Full-window silky eye tracking + stage-scoped mouse move & petting (zero snap-back at canvas border!)
   window.addEventListener('pointermove', (e) => {
     if (active3d && orbitMode && orbitDragging) {
       const dx = e.clientX - lastOrbitX;
@@ -902,7 +957,6 @@ function initPlayground(): void {
       return;
     }
 
-    // Map cursor across the ENTIRE webpage smoothly into cat logical space so eyes track seamlessly everywhere!
     const { w: lw, h: lh } = engine.getLogicalSize();
     const fit = Math.min((rect.width * 0.86) / lw, (rect.height * 0.86) / lh);
     const drawW = lw * fit;
@@ -912,12 +966,10 @@ function initPlayground(): void {
     const relX = (e.clientX - rect.left - ox) / Math.max(1, drawW);
     const relY = (e.clientY - rect.top - oy) / Math.max(1, drawH);
 
-    // Cat head/body zone for intentional head petting (only inside the canvas stage)
     const overHead =
       insideViewport && relX >= 0.30 && relX <= 0.72 && relY >= 0.14 && relY <= 0.52;
     viewport.classList.toggle('petting', overHead);
     engine.onWindowCursor(relX, relY, overHead);
-    // Feed consistent CSS-pixel/1440 speed across the ENTIRE browser window so laser-pointer Curious mode works anywhere (~1325 px/s)
     engine.onPointerSpeedSample(e.clientX / 1440, e.clientY / 1440);
 
     if (insideViewport) {
@@ -976,7 +1028,6 @@ function initPlayground(): void {
     engine3d?.onMouseWheel();
   }, { passive: true });
 
-  // Kick off gentle live demo on load!
   startAutoDemo();
 }
 
@@ -1013,7 +1064,6 @@ function initMcpCodeTabs(): void {
     });
   }
 
-  // macOS xattr copy
   const xattrBtn = document.getElementById('copy-xattr-btn');
   if (xattrBtn) {
     xattrBtn.addEventListener('click', () => {
@@ -1026,7 +1076,6 @@ function initMcpCodeTabs(): void {
     });
   }
 
-  // Prompt chips copy
   document.querySelectorAll('.prompt-chip').forEach((chip) => {
     chip.addEventListener('click', () => {
       const prompt = (chip as HTMLElement).dataset.prompt || '';
@@ -1041,24 +1090,9 @@ function initMcpCodeTabs(): void {
       });
     });
   });
-  // Donate EVM address copy
-  const donateBtn = document.getElementById('copy-donate-btn');
-  const donateAddrEl = document.getElementById('donate-evm-addr');
-  if (donateBtn && donateAddrEl) {
-    donateBtn.addEventListener('click', () => {
-      const addr = (donateAddrEl.textContent || '0x40995b4c9ad8cd4356417a34ab94fa20d5844617').trim();
-      navigator.clipboard.writeText(addr).then(() => {
-        donateBtn.textContent = i18n.fmt.copied();
-        window.setTimeout(() => {
-          donateBtn.textContent = i18n.text['donate.copy'] || i18n.fmt.copyShort();
-        }, 1600);
-      });
-    });
-  }
 }
 
 function initPolish(): void {
-  // Pointer specular highlight on stage cards
   document.querySelectorAll('.stage-card').forEach((card) => {
     card.addEventListener('pointermove', (e) => {
       const ev = e as PointerEvent;
@@ -1068,7 +1102,6 @@ function initPolish(): void {
     });
   });
 
-  // Scroll reveal (low threshold so tall sections on mobile & hash jumps never stay hidden)
   const observer = new IntersectionObserver(
     (entries) => {
       entries.forEach((entry) => {
@@ -1164,230 +1197,11 @@ function buildSmoothCurvePath(coords: Array<[number, number]>): string {
   return parts.join(' ');
 }
 
-function initGrowthChart(): void {
-  const svg = document.getElementById('growth-chart-svg') as SVGSVGElement | null;
-  const stage = document.getElementById('growth-chart-stage');
-  const tooltip = document.getElementById('growth-tooltip');
-  const ttTime = document.getElementById('growth-tt-time');
-  const ttDl = document.getElementById('growth-tt-dl');
-  const ttStars = document.getElementById('growth-tt-stars');
-  const kpiDl = document.getElementById('growth-kpi-dl');
-  const kpiStars = document.getElementById('growth-kpi-stars');
-  const updatedEl = document.getElementById('growth-updated');
-  if (!svg || !stage) return;
-
-  let cachedSeries: GrowthSeries | null = null;
-  let mode: 'both' | 'downloads' | 'stars' = 'both';
-  let dlCoords: Array<[number, number]> = [];
-  let starCoords: Array<[number, number]> = [];
-
-  const W = 920;
-  const H = 330;
-  const padL = 66;
-  const padR = 62;
-  const padT = 26;
-  const padB = 42;
-  const plotW = W - padL - padR;
-  const plotH = H - padT - padB;
-  const baseY = padT + plotH;
-
-  const renderUpdatedText = () => {
-    if (!updatedEl || !cachedSeries) return;
-    const timePart = (cachedSeries.updated_at_cst || '').slice(5, 16) || cachedSeries.updated_at_cst;
-    updatedEl.textContent = i18n.fmt.statsUpdated(timePart);
-  };
-
-  const renderChart = () => {
-    if (!cachedSeries || !cachedSeries.points || cachedSeries.points.length === 0) return;
-    const pts = cachedSeries.points;
-    if (kpiDl) kpiDl.textContent = cachedSeries.total_downloads.toLocaleString();
-    if (kpiStars) kpiStars.textContent = `★ ${cachedSeries.stars.toLocaleString()}`;
-    renderUpdatedText();
-
-    const dlMax = niceAxisMax(Math.max(10, cachedSeries.total_downloads, ...pts.map((p) => p.downloads)));
-    const stMax = niceAxisMax(Math.max(10, cachedSeries.stars, ...pts.map((p) => p.stars)));
-
-    const showDl = mode === 'both' || mode === 'downloads';
-    const showSt = mode === 'both' || mode === 'stars';
-
-    const n = pts.length;
-    dlCoords = pts.map((p, idx) => {
-      const x = n > 1 ? padL + (plotW * idx) / (n - 1) : padL + plotW / 2;
-      const y = padT + plotH * (1 - p.downloads / dlMax);
-      return [x, y];
-    });
-    starCoords = pts.map((p, idx) => {
-      const x = n > 1 ? padL + (plotW * idx) / (n - 1) : padL + plotW / 2;
-      const y = padT + plotH * (1 - p.stars / stMax);
-      return [x, y];
-    });
-
-    const dlPath = buildSmoothCurvePath(dlCoords);
-    const stPath = buildSmoothCurvePath(starCoords);
-    const dlArea = `${dlPath} L ${dlCoords[n - 1][0].toFixed(1)} ${baseY.toFixed(1)} L ${dlCoords[0][0].toFixed(1)} ${baseY.toFixed(1)} Z`;
-    const stArea = `${stPath} L ${starCoords[n - 1][0].toFixed(1)} ${baseY.toFixed(1)} L ${starCoords[0][0].toFixed(1)} ${baseY.toFixed(1)} Z`;
-
-    const gridParts: string[] = [];
-    for (let i = 0; i <= 4; i++) {
-      const frac = i / 4;
-      const y = padT + plotH * (1 - frac);
-      const dash = i === 0 ? '' : ' stroke-dasharray="4 4"';
-      gridParts.push(
-        `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.08)" stroke-width="1"${dash}/>`
-      );
-      if (showDl) {
-        gridParts.push(
-          `<text x="${padL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#3d8bff" font-size="11.5" font-weight="600">${fmtCompactNum(Math.round(dlMax * frac))}</text>`
-        );
-      }
-      if (showSt) {
-        gridParts.push(
-          `<text x="${W - padR + 10}" y="${(y + 4).toFixed(1)}" text-anchor="start" fill="#fbbf24" font-size="11.5" font-weight="600">${fmtCompactNum(Math.round(stMax * frac))}</text>`
-        );
-      }
-    }
-
-    const xLabels: string[] = [];
-    const labelCount = Math.min(6, n);
-    const seen = new Set<number>();
-    for (let k = 0; k < labelCount; k++) {
-      const idx = Math.round((k * (n - 1)) / Math.max(1, labelCount - 1));
-      if (seen.has(idx)) continue;
-      seen.add(idx);
-      const x = dlCoords[idx][0];
-      xLabels.push(
-        `<text x="${x.toFixed(1)}" y="${(baseY + 24).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="11">${pts[idx].short || pts[idx].label}</text>`
-      );
-    }
-
-    const lastDl = dlCoords[n - 1];
-    const lastSt = starCoords[n - 1];
-
-    svg.innerHTML = `
-      <defs>
-        <linearGradient id="gDlGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#3d8bff" stop-opacity="0.30"/>
-          <stop offset="100%" stop-color="#3d8bff" stop-opacity="0.01"/>
-        </linearGradient>
-        <linearGradient id="gStGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.24"/>
-          <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.01"/>
-        </linearGradient>
-      </defs>
-      ${gridParts.join('')}
-      ${showSt ? `<path d="${stArea}" fill="url(#gStGrad)"/>` : ''}
-      ${showDl ? `<path d="${dlArea}" fill="url(#gDlGrad)"/>` : ''}
-      ${showSt ? `<path d="${stPath}" fill="none" stroke="#fbbf24" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-      ${showDl ? `<path d="${dlPath}" fill="none" stroke="#3d8bff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-      ${showDl ? `<circle cx="${lastDl[0].toFixed(1)}" cy="${lastDl[1].toFixed(1)}" r="8" fill="#3d8bff" opacity="0.22"/><circle cx="${lastDl[0].toFixed(1)}" cy="${lastDl[1].toFixed(1)}" r="4.2" fill="#3d8bff" stroke="#0d111a" stroke-width="2"/>` : ''}
-      ${showSt ? `<circle cx="${lastSt[0].toFixed(1)}" cy="${lastSt[1].toFixed(1)}" r="8" fill="#fbbf24" opacity="0.24"/><circle cx="${lastSt[0].toFixed(1)}" cy="${lastSt[1].toFixed(1)}" r="4.2" fill="#fbbf24" stroke="#0d111a" stroke-width="2"/>` : ''}
-      <line id="growth-crosshair" x1="0" y1="${padT}" x2="0" y2="${baseY}" stroke="rgba(255,255,255,0.28)" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"/>
-      <circle id="growth-hover-dl" cx="0" cy="0" r="5" fill="#3d8bff" stroke="#0b0e16" stroke-width="2" visibility="hidden"/>
-      <circle id="growth-hover-st" cx="0" cy="0" r="5" fill="#fbbf24" stroke="#0b0e16" stroke-width="2" visibility="hidden"/>
-      ${xLabels.join('')}
-    `;
-  };
-
-  const handlePointer = (clientX: number) => {
-    if (!cachedSeries || cachedSeries.points.length === 0 || !tooltip) return;
-    const rect = svg.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const svgX = ((clientX - rect.left) / rect.width) * W;
-    const clampedX = Math.max(padL, Math.min(W - padR, svgX));
-    const frac = (clampedX - padL) / plotW;
-    const idx = Math.max(0, Math.min(cachedSeries.points.length - 1, Math.round(frac * (cachedSeries.points.length - 1))));
-    const pt = cachedSeries.points[idx];
-    const [dx, dy] = dlCoords[idx];
-    const [sx, sy] = starCoords[idx];
-
-    const cross = svg.getElementById('growth-crosshair');
-    const hDl = svg.getElementById('growth-hover-dl');
-    const hSt = svg.getElementById('growth-hover-st');
-    const showDl = mode === 'both' || mode === 'downloads';
-    const showSt = mode === 'both' || mode === 'stars';
-
-    if (cross) {
-      cross.setAttribute('x1', dx.toFixed(1));
-      cross.setAttribute('x2', dx.toFixed(1));
-      cross.setAttribute('visibility', 'visible');
-    }
-    if (hDl) {
-      hDl.setAttribute('cx', dx.toFixed(1));
-      hDl.setAttribute('cy', dy.toFixed(1));
-      hDl.setAttribute('visibility', showDl ? 'visible' : 'hidden');
-    }
-    if (hSt) {
-      hSt.setAttribute('cx', sx.toFixed(1));
-      hSt.setAttribute('cy', sy.toFixed(1));
-      hSt.setAttribute('visibility', showSt ? 'visible' : 'hidden');
-    }
-
-    if (ttTime) ttTime.textContent = `${pt.label} (UTC+8)`;
-    if (ttDl) ttDl.textContent = pt.downloads.toLocaleString();
-    if (ttStars) ttStars.textContent = `★ ${pt.stars.toLocaleString()}`;
-    tooltip.classList.remove('hidden');
-
-    const stageRect = stage.getBoundingClientRect();
-    const pxX = ((dx / W) * rect.width) + (rect.left - stageRect.left);
-    const ttW = tooltip.offsetWidth || 180;
-    const leftPos = pxX + ttW + 24 > stageRect.width ? Math.max(10, pxX - ttW - 16) : Math.min(stageRect.width - ttW - 10, pxX + 16);
-    tooltip.style.left = `${leftPos.toFixed(0)}px`;
-  };
-
-  const hideHover = () => {
-    tooltip?.classList.add('hidden');
-    svg.getElementById('growth-crosshair')?.setAttribute('visibility', 'hidden');
-    svg.getElementById('growth-hover-dl')?.setAttribute('visibility', 'hidden');
-    svg.getElementById('growth-hover-st')?.setAttribute('visibility', 'hidden');
-  };
-
-  stage.addEventListener('pointermove', (e) => handlePointer((e as PointerEvent).clientX));
-  stage.addEventListener('pointerleave', hideHover);
-
-  document.querySelectorAll<HTMLButtonElement>('[data-growth-mode]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const m = btn.dataset.growthMode;
-      if (m === 'both' || m === 'downloads' || m === 'stars') {
-        mode = m;
-        document.querySelectorAll<HTMLButtonElement>('[data-growth-mode]').forEach((b) => {
-          b.classList.toggle('active', b.dataset.growthMode === mode);
-        });
-        hideHover();
-        renderChart();
-      }
-    });
-  });
-
-  const refresh = async () => {
-    try {
-      const res = await fetch('/okmcat/api/growth', { cache: 'no-store' });
-      if (!res.ok) return;
-      const data = (await res.json()) as GrowthSeries;
-      if (data && Array.isArray(data.points) && data.points.length > 0) {
-        cachedSeries = data;
-        renderChart();
-      }
-    } catch {
-      // Keep last rendered chart on transient network errors
-    }
-  };
-
-  localeListeners.push(() => {
-    renderUpdatedText();
-  });
-
-  void refresh();
-  window.setInterval(() => {
-    void refresh();
-  }, 60_000);
-}
-
 applyReleaseUI(LOCAL_MIRROR_VERSION, buildDefaultAssets());
 initDownloadTracking();
 initPlayground();
 initMcpCodeTabs();
 initLanguageSwitcher();
-initGrowthChart();
 setLocale(currentLocale, false);
 initPolish();
 void syncGithubMetadata();

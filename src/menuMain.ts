@@ -82,13 +82,13 @@ let settings: AppSettings = {
   obsPort: 27421,
   obsHidePet: false,
   renderMode: '3d',
-  collarColor: 'none',
-  headphoneMode: 'off',
+  collarColor: 'red',
+  headphoneMode: 'on',
 };
 
 let catList: CatSkinConfig[] = [...DEFAULT_BUILTIN_CATS];
 let sliderDragging = false;
-let currentAppVersion = '5.1.0';
+let currentAppVersion = '1.0.0';
 let cachedUpdateInfo: UpdateInfo | null = null;
 let updateBusy = false;
 let activeTab: MenuTabId = 'appearance';
@@ -345,7 +345,6 @@ async function createDesktopShortcut(): Promise<void> {
 
 async function triggerManualUpdateCheck(): Promise<void> {
   if (updateBusy) return;
-  // If we already know an update is available, clicking immediately installs (or opens release page).
   if (cachedUpdateInfo?.hasUpdate) {
     if (cachedUpdateInfo.downloadUrl) {
       updateBusy = true;

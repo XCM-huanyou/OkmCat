@@ -41,8 +41,8 @@ pub enum InputEvent {
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 #[repr(u8)]
 enum KeySource {
-    Primary = 0, // Windows WH_KEYBOARD_LL or macOS CGEventTap
-    Hid = 1,     // macOS IOHIDManager (Karabiner VirtualHIDKeyboard / Secure Input resilient)
+    Primary = 0,
+    Hid = 1,
 }
 
 enum RawHookMsg {
@@ -83,7 +83,7 @@ static LAST_HOOK_MOUSE_X: AtomicI32 = AtomicI32::new(i32::MIN);
 #[cfg(windows)]
 static LAST_HOOK_MOUSE_Y: AtomicI32 = AtomicI32::new(i32::MIN);
 #[cfg(windows)]
-const WM_KURO_PAUSE_TOGGLE: u32 = 0x8007; // WM_APP + 7
+const WM_KURO_PAUSE_TOGGLE: u32 = 0x8007;
 
 fn is_alt_vk(vk: u32) -> bool {
     matches!(vk, 0x12 | 0xA4 | 0xA5)
@@ -134,8 +134,6 @@ pub fn set_hooks_paused(paused: bool) {
     }
 }
 
-/// Deduplicates held key repeats AND cross-source duplicates when macOS CGEventTap
-/// and IOHIDManager both report the same physical or Karabiner-synthesized keystroke.
 struct KeyDeduplicator {
     logical_pressed: [bool; 512],
     last_down: [Option<(Instant, KeySource)>; 512],
@@ -149,8 +147,6 @@ impl KeyDeduplicator {
         }
     }
 
-    /// Returns `Some(repeat)` if a `KeyDown` should be emitted, or `None` if suppressed
-    /// as a cross-source duplicate.
     fn on_key_down(&mut self, vk: u32, source: KeySource, now: Instant) -> Option<bool> {
         let idx = vk as usize;
         if idx >= 512 {
@@ -159,14 +155,11 @@ impl KeyDeduplicator {
         if self.logical_pressed[idx] {
             if let Some((_, prev_src)) = self.last_down[idx] {
                 if prev_src != source {
-                    // Shadow event from the parallel capture channel while key is already held.
                     return None;
                 }
             }
             return Some(true);
         }
-        // Guard against micro-tap race: channel A delivered Down+Up, then channel B delivers
-        // the same keystroke's Down a few ms later.
         if let Some((prev_at, prev_src)) = self.last_down[idx] {
             if prev_src != source && now.duration_since(prev_at) < Duration::from_millis(40) {
                 return None;
@@ -177,7 +170,6 @@ impl KeyDeduplicator {
         Some(false)
     }
 
-    /// Returns `true` if a `KeyUp` should be emitted.
     fn on_key_up(&mut self, vk: u32, _source: KeySource) -> bool {
         let idx = vk as usize;
         if idx >= 512 {
@@ -191,164 +183,152 @@ impl KeyDeduplicator {
     }
 }
 
-/// Maps USB HID Usage ID (Usage Page 0x07: Keyboard/Keypad) to Windows VK codes
-/// used by the OkmCat frontend keyboard layout.
 #[allow(dead_code)]
 pub fn hid_usage_to_vk(usage: u32) -> Option<u32> {
     let vk = match usage {
-        // Letters A..Z (0x04..=0x1D)
         0x04..=0x1D => 0x41 + (usage - 0x04),
-        // Digits 1..9 (0x1E..=0x26), 0 (0x27)
         0x1E..=0x26 => 0x31 + (usage - 0x1E),
         0x27 => 0x30,
-        // Control & editing
-        0x28 => 0x0D, // Return / Enter
-        0x29 => 0x1B, // Escape
-        0x2A => 0x08, // Backspace (Delete)
-        0x2B => 0x09, // Tab
-        0x2C => 0x20, // Space
-        // Punctuation
-        0x2D => 0xBD, // -
-        0x2E => 0xBB, // =
-        0x2F => 0xDB, // [
-        0x30 => 0xDD, // ]
-        0x31 | 0x32 => 0xDC, // \ and Non-US #
-        0x33 => 0xBA, // ;
-        0x34 => 0xDE, // '
-        0x35 => 0xC0, // `
-        0x36 => 0xBC, // ,
-        0x37 => 0xBE, // .
-        0x38 => 0xBF, // /
-        0x39 => 0x14, // CapsLock
-        // Function keys F1..F12 (0x3A..=0x45)
+        0x28 => 0x0D,
+        0x29 => 0x1B,
+        0x2A => 0x08,
+        0x2B => 0x09,
+        0x2C => 0x20,
+        0x2D => 0xBD,
+        0x2E => 0xBB,
+        0x2F => 0xDB,
+        0x30 => 0xDD,
+        0x31 | 0x32 => 0xDC,
+        0x33 => 0xBA,
+        0x34 => 0xDE,
+        0x35 => 0xC0,
+        0x36 => 0xBC,
+        0x37 => 0xBE,
+        0x38 => 0xBF,
+        0x39 => 0x14,
         0x3A..=0x45 => 0x70 + (usage - 0x3A),
-        // Navigation
-        0x49 => 0x2D, // Insert
-        0x4A => 0x24, // Home
-        0x4B => 0x21, // PageUp
-        0x4C => 0x2E, // Forward Delete
-        0x4D => 0x23, // End
-        0x4E => 0x22, // PageDown
-        0x4F => 0x27, // Right
-        0x50 => 0x25, // Left
-        0x51 => 0x28, // Down
-        0x52 => 0x26, // Up
-        // Numpad
-        0x53 => 0x90,  // NumLock / Clear
-        0x54 => 0x6F,  // Numpad /
-        0x55 => 0x6A,  // Numpad *
-        0x56 => 0x6D,  // Numpad -
-        0x57 => 0x6B,  // Numpad +
-        0x58 => 0x10D, // Numpad Enter
-        0x59..=0x61 => 0x61 + (usage - 0x59), // Numpad 1..9
-        0x62 => 0x60,  // Numpad 0
-        0x63 => 0x6E,  // Numpad .
-        // Modifiers
-        0xE0 => 0xA2, // Left Control
-        0xE1 => 0xA0, // Left Shift
-        0xE2 => 0xA4, // Left Option / Alt
-        0xE3 => 0x5B, // Left Command / GUI
-        0xE4 => 0xA3, // Right Control
-        0xE5 => 0xA1, // Right Shift
-        0xE6 => 0xA5, // Right Option / Alt
-        0xE7 => 0x5C, // Right Command / GUI
+        0x49 => 0x2D,
+        0x4A => 0x24,
+        0x4B => 0x21,
+        0x4C => 0x2E,
+        0x4D => 0x23,
+        0x4E => 0x22,
+        0x4F => 0x27,
+        0x50 => 0x25,
+        0x51 => 0x28,
+        0x52 => 0x26,
+        0x53 => 0x90,
+        0x54 => 0x6F,
+        0x55 => 0x6A,
+        0x56 => 0x6D,
+        0x57 => 0x6B,
+        0x58 => 0x10D,
+        0x59..=0x61 => 0x61 + (usage - 0x59),
+        0x62 => 0x60,
+        0x63 => 0x6E,
+        0xE0 => 0xA2,
+        0xE1 => 0xA0,
+        0xE2 => 0xA4,
+        0xE3 => 0x5B,
+        0xE4 => 0xA3,
+        0xE5 => 0xA1,
+        0xE6 => 0xA5,
+        0xE7 => 0x5C,
         _ => return None,
     };
     Some(vk)
 }
 
-/// Maps Linux evdev keycodes (`<linux/input-event-codes.h>`, also X11 evdev keycode - 8)
-/// to Windows VK codes used by the OkmCat frontend keyboard layout.
 #[allow(dead_code)]
 pub fn linux_evdev_to_vk(code: u16) -> Option<u32> {
     let vk = match code {
-        1 => 0x1B,   // KEY_ESC
-        2..=10 => 0x31 + (code as u32 - 2), // KEY_1..KEY_9
-        11 => 0x30,  // KEY_0
-        12 => 0xBD,  // KEY_MINUS
-        13 => 0xBB,  // KEY_EQUAL
-        14 => 0x08,  // KEY_BACKSPACE
-        15 => 0x09,  // KEY_TAB
-        16 => 0x51,  // Q
-        17 => 0x57,  // W
-        18 => 0x45,  // E
-        19 => 0x52,  // R
-        20 => 0x54,  // T
-        21 => 0x59,  // Y
-        22 => 0x55,  // U
-        23 => 0x49,  // I
-        24 => 0x4F,  // O
-        25 => 0x50,  // P
-        26 => 0xDB,  // KEY_LEFTBRACE [
-        27 => 0xDD,  // KEY_RIGHTBRACE ]
-        28 => 0x0D,  // KEY_ENTER
-        29 => 0xA2,  // KEY_LEFTCTRL
-        30 => 0x41,  // A
-        31 => 0x53,  // S
-        32 => 0x44,  // D
-        33 => 0x46,  // F
-        34 => 0x47,  // G
-        35 => 0x48,  // H
-        36 => 0x4A,  // J
-        37 => 0x4B,  // K
-        38 => 0x4C,  // L
-        39 => 0xBA,  // KEY_SEMICOLON ;
-        40 => 0xDE,  // KEY_APOSTROPHE '
-        41 => 0xC0,  // KEY_GRAVE `
-        42 => 0xA0,  // KEY_LEFTSHIFT
-        43 => 0xDC,  // KEY_BACKSLASH \
-        44 => 0x5A,  // Z
-        45 => 0x58,  // X
-        46 => 0x43,  // C
-        47 => 0x56,  // V
-        48 => 0x42,  // B
-        49 => 0x4E,  // N
-        50 => 0x4D,  // M
-        51 => 0xBC,  // KEY_COMMA ,
-        52 => 0xBE,  // KEY_DOT .
-        53 => 0xBF,  // KEY_SLASH /
-        54 => 0xA1,  // KEY_RIGHTSHIFT
-        55 => 0x6A,  // KEY_KPASTERISK
-        56 => 0xA4,  // KEY_LEFTALT
-        57 => 0x20,  // KEY_SPACE
-        58 => 0x14,  // KEY_CAPSLOCK
-        59..=68 => 0x70 + (code as u32 - 59), // KEY_F1..KEY_F10
-        69 => 0x90,  // KEY_NUMLOCK
-        70 => 0x91,  // KEY_SCROLLLOCK
-        71 => 0x67,  // KEY_KP7
-        72 => 0x68,  // KEY_KP8
-        73 => 0x69,  // KEY_KP9
-        74 => 0x6D,  // KEY_KPMINUS
-        75 => 0x64,  // KEY_KP4
-        76 => 0x65,  // KEY_KP5
-        77 => 0x66,  // KEY_KP6
-        78 => 0x6B,  // KEY_KPPLUS
-        79 => 0x61,  // KEY_KP1
-        80 => 0x62,  // KEY_KP2
-        81 => 0x63,  // KEY_KP3
-        82 => 0x60,  // KEY_KP0
-        83 => 0x6E,  // KEY_KPDOT
-        87 => 0x7A,  // KEY_F11
-        88 => 0x7B,  // KEY_F12
-        96 => 0x10D, // KEY_KPENTER (distinguished Numpad Enter)
-        97 => 0xA3,  // KEY_RIGHTCTRL
-        98 => 0x6F,  // KEY_KPSLASH
-        99 => 0x2C,  // KEY_SYSRQ (PrintScreen)
-        100 => 0xA5, // KEY_RIGHTALT
-        102 => 0x24, // KEY_HOME
-        103 => 0x26, // KEY_UP
-        104 => 0x21, // KEY_PAGEUP
-        105 => 0x25, // KEY_LEFT
-        106 => 0x27, // KEY_RIGHT
-        107 => 0x23, // KEY_END
-        108 => 0x28, // KEY_DOWN
-        109 => 0x22, // KEY_PAGEDOWN
-        110 => 0x2D, // KEY_INSERT
-        111 => 0x2E, // KEY_DELETE
-        119 => 0x13, // KEY_PAUSE
-        125 => 0x5B, // KEY_LEFTMETA (Super/Win)
-        126 => 0x5C, // KEY_RIGHTMETA
-        127 => 0x5D, // KEY_COMPOSE (Menu)
+        1 => 0x1B,
+        2..=10 => 0x31 + (code as u32 - 2),
+        11 => 0x30,
+        12 => 0xBD,
+        13 => 0xBB,
+        14 => 0x08,
+        15 => 0x09,
+        16 => 0x51,
+        17 => 0x57,
+        18 => 0x45,
+        19 => 0x52,
+        20 => 0x54,
+        21 => 0x59,
+        22 => 0x55,
+        23 => 0x49,
+        24 => 0x4F,
+        25 => 0x50,
+        26 => 0xDB,
+        27 => 0xDD,
+        28 => 0x0D,
+        29 => 0xA2,
+        30 => 0x41,
+        31 => 0x53,
+        32 => 0x44,
+        33 => 0x46,
+        34 => 0x47,
+        35 => 0x48,
+        36 => 0x4A,
+        37 => 0x4B,
+        38 => 0x4C,
+        39 => 0xBA,
+        40 => 0xDE,
+        41 => 0xC0,
+        42 => 0xA0,
+        43 => 0xDC,
+        44 => 0x5A,
+        45 => 0x58,
+        46 => 0x43,
+        47 => 0x56,
+        48 => 0x42,
+        49 => 0x4E,
+        50 => 0x4D,
+        51 => 0xBC,
+        52 => 0xBE,
+        53 => 0xBF,
+        54 => 0xA1,
+        55 => 0x6A,
+        56 => 0xA4,
+        57 => 0x20,
+        58 => 0x14,
+        59..=68 => 0x70 + (code as u32 - 59),
+        69 => 0x90,
+        70 => 0x91,
+        71 => 0x67,
+        72 => 0x68,
+        73 => 0x69,
+        74 => 0x6D,
+        75 => 0x64,
+        76 => 0x65,
+        77 => 0x66,
+        78 => 0x6B,
+        79 => 0x61,
+        80 => 0x62,
+        81 => 0x63,
+        82 => 0x60,
+        83 => 0x6E,
+        87 => 0x7A,
+        88 => 0x7B,
+        96 => 0x10D,
+        97 => 0xA3,
+        98 => 0x6F,
+        99 => 0x2C,
+        100 => 0xA5,
+        102 => 0x24,
+        103 => 0x26,
+        104 => 0x21,
+        105 => 0x25,
+        106 => 0x27,
+        107 => 0x23,
+        108 => 0x28,
+        109 => 0x22,
+        110 => 0x2D,
+        111 => 0x2E,
+        119 => 0x13,
+        125 => 0x5B,
+        126 => 0x5C,
+        127 => 0x5D,
         _ => return None,
     };
     Some(vk)
@@ -358,13 +338,11 @@ pub fn start_global_hooks(app: AppHandle) {
     let (tx, rx) = mpsc::channel::<RawHookMsg>();
     let _ = HOOK_TX.set(tx);
 
-    // Dispatcher thread: deduplicates held key repeats & dual-channel macOS events,
-    // throttles mouse moves to ~60Hz, and reconciles lost KeyUp/MouseUp events (Fixes #3 & #4).
     std::thread::spawn(move || {
         let mut dedup = KeyDeduplicator::new();
         let mut last_mouse_emit = Instant::now() - Duration::from_secs(1);
         let mut last_mouse_xy: Option<(i32, i32)> = None;
-        let mut mouse_down = [false; 3]; // 0: left, 1: right, 2: middle
+        let mut mouse_down = [false; 3];
         let mut last_reconcile = Instant::now();
 
         let btn_index = |btn: &str| -> Option<usize> {
@@ -450,7 +428,7 @@ pub fn start_global_hooks(app: AppHandle) {
                         continue;
                     }
                     let os_vk = if vk == 0x10D {
-                        0x0D // Numpad Enter maps to VK_RETURN in GetAsyncKeyState
+                        0x0D
                     } else if vk < 256 {
                         vk as i32
                     } else {
@@ -493,7 +471,6 @@ pub fn start_global_hooks(app: AppHandle) {
                             ALT_HELD.store(true, Ordering::Relaxed);
                         }
                         if PASSWORD_PRIVACY_ACTIVE.load(Ordering::Relaxed) {
-                            // Zero password keystrokes leave Rust — only emit a content-less privacy pulse!
                             if let Some(repeat) = dedup.on_key_down(vk, source, Instant::now()) {
                                 if !repeat {
                                     emit_input(&app, InputEvent::PrivacyTyping);
@@ -546,15 +523,12 @@ pub fn start_global_hooks(app: AppHandle) {
                         emit_input(&app, InputEvent::MouseWheel { delta });
                     }
                     RawHookMsg::MouseMove { x, y } => {
-                        // Drop synthetic 0px repeats and 1px optical sensor desk vibration so sleeping cats are never falsely woken!
                         if let Some((lx, ly)) = last_mouse_xy {
                             if (x - lx).abs() <= 1 && (y - ly).abs() <= 1 {
                                 continue;
                             }
                         }
                         let now = Instant::now();
-                        // Cat eye-tracking & mouse springs smoothly interpolate 30Hz (20Hz in PC games),
-                        // cutting 1000Hz-8000Hz gaming mouse IPC/JSON storms dramatically.
                         let min_gap = if crate::game_detect::is_game_active() {
                             Duration::from_millis(50)
                         } else {
@@ -665,7 +639,6 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: usize, lparam: i
     if code >= 0 {
         let kb = &*(lparam as *const KBDLLHOOKSTRUCT);
         let msg = wparam as u32;
-        // Distinguish Numpad Enter (VK_RETURN with LLKHF_EXTENDED=0x01) from main Enter for 108-key layouts
         let mapped_vk = if kb.vkCode == 0x0d && (kb.flags & 0x01) != 0 {
             0x10d
         } else {
@@ -707,8 +680,6 @@ unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: usize, lparam: isiz
         if let Some(tx) = HOOK_TX.get() {
             match msg {
                 WM_MOUSEMOVE => {
-                    // Ultra-fast in-hook pre-filter (zero syscalls!) so 1000Hz-8000Hz gaming mice
-                    // never flood the Rust channel or stall WH_MOUSE_LL!
                     let px = ms.pt.x;
                     let py = ms.pt.y;
                     let lx = LAST_HOOK_MOUSE_X.load(Ordering::Relaxed);
@@ -763,7 +734,6 @@ fn run_windows_hook_loop() {
     };
 
     unsafe {
-        // Ensure the thread message queue exists before publishing WIN_HOOK_TID
         let mut init_msg: MSG = std::mem::zeroed();
         PeekMessageW(&mut init_msg, std::ptr::null_mut(), 0, 0, PM_NOREMOVE);
         WIN_HOOK_TID.store(GetCurrentThreadId(), Ordering::SeqCst);
@@ -897,7 +867,6 @@ pub mod macos_hook {
     const K_HID_USAGE_GD_KEYPAD: i32 = 0x07;
     const K_HID_PAGE_KEYBOARD_OR_KEYPAD: u32 = 0x07;
 
-    // CGEventFlags modifier masks
     const FLAG_CAPS_LOCK: u64 = 0x00010000;
     const FLAG_SHIFT: u64 = 0x00020000;
     const FLAG_CONTROL: u64 = 0x00040000;
@@ -1189,113 +1158,105 @@ pub mod macos_hook {
 
     fn macos_keycode_to_vk(kc: u16) -> Option<u32> {
         let vk = match kc {
-            // Letters
-            0x00 => 0x41, // A
-            0x0B => 0x42, // B
-            0x08 => 0x43, // C
-            0x02 => 0x44, // D
-            0x0E => 0x45, // E
-            0x03 => 0x46, // F
-            0x05 => 0x47, // G
-            0x04 => 0x48, // H
-            0x22 => 0x49, // I
-            0x26 => 0x4A, // J
-            0x28 => 0x4B, // K
-            0x25 => 0x4C, // L
-            0x2E => 0x4D, // M
-            0x2D => 0x4E, // N
-            0x1F => 0x4F, // O
-            0x23 => 0x50, // P
-            0x0C => 0x51, // Q
-            0x0F => 0x52, // R
-            0x01 => 0x53, // S
-            0x11 => 0x54, // T
-            0x20 => 0x55, // U
-            0x09 => 0x56, // V
-            0x0D => 0x57, // W
-            0x07 => 0x58, // X
-            0x10 => 0x59, // Y
-            0x06 => 0x5A, // Z
-            // Digits
-            0x1D => 0x30, // 0
-            0x12 => 0x31, // 1
-            0x13 => 0x32, // 2
-            0x14 => 0x33, // 3
-            0x15 => 0x34, // 4
-            0x17 => 0x35, // 5
-            0x16 => 0x36, // 6
-            0x1A => 0x37, // 7
-            0x1C => 0x38, // 8
-            0x19 => 0x39, // 9
-            // Punctuation
-            0x1B => 0xBD, // -
-            0x18 => 0xBB, // =
-            0x21 => 0xDB, // [
-            0x1E => 0xDD, // ]
-            0x2A => 0xDC, // \
-            0x29 => 0xBA, // ;
-            0x27 => 0xDE, // '
-            0x2B => 0xBC, // ,
-            0x2F => 0xBE, // .
-            0x2C => 0xBF, // /
-            0x32 => 0xC0, // `
-            // Control & editing
-            0x35 => 0x1B,  // Esc
-            0x30 => 0x09,  // Tab
-            0x31 => 0x20,  // Space
-            0x24 => 0x0D,  // Return
-            0x4C => 0x10D, // Numpad Enter
-            0x33 => 0x08,  // Backspace (Delete)
-            0x75 => 0x2E,  // Forward Delete
-            0x39 => 0x14,  // CapsLock
-            // Numpad
-            0x47 => 0x90, // Clear / NumLock
-            0x4B => 0x6F, // Numpad /
-            0x43 => 0x6A, // Numpad *
-            0x4E => 0x6D, // Numpad -
-            0x45 => 0x6B, // Numpad +
-            0x41 => 0x6E, // Numpad .
-            0x52 => 0x60, // Numpad 0
-            0x53 => 0x61, // Numpad 1
-            0x54 => 0x62, // Numpad 2
-            0x55 => 0x63, // Numpad 3
-            0x56 => 0x64, // Numpad 4
-            0x57 => 0x65, // Numpad 5
-            0x58 => 0x66, // Numpad 6
-            0x59 => 0x67, // Numpad 7
-            0x5B => 0x68, // Numpad 8
-            0x5C => 0x69, // Numpad 9
-            // Modifiers
-            0x38 => 0xA0, // LShift
-            0x3C => 0xA1, // RShift
-            0x3B => 0xA2, // LCtrl
-            0x3E => 0xA3, // RCtrl
-            0x3A => 0xA4, // LOption (Alt)
-            0x3D => 0xA5, // ROption (Alt)
-            0x37 => 0x5B, // LCommand (Win)
-            0x36 => 0x5C, // RCommand (Win)
-            // Arrows & navigation
-            0x7B => 0x25, // Left
-            0x7C => 0x27, // Right
-            0x7D => 0x28, // Down
-            0x7E => 0x26, // Up
-            0x73 => 0x24, // Home
-            0x77 => 0x23, // End
-            0x74 => 0x21, // PgUp
-            0x79 => 0x22, // PgDn
-            // Function keys
-            0x7A => 0x70, // F1
-            0x78 => 0x71, // F2
-            0x63 => 0x72, // F3
-            0x76 => 0x73, // F4
-            0x60 => 0x74, // F5
-            0x61 => 0x75, // F6
-            0x62 => 0x76, // F7
-            0x64 => 0x77, // F8
-            0x65 => 0x78, // F9
-            0x6D => 0x79, // F10
-            0x67 => 0x7A, // F11
-            0x6F => 0x7B, // F12
+            0x00 => 0x41,
+            0x0B => 0x42,
+            0x08 => 0x43,
+            0x02 => 0x44,
+            0x0E => 0x45,
+            0x03 => 0x46,
+            0x05 => 0x47,
+            0x04 => 0x48,
+            0x22 => 0x49,
+            0x26 => 0x4A,
+            0x28 => 0x4B,
+            0x25 => 0x4C,
+            0x2E => 0x4D,
+            0x2D => 0x4E,
+            0x1F => 0x4F,
+            0x23 => 0x50,
+            0x0C => 0x51,
+            0x0F => 0x52,
+            0x01 => 0x53,
+            0x11 => 0x54,
+            0x20 => 0x55,
+            0x09 => 0x56,
+            0x0D => 0x57,
+            0x07 => 0x58,
+            0x10 => 0x59,
+            0x06 => 0x5A,
+            0x1D => 0x30,
+            0x12 => 0x31,
+            0x13 => 0x32,
+            0x14 => 0x33,
+            0x15 => 0x34,
+            0x17 => 0x35,
+            0x16 => 0x36,
+            0x1A => 0x37,
+            0x1C => 0x38,
+            0x19 => 0x39,
+            0x1B => 0xBD,
+            0x18 => 0xBB,
+            0x21 => 0xDB,
+            0x1E => 0xDD,
+            0x2A => 0xDC,
+            0x29 => 0xBA,
+            0x27 => 0xDE,
+            0x2B => 0xBC,
+            0x2F => 0xBE,
+            0x2C => 0xBF,
+            0x32 => 0xC0,
+            0x35 => 0x1B,
+            0x30 => 0x09,
+            0x31 => 0x20,
+            0x24 => 0x0D,
+            0x4C => 0x10D,
+            0x33 => 0x08,
+            0x75 => 0x2E,
+            0x39 => 0x14,
+            0x47 => 0x90,
+            0x4B => 0x6F,
+            0x43 => 0x6A,
+            0x4E => 0x6D,
+            0x45 => 0x6B,
+            0x41 => 0x6E,
+            0x52 => 0x60,
+            0x53 => 0x61,
+            0x54 => 0x62,
+            0x55 => 0x63,
+            0x56 => 0x64,
+            0x57 => 0x65,
+            0x58 => 0x66,
+            0x59 => 0x67,
+            0x5B => 0x68,
+            0x5C => 0x69,
+            0x38 => 0xA0,
+            0x3C => 0xA1,
+            0x3B => 0xA2,
+            0x3E => 0xA3,
+            0x3A => 0xA4,
+            0x3D => 0xA5,
+            0x37 => 0x5B,
+            0x36 => 0x5C,
+            0x7B => 0x25,
+            0x7C => 0x27,
+            0x7D => 0x28,
+            0x7E => 0x26,
+            0x73 => 0x24,
+            0x77 => 0x23,
+            0x74 => 0x21,
+            0x79 => 0x22,
+            0x7A => 0x70,
+            0x78 => 0x71,
+            0x63 => 0x72,
+            0x76 => 0x73,
+            0x60 => 0x74,
+            0x61 => 0x75,
+            0x62 => 0x76,
+            0x64 => 0x77,
+            0x65 => 0x78,
+            0x6D => 0x79,
+            0x67 => 0x7A,
+            0x6F => 0x7B,
             _ => return None,
         };
         Some(vk)
@@ -1502,8 +1463,6 @@ pub mod macos_hook {
         dict
     }
 
-    /// Creates a non-exclusive read-only IOHIDManager subscribed to all Keyboard & Keypad
-    /// devices (including Karabiner-Elements DriverKit VirtualHIDKeyboard).
     unsafe fn start_hid_keyboard_listener(rl: CFRunLoopRef) -> IOHIDManagerRef {
         let mgr = IOHIDManagerCreate(std::ptr::null(), K_IO_HID_OPTIONS_TYPE_NONE);
         if mgr.is_null() {
@@ -1544,12 +1503,6 @@ pub mod macos_hook {
         mgr
     }
 
-    /// Periodic self-healing watchdog running on the exact same CFRunLoop thread.
-    /// Automatically tears down & rebuilds listeners when:
-    /// 1. The user grants Input Monitoring or Accessibility after launch (no restart needed!)
-    /// 2. The Mac wakes from sleep (wall-clock jump > 12s, where Karabiner/WindowServer taps often stale)
-    /// 3. The CGEventTap gets disabled and cannot be re-enabled in place
-    /// 4. The user clicks "重新连接键盘监听" in the menu bar
     extern "C" fn health_timer_callback(_timer: CFRunLoopTimerRef, _info: *mut c_void) {
         unsafe {
             let now_ms = wall_clock_ms();
@@ -1595,15 +1548,12 @@ pub mod macos_hook {
     }
 
     pub fn is_alt_pressed() -> bool {
-        // kCGEventSourceStateCombinedSessionState = 0; works without Accessibility / Input Monitoring
-        // permissions so macOS users can always hold Option to temporarily interact/unlock click-through.
         const K_CG_EVENT_SOURCE_STATE_COMBINED_SESSION_STATE: i32 = 0;
         let flags = unsafe { CGEventSourceFlagsState(K_CG_EVENT_SOURCE_STATE_COMBINED_SESSION_STATE) };
         (flags & FLAG_OPTION) != 0
     }
 
     pub fn run_macos_hook_loop() {
-        // Trigger both Accessibility and Input Monitoring prompts once on first launch
         request_permissions_once();
 
         let mouse_mask: CGEventMask = (1u64 << K_CG_EVENT_LEFT_MOUSE_DOWN)
@@ -1640,9 +1590,6 @@ pub mod macos_hook {
 
                 let rl = CFRunLoopGetCurrent();
 
-                // Channel 1: CGEventTap (mouse + keyboard; prefers passive LISTEN_ONLY, falls back
-                // to pass-through DEFAULT tap if ListenEvent TCC is lagging behind Accessibility,
-                // or mouse-only tap if keyboard is exclusively served via IOHIDManager)
                 let mut tap_has_kb = true;
                 let mut tap = CGEventTapCreate(
                     K_CG_SESSION_EVENT_TAP,
@@ -1694,10 +1641,6 @@ pub mod macos_hook {
                     TAP_HAS_KEYBOARD.store(false, Ordering::Release);
                 }
 
-                // Channel 2: Non-exclusive read-only IOHIDManager for Keyboard & Keypad.
-                // Receives events directly from physical keyboards AND Karabiner-Elements
-                // DriverKit VirtualHIDKeyboard, even when CGEventTap is blocked by Secure Input
-                // or disrupted by third-party event taps.
                 let hid_mgr = if listen_ok {
                     start_hid_keyboard_listener(rl)
                 } else {
@@ -1713,7 +1656,6 @@ pub mod macos_hook {
                     continue;
                 }
 
-                // 2-second watchdog timer on the same RunLoop for zero-restart permission upgrades & sleep recovery
                 let timer = CFRunLoopTimerCreate(
                     std::ptr::null(),
                     CFAbsoluteTimeGetCurrent() + 2.0,
@@ -1729,7 +1671,6 @@ pub mod macos_hook {
 
                 CFRunLoopRun();
 
-                // Clean teardown before re-initializing
                 if !timer.is_null() {
                     CFRunLoopTimerInvalidate(timer);
                     CFRelease(timer as *const c_void);
@@ -1773,7 +1714,7 @@ pub mod linux_hook {
     const RTLD_LOCAL: c_int = 0x00000;
     const X_RECORD_ALL_CLIENTS: c_ulong = 3;
     const X_RECORD_FROM_SERVER: c_int = 0;
-    const MOD1_MASK: c_uint = 1 << 3; // Alt key in X11 modifier mask
+    const MOD1_MASK: c_uint = 1 << 3;
 
     #[link(name = "dl")]
     extern "C" {
@@ -2096,7 +2037,6 @@ pub mod linux_hook {
                     let detail = raw[1];
                     match ev_type {
                         2 => {
-                            // X11 KeyPress (Xorg evdev keycodes are offset by +8)
                             if detail >= 8 {
                                 if let Some(vk) = linux_evdev_to_vk((detail - 8) as u16) {
                                     let _ = tx.send(RawHookMsg::KeyDown {
@@ -2108,7 +2048,6 @@ pub mod linux_hook {
                             }
                         }
                         3 => {
-                            // X11 KeyRelease
                             if detail >= 8 {
                                 if let Some(vk) = linux_evdev_to_vk((detail - 8) as u16) {
                                     let _ = tx.send(RawHookMsg::KeyUp {
@@ -2120,7 +2059,6 @@ pub mod linux_hook {
                             }
                         }
                         4 => {
-                            // X11 ButtonPress
                             match detail {
                                 1 => {
                                     let _ = tx.send(RawHookMsg::MouseDown("left"));
@@ -2141,7 +2079,6 @@ pub mod linux_hook {
                             }
                         }
                         5 => {
-                            // X11 ButtonRelease
                             match detail {
                                 1 => {
                                     let _ = tx.send(RawHookMsg::MouseUp("left"));
@@ -2156,7 +2093,6 @@ pub mod linux_hook {
                             }
                         }
                         6 => {
-                            // X11 MotionNotify
                             let mut rx = i16::from_ne_bytes([raw[20], raw[21]]);
                             let mut ry = i16::from_ne_bytes([raw[22], raw[23]]);
                             let mut state = u16::from_ne_bytes([raw[28], raw[29]]);
@@ -2217,7 +2153,6 @@ pub mod linux_hook {
                 (x11.close_display)(ctrl_dpy);
                 return false;
             }
-            // Capture KeyPress(2), KeyRelease(3), ButtonPress(4), ButtonRelease(5), MotionNotify(6)
             (*range).device_events.first = 2;
             (*range).device_events.last = 6;
 
@@ -2232,10 +2167,8 @@ pub mod linux_hook {
                 return false;
             }
 
-            // Flush context creation on control connection before enabling on data connection
             (x11.sync)(ctrl_dpy, 0);
 
-            // Blocks until context is disabled or display disconnects
             let ok = (xrec.enable_context)(data_dpy, ctx, record_callback, std::ptr::null_mut());
 
             (xrec.free_context)(ctrl_dpy, ctx);
@@ -2245,10 +2178,8 @@ pub mod linux_hook {
         }
     }
 
-    /// Fallback capture for pure-Wayland sessions when the user belongs to the `input` group
-    /// (reads `/dev/input/event*` non-blockingly without requiring root).
     fn run_evdev_fallback_loop() {
-        const O_NONBLOCK: c_int = 0x800; // Identical on Linux x86_64 and aarch64
+        const O_NONBLOCK: c_int = 0x800;
         const EV_KEY: u16 = 1;
         const EV_REL: u16 = 2;
         const REL_WHEEL: u16 = 8;
@@ -2293,7 +2224,6 @@ pub mod linux_hook {
                         if let Some(tx) = HOOK_TX.get() {
                             for idx in 0..count {
                                 let off = idx * 24;
-                                // 64-bit Linux struct input_event: tv_sec(8), tv_usec(8), type(2), code(2), value(4)
                                 let ev_type = u16::from_ne_bytes([buf[off + 16], buf[off + 17]]);
                                 let code = u16::from_ne_bytes([buf[off + 18], buf[off + 19]]);
                                 let val = i32::from_ne_bytes([
@@ -2361,11 +2291,9 @@ pub mod linux_hook {
     }
 
     pub fn run_linux_hook_loop() {
-        // Primary: X11 XRecord (zero-root global keyboard + mouse + wheel + motion on Xorg/UKUI/XWayland)
         let mut retries = 0u8;
         while retries < 3 {
             if try_run_xrecord_loop() {
-                // XRecord ran and exited cleanly (e.g. display reset); brief pause before re-attaching
                 std::thread::sleep(Duration::from_secs(1));
                 retries = 0;
             } else {
@@ -2373,7 +2301,6 @@ pub mod linux_hook {
                 std::thread::sleep(Duration::from_millis(500));
             }
         }
-        // Fallback: non-blocking evdev capture (for pure Wayland users in the `input` group)
         run_evdev_fallback_loop();
     }
 }
@@ -2384,37 +2311,37 @@ mod tests {
 
     #[test]
     fn linux_evdev_maps_letters_digits_modifiers_and_numpad() {
-        assert_eq!(linux_evdev_to_vk(1), Some(0x1B)); // Esc
-        assert_eq!(linux_evdev_to_vk(2), Some(0x31)); // 1
-        assert_eq!(linux_evdev_to_vk(11), Some(0x30)); // 0
-        assert_eq!(linux_evdev_to_vk(16), Some(0x51)); // Q
-        assert_eq!(linux_evdev_to_vk(30), Some(0x41)); // A
-        assert_eq!(linux_evdev_to_vk(44), Some(0x5A)); // Z
-        assert_eq!(linux_evdev_to_vk(28), Some(0x0D)); // Enter
-        assert_eq!(linux_evdev_to_vk(57), Some(0x20)); // Space
-        assert_eq!(linux_evdev_to_vk(96), Some(0x10D)); // Numpad Enter
-        assert_eq!(linux_evdev_to_vk(29), Some(0xA2)); // LCtrl
-        assert_eq!(linux_evdev_to_vk(56), Some(0xA4)); // LAlt
-        assert_eq!(linux_evdev_to_vk(100), Some(0xA5)); // RAlt
-        assert_eq!(linux_evdev_to_vk(125), Some(0x5B)); // Super/Meta
-        assert_eq!(linux_evdev_to_vk(87), Some(0x7A)); // F11
-        assert_eq!(linux_evdev_to_vk(88), Some(0x7B)); // F12
+        assert_eq!(linux_evdev_to_vk(1), Some(0x1B));
+        assert_eq!(linux_evdev_to_vk(2), Some(0x31));
+        assert_eq!(linux_evdev_to_vk(11), Some(0x30));
+        assert_eq!(linux_evdev_to_vk(16), Some(0x51));
+        assert_eq!(linux_evdev_to_vk(30), Some(0x41));
+        assert_eq!(linux_evdev_to_vk(44), Some(0x5A));
+        assert_eq!(linux_evdev_to_vk(28), Some(0x0D));
+        assert_eq!(linux_evdev_to_vk(57), Some(0x20));
+        assert_eq!(linux_evdev_to_vk(96), Some(0x10D));
+        assert_eq!(linux_evdev_to_vk(29), Some(0xA2));
+        assert_eq!(linux_evdev_to_vk(56), Some(0xA4));
+        assert_eq!(linux_evdev_to_vk(100), Some(0xA5));
+        assert_eq!(linux_evdev_to_vk(125), Some(0x5B));
+        assert_eq!(linux_evdev_to_vk(87), Some(0x7A));
+        assert_eq!(linux_evdev_to_vk(88), Some(0x7B));
         assert_eq!(linux_evdev_to_vk(0), None);
     }
 
     #[test]
     fn hid_usage_maps_letters_digits_modifiers_and_numpad() {
-        assert_eq!(hid_usage_to_vk(0x04), Some(0x41)); // A
-        assert_eq!(hid_usage_to_vk(0x1D), Some(0x5A)); // Z
-        assert_eq!(hid_usage_to_vk(0x1E), Some(0x31)); // 1
-        assert_eq!(hid_usage_to_vk(0x27), Some(0x30)); // 0
-        assert_eq!(hid_usage_to_vk(0x28), Some(0x0D)); // Enter
-        assert_eq!(hid_usage_to_vk(0x29), Some(0x1B)); // Esc
-        assert_eq!(hid_usage_to_vk(0x2C), Some(0x20)); // Space
-        assert_eq!(hid_usage_to_vk(0x58), Some(0x10D)); // Numpad Enter
-        assert_eq!(hid_usage_to_vk(0xE0), Some(0xA2)); // LCtrl
-        assert_eq!(hid_usage_to_vk(0xE3), Some(0x5B)); // LCommand
-        assert_eq!(hid_usage_to_vk(0xE7), Some(0x5C)); // RCommand
+        assert_eq!(hid_usage_to_vk(0x04), Some(0x41));
+        assert_eq!(hid_usage_to_vk(0x1D), Some(0x5A));
+        assert_eq!(hid_usage_to_vk(0x1E), Some(0x31));
+        assert_eq!(hid_usage_to_vk(0x27), Some(0x30));
+        assert_eq!(hid_usage_to_vk(0x28), Some(0x0D));
+        assert_eq!(hid_usage_to_vk(0x29), Some(0x1B));
+        assert_eq!(hid_usage_to_vk(0x2C), Some(0x20));
+        assert_eq!(hid_usage_to_vk(0x58), Some(0x10D));
+        assert_eq!(hid_usage_to_vk(0xE0), Some(0xA2));
+        assert_eq!(hid_usage_to_vk(0xE3), Some(0x5B));
+        assert_eq!(hid_usage_to_vk(0xE7), Some(0x5C));
         assert_eq!(hid_usage_to_vk(0x00), None);
         assert_eq!(hid_usage_to_vk(0x01), None);
     }
@@ -2424,24 +2351,20 @@ mod tests {
         let mut dedup = KeyDeduplicator::new();
         let t0 = Instant::now();
 
-        // Key pressed: HID arrives first, CGEventTap arrives 2ms later -> only 1 non-repeat KeyDown
         assert_eq!(dedup.on_key_down(0x41, KeySource::Hid, t0), Some(false));
         assert_eq!(
             dedup.on_key_down(0x41, KeySource::Primary, t0 + Duration::from_millis(2)),
             None
         );
 
-        // Held key repeat from the active source still reports repeat=true
         assert_eq!(
             dedup.on_key_down(0x41, KeySource::Hid, t0 + Duration::from_millis(350)),
             Some(true)
         );
 
-        // Key released: HID Up emits once, trailing CGEventTap Up is suppressed
         assert!(dedup.on_key_up(0x41, KeySource::Hid));
         assert!(!dedup.on_key_up(0x41, KeySource::Primary));
 
-        // Micro-tap race: HID Down+Up in 5ms, delayed CGEventTap Down arrives at +10ms -> suppressed
         let t1 = t0 + Duration::from_millis(500);
         assert_eq!(dedup.on_key_down(0x42, KeySource::Hid, t1), Some(false));
         assert!(dedup.on_key_up(0x42, KeySource::Hid));
@@ -2450,7 +2373,6 @@ mod tests {
             None
         );
 
-        // Same-source rapid double-tap (even 20ms apart) is NEVER blocked
         let t2 = t1 + Duration::from_millis(200);
         assert_eq!(dedup.on_key_down(0x43, KeySource::Hid, t2), Some(false));
         assert!(dedup.on_key_up(0x43, KeySource::Hid));

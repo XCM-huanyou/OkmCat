@@ -335,14 +335,12 @@ class OkmOverlayService : Service(), OkmPetListener {
                         val now = System.currentTimeMillis()
                         if (now - lastTapAt < 340L) {
                             lastTapAt = 0L
-                            // Double-tap opens settings panel
                             startActivity(
                                 Intent(this@OkmOverlayService, MainActivity::class.java)
                                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                             )
                         } else {
                             lastTapAt = now
-                            // Single tap pets the cat / whale-girl!
                             evalJs("window.OkmAndroid && window.OkmAndroid.petHead();")
                         }
                     }

@@ -302,13 +302,6 @@ function makeBlushTexture(): THREE.CanvasTexture {
   return tex;
 }
 
-/**
- * Analytical anti-aliased GLSL eye shader reproducing original OkmCat's signature eyes:
- * - Luminous lemon-chartreuse almond-oval with subtle cheeky outward tilt (±0.10 rad)
- * - Clean calm Black Cat stare (no distracting permanent dots), popping starlight catchlights in Curious mode
- * - Zero-seam slanted grumpy upper eyelid clip revealing real 3D shaded fur/mask underneath
- * - Strict inside-iris pupil clipping & real 3D depthTest occlusion when orbiting behind the cat
- */
 function createEyeShaderMaterial(side: -1 | 1): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: {
@@ -438,10 +431,6 @@ function createEyeShaderMaterial(side: -1 | 1): THREE.ShaderMaterial {
   });
 }
 
-/**
- * Lightweight studio-lit plastic / plush / brushed-metal shader for 3D gaming headphones.
- * Matches OkmCat's volumetric fur key light in `3d` mode and switches cleanly to flat cel colors in `3d-flat`.
- */
 function createHeadsetMaterial(
   hexColor: string,
   specStrength = 0.22,
@@ -495,11 +484,6 @@ function createHeadsetMaterial(
   });
 }
 
-/**
- * Original OkmCat 3D Engine:
- * Sculpted directly from OkmCat's iconic continuous BODY_SLICES mochi-pear silhouette
- * (NO KeyCat white sticker rim, NO bobblehead neck seam, NO tall KeyCat ears, NO wired mouse).
- */
 export class OkmCatEngine3D {
   public showKeyBubbles = true;
   public privacyMode = false;
@@ -517,7 +501,6 @@ export class OkmCatEngine3D {
   private readonly bodyMesh: THREE.Mesh;
   private readonly outlineSamplePts: THREE.Vector3[];
 
-  // Head mount tracks exact head pivot inside the continuous one-piece body mesh
   private readonly headMount = new THREE.Group();
   private readonly headsetGroup = new THREE.Group();
   private readonly headsetShaderMats: THREE.ShaderMaterial[] = [];
@@ -543,7 +526,6 @@ export class OkmCatEngine3D {
   }> = [];
   private readonly faceGroup = new THREE.Group();
 
-  // Shared materials updated on skin switch
   private readonly pawMat: THREE.ShaderMaterial;
   private readonly toeMat = new THREE.MeshBasicMaterial({ color: '#343640', depthTest: true });
   private readonly lidArcMat = new THREE.MeshBasicMaterial({
@@ -599,7 +581,6 @@ export class OkmCatEngine3D {
     depthWrite: false,
   });
 
-  // Articulated sleek arms & graceful tail
   private readonly arms: Array<{
     s: -1 | 1;
     limb: SimpleLimb3D;
@@ -613,7 +594,6 @@ export class OkmCatEngine3D {
   }> = [];
   private readonly tailLimb: SimpleLimb3D;
   private readonly tailCurve: THREE.CatmullRomCurve3;
-  // Sleek graceful OkmCat tail curving smoothly out to the right & gently curling up at tip
   private readonly tailRestPts = [
     new THREE.Vector3(0.56, 0.24, -0.14),
     new THREE.Vector3(0.84, 0.16, -0.18),
@@ -645,7 +625,6 @@ export class OkmCatEngine3D {
   private readonly petMeshes: THREE.Object3D[] = [];
   private readonly raycaster = new THREE.Raycaster();
 
-  // 240Hz Springs
   private readonly sShift = new Spring1D(0, 1.85, 0.72);
   private readonly sHunch = new Spring1D(0, 1.75, 0.78);
   private readonly sSquash = new Spring1D(0, 2.3, 0.54);
@@ -659,14 +638,12 @@ export class OkmCatEngine3D {
   private readonly sCurious = new Spring1D(0, 3.6, 0.74);
   private readonly sDeskHop = new Spring1D(0, 9.2, 0.34);
 
-  // Turntable 360° orbit camera springs (0 = iconic OkmCat elevated front angle)
   private orbitAzimuthTarget = 0;
   private orbitElevTarget = 24.5;
   private readonly sOrbitAz = new Spring1D(0, 4.2, 0.86);
   private readonly sOrbitEl = new Spring1D(24.5, 4.2, 0.86);
   private readonly camAnchor = new THREE.Vector3(0.06, 0.82, 0.36);
 
-  // State machine
   private currentSkin: CatSkinConfig | null = null;
   private currentPalette: FurPalette3D | null = null;
   private renderStyle: RenderStyle3D = '3d';
@@ -780,12 +757,10 @@ export class OkmCatEngine3D {
     this.desk = new KeyboardAndMouse3D(this.scene);
     this.pawMat = this.furSystem.createMaterial('PAW');
 
-    // 1) Original OkmCat Continuous One-Piece Mochi-Pear Silhouette (exact BODY_SLICES proportions!)
     this.catRoot.position.copy(this.homePos);
     this.catRoot.scale.setScalar(0.90);
     this.scene.add(this.catRoot);
 
-    // Soft studio contact shadow underneath the plush sitting body
     const catShadow = new THREE.Mesh(
       new THREE.PlaneGeometry(2.15, 1.75),
       new THREE.MeshBasicMaterial({
@@ -799,23 +774,22 @@ export class OkmCatEngine3D {
     catShadow.position.set(0, 0.003, 0.02);
     this.catRoot.add(catShadow);
 
-    // Exact measured OkmCat silhouette, slimmed torso (forehead 0.52 -> cheeks 0.65 -> neck 0.55 -> chest 0.60 -> belly 0.67 -> thighs 0.70 -> base 0.41)
     const bodyCurve = new THREE.CatmullRomCurve3(
       [
         [0.0, 0.0],
         [0.41, 0.006],
         [0.54, 0.06],
         [0.65, 0.19],
-        [0.70, 0.43], // soft thighs (trimmed widest point!)
-        [0.67, 0.67], // slim belly
-        [0.60, 0.91], // mid chest
-        [0.55, 1.12], // upper chest
-        [0.55, 1.32], // gentle plush neck (original OkmCat head curvature)
-        [0.65, 1.50], // chubby cheeks widest
-        [0.61, 1.69], // eye line
-        [0.52, 1.87], // forehead
-        [0.34, 1.948], // crown shoulder
-        [0.0, BODY_H], // smooth rounded crown peak
+        [0.70, 0.43],
+        [0.67, 0.67],
+        [0.60, 0.91],
+        [0.55, 1.12],
+        [0.55, 1.32],
+        [0.65, 1.50],
+        [0.61, 1.69],
+        [0.52, 1.87],
+        [0.34, 1.948],
+        [0.0, BODY_H],
       ].map(([r, y]) => new THREE.Vector3(r, y, 0)),
       false,
       'centripetal',
@@ -828,7 +802,6 @@ export class OkmCatEngine3D {
     profile[profile.length - 1].x = 0;
 
     this.bodyGeo = new THREE.LatheGeometry(profile, 56);
-    // Bake Z_SCALE directly into geometry so 3D head-tilt vertex rotation has ZERO ellipse distortion!
     const bPos = this.bodyGeo.attributes.position;
     for (let i = 0; i < bPos.count; i++) {
       bPos.setZ(i, bPos.getZ(i) * Z_SCALE);
@@ -841,7 +814,6 @@ export class OkmCatEngine3D {
     this.catRoot.add(this.bodyMesh);
     this.petMeshes.push(this.bodyMesh);
 
-    // 2) Subtle Grounded Side Hind Paws tucked cleanly beside lower thighs (zero white KeyCat outline!)
     const pawGeo = this.makePlushPawGeo();
     for (const s of [-1, 1] as const) {
       const hp = new THREE.Mesh(pawGeo, this.pawMat);
@@ -851,7 +823,6 @@ export class OkmCatEngine3D {
       this.catRoot.add(hp);
     }
 
-    // 3) Optional 3D Collar + Swinging Gold Bell (off by default to stay 100% pure original OkmCat!)
     this.collarR = this.radiusAtY(this.collarY);
     const COLLAR_LIFT = 0.055;
     this.collarMat = withTowardEye(
@@ -902,11 +873,9 @@ export class OkmCatEngine3D {
     this.collarGroup.visible = false;
     this.catRoot.add(this.collarGroup);
 
-    // 4) Head Mount (tracks exact head center y=HEAD_CY inside continuous body mesh!)
     this.headMount.position.set(0, HEAD_CY, 0);
     this.catRoot.add(this.headMount);
 
-    // 5) Compact Pointed OK-cat 3D Ears (small upright triangles with white inner ears)
     const earPts: Array<[number, number]> = [
       [0.21, -0.05],
       [0.20, 0.03],
@@ -936,17 +905,15 @@ export class OkmCatEngine3D {
       this.petMeshes.push(mesh);
     }
 
-    // 6) Curved Surface-Conforming OkmCat Eyes + Petting Lazy Slits + Closed Sleep Arcs + Soft Blush
     for (const s of [-1, 1] as const) {
       const lx = s * 0.232;
-      const ly = 0.105; // headMount local -> world y = 1.665 (exact OkmCat eye line!)
+      const ly = 0.105;
 
       const eyeGeo = this.makeCurvedFacePatchGeo(lx, ly, EYE_MAX_RX, EYE_MAX_RY, 0.024, 20);
       const eyeMat = createEyeShaderMaterial(s);
       const eyeMesh = new THREE.Mesh(eyeGeo, eyeMat);
       eyeMesh.renderOrder = 10;
 
-      // Gentle U-shaped closed arc for sleep / password privacy / blink
       const closedArc = new TaperTube3D(18, 6, this.lidArcMat, 14);
       closedArc.update(
         (t, out) => {
@@ -958,7 +925,6 @@ export class OkmCatEngine3D {
       );
       closedArc.mesh.visible = false;
 
-      // Original OkmCat sleek thin lazy-slanted horizontal squint slits when petting!
       const squintSlit = new TaperTube3D(18, 6, this.squintMat, 14);
       squintSlit.update(
         (t, out) => {
@@ -975,7 +941,6 @@ export class OkmCatEngine3D {
       blush.renderOrder = 9;
       blush.visible = false;
 
-      // OK-cat signature small curved eyebrow arc floating above the eye
       const browArc = new TaperTube3D(14, 6, this.lidArcMat, 12);
       browArc.update(
         (t, out) => {
@@ -999,7 +964,6 @@ export class OkmCatEngine3D {
       });
     }
 
-    // 7) Dainty Short OkmCat Cheek Whiskers merged into 1 single static draw call (was 6 draw calls!)
     {
       const whiskerGeos: Array<{ geo: THREE.BufferGeometry }> = [];
       for (const s of [-1, 1] as const) {
@@ -1032,7 +996,6 @@ export class OkmCatEngine3D {
       this.headMount.add(whiskerMesh);
     }
 
-    // 8) Delicate 3D Nose & "ω" Mouth (shown on Ragdoll / Tabby / Calico / Tuxedo / Siamese; hidden on pure Black Cat!)
     {
       const NY = -0.042;
       const noseShape = new THREE.Shape();
@@ -1058,10 +1021,8 @@ export class OkmCatEngine3D {
       this.headMount.add(this.faceGroup);
     }
 
-    // 8b) Sculpted 3D Gaming Headset (auto-equipped on PC game detection or manual toggle!)
     this.buildGamingHeadset();
 
-    // 9) Graceful Tapered 3D OkmCat Tail (ZERO white border!)
     this.tailCurve = new THREE.CatmullRomCurve3(
       this.tailRestPts.map((q) => q.clone()),
       false,
@@ -1075,7 +1036,6 @@ export class OkmCatEngine3D {
       capStart: false,
     });
 
-    // 10) Sleek Unified OkmCat Arms + Soft Sculpted Plush Paws (tuck neatly onto front belly when idle!)
     const singleToeGeo = new THREE.PlaneGeometry(0.024, 0.28);
     singleToeGeo.rotateX(-Math.PI / 2);
     const mergedToesGeo = mergeStaticGeometries([
@@ -1105,7 +1065,6 @@ export class OkmCatEngine3D {
         limb,
         paw,
         tuckArc,
-        // Cozy mid-lower plush flank shoulder (matches approved 2D 0.65/±43 proportions — shorter, cuter arms!)
         shoulderLocal: new THREE.Vector3(s * 0.54, 0.78, 0.22),
         shoulder: new THREE.Vector3(),
         c1: new THREE.Vector3(),
@@ -1132,7 +1091,6 @@ export class OkmCatEngine3D {
     };
     this.paws = { L: mkTrack(-1), R: mkTrack(1) };
 
-    // 11) Comic anger mark 💢 sprite
     this.angerSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: getFxTexture('anger'), depthTest: false, transparent: true }),
     );
@@ -1143,12 +1101,6 @@ export class OkmCatEngine3D {
     this.resize();
   }
 
-  /**
-   * Builds sculpted over-ear gaming headphones on `headMount`:
-   * - Arched padded headband curves cleanly behind the cat's ears (zero ear clipping!)
-   * - Plush memory-foam cushions hug the chubby cheeks with brushed-titanium yokes
-   * - Luminous OkmCat-lime / cyan-RGB breathing LED rings + curved boom microphone
-   */
   private buildGamingHeadset(): void {
     const shellMat = createHeadsetMaterial('#242934', 0.28, 0.28, '#8da4c9');
     const padMat = createHeadsetMaterial('#384050', 0.12, 0.16, '#7f8da6');
@@ -1156,7 +1108,6 @@ export class OkmCatEngine3D {
     const boomMat = createHeadsetMaterial('#202530', 0.20, 0.20, '#7889a6');
     this.headsetShaderMats.push(shellMat, padMat, metalMat, boomMat);
 
-    // Collect static headset meshes by material and merge into 6 single draw calls (was 23 draw calls / 10.2k tris!)
     const shellParts: Array<{ geo: THREE.BufferGeometry; matrix?: THREE.Matrix4 }> = [];
     const padParts: Array<{ geo: THREE.BufferGeometry; matrix?: THREE.Matrix4 }> = [];
     const metalParts: Array<{ geo: THREE.BufferGeometry; matrix?: THREE.Matrix4 }> = [];
@@ -1174,7 +1125,6 @@ export class OkmCatEngine3D {
       return m;
     };
 
-    // 1) Main outer headband arch curving smoothly behind the upright cat ears!
     const archCurve = new THREE.CatmullRomCurve3(
       [
         new THREE.Vector3(-0.675, 0.09, -0.015),
@@ -1200,7 +1150,6 @@ export class OkmCatEngine3D {
     shellParts.push({ geo: bandGeo });
     disposeLater.push(bandGeo);
 
-    // Soft plush inner headband cushion under the crown
     const padPts: THREE.Vector3[] = [];
     for (let i = 0; i <= 12; i++) {
       const u = mix(0.24, 0.76, i / 12);
@@ -1217,7 +1166,6 @@ export class OkmCatEngine3D {
     padParts.push({ geo: innerPadGeo });
     disposeLater.push(innerPadGeo);
 
-    // Brushed-titanium headband slider arms
     for (const s of [-1, 1] as const) {
       const sliderPts = [
         archCurve.getPoint(s < 0 ? 0.02 : 0.98),
@@ -1235,7 +1183,6 @@ export class OkmCatEngine3D {
       disposeLater.push(sliderGeo);
     }
 
-    // 2) Sculpted Over-Ear Plush Earcups (Left -1 & Right +1)
     const cushionGeo = new THREE.TorusGeometry(0.145, 0.058, 12, 20);
     cushionGeo.rotateY(Math.PI / 2);
 
@@ -1274,7 +1221,6 @@ export class OkmCatEngine3D {
       pushCup(metalParts, yokeGeo, [s * 0.032, 0.195, -0.025], [0, 0, s * 0.16], [1, 1, 1]);
     }
 
-    // 3) Sleek Curved Gaming Boom Microphone extending from the left earcup (-X)
     const micCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.64, -0.065, 0.075),
       new THREE.Vector3(-0.585, -0.148, 0.31),
@@ -1327,7 +1273,6 @@ export class OkmCatEngine3D {
     return g;
   }
 
-  /** Exact piecewise-linear radius of our continuous OkmCat Lathe profile at body-local height y ∈ [0, BODY_H]. */
   private radiusAtY(y: number): number {
     const cy = clamp(y, 0, BODY_H);
     const pts = this.outlineSamplePts;
@@ -1343,7 +1288,6 @@ export class OkmCatEngine3D {
     return pts[pts.length - 1].x;
   }
 
-  /** Mathematically exact Z depth on the front face of our Lathe body at headMount-local (x, y). */
   private surfaceZ(x: number, y: number): number {
     const ly = HEAD_CY + y;
     const R = Math.max(0.05, this.radiusAtY(ly));
@@ -1395,10 +1339,6 @@ export class OkmCatEngine3D {
       .applyMatrix4(this.catRoot.matrixWorld);
   }
 
-  /**
-   * Pushes spine bend + rigid head rotation to the GPU CAT_BODY vertex shader (zero CPU loop,
-   * zero computeVertexNormals, zero per-frame PCIe vertex upload!).
-   */
   private deformCatBody(): void {
     this.furSystem.setBodyDeform(
       this.bend.x,
@@ -1438,8 +1378,6 @@ export class OkmCatEngine3D {
     this.bellGroup.rotation.set(-tx, 0, -tz);
   }
 
-  // ---- Public API ----
-
   public resize(): void {
     const parent = this.canvas.parentElement;
     const w = Math.max(1, parent ? parent.clientWidth : this.canvas.clientWidth || 640);
@@ -1478,7 +1416,6 @@ export class OkmCatEngine3D {
     const frameId = this.rafId;
     const workStart = performance.now();
 
-    // Auto-detect native display VSync period during the first few direct rAF frames
     if (this.directRafPrevMs > 0 && this.vsyncSamples < 8) {
       const gap = nowMs - this.directRafPrevMs;
       if (gap >= 3.2 && gap <= 25) {
@@ -1498,7 +1435,6 @@ export class OkmCatEngine3D {
       Math.abs(this.sHeadset.v) > 0.02 ||
       Math.abs(this.sHeadset.x - (this.headsetOn ? 1 : 0)) > 0.01;
 
-    // Sleep particles continue drawing at the idle rate.
     const busy =
       this.elapsed - this.lastInput < 3.0 ||
       this.elapsed - this.cursorActiveAt < 2.4 ||
@@ -1512,12 +1448,6 @@ export class OkmCatEngine3D {
       Math.abs(this.sOrbitAz.v) > 0.05 ||
       Math.abs(this.sOrbitEl.v) > 0.05;
 
-    // Smart adaptive frame pacing:
-    // - Calibrate VSync over first 8 active frames
-    // - On 60Hz monitors in normal mode: native direct rAF (0 timer jitter)
-    // - On 120-240Hz monitors in normal mode: cap cleanly at 60 FPS (cuts 240Hz GPU/CPU by 4x!)
-    // - In Game Eco Mode (foreground PC game detected): cap at 30 FPS (cuts 240Hz GPU/CPU by 8x!)
-    // - Idle awake: ~18 FPS (55ms); Deep sleep: ~12 FPS (85ms)
     if (busy && (this.vsyncSamples < 8 || (!this.gameActive && this.vsyncMs >= 13.5))) {
       this.isIdlePacing = false;
       this.directRafPrevMs = nowMs;
@@ -1782,7 +1712,6 @@ export class OkmCatEngine3D {
 
   public onGlobalMouseMove(nx: number, ny: number): void {
     const moveDelta = Math.hypot(nx - this.lastMouseNX, ny - this.lastMouseNY);
-    // Ignore 0px synthetic repeats & tiny optical-sensor desk vibration so sleep countdown never falsely resets!
     const jitterThreshold = this.asleep || this.sleepAmt > 0.35 ? 0.006 : 0.0028;
     if (moveDelta < jitterThreshold) {
       return;
@@ -1930,10 +1859,7 @@ export class OkmCatEngine3D {
     };
   }
 
-  // ---- Internal helpers ----
-
   private wakeRendering(): void {
-    // Only interrupt idle/sleep timers so active 60 FPS / 30 FPS pacing is never defeated by high-Hz mouse storms!
     if (this.idleTimer === null || !this.isIdlePacing) return;
     window.clearTimeout(this.idleTimer);
     this.idleTimer = null;
@@ -2044,7 +1970,6 @@ export class OkmCatEngine3D {
     this.elapsed += dt;
     const t = this.elapsed;
 
-    // 1) Camera smooth 360° turntable framing (skip redundant lookAt matrix rebuild when static)
     const az = (this.sOrbitAz.step(this.orbitAzimuthTarget, dt) * Math.PI) / 180;
     const el = (this.sOrbitEl.step(this.orbitElevTarget, dt) * Math.PI) / 180;
     const is108 = this.desk.getLayoutId() === '108';
@@ -2064,7 +1989,6 @@ export class OkmCatEngine3D {
       this.camera.lookAt(this.camAnchor);
     }
 
-    // 2) Emotional state machine
     this.strokes = this.strokes.filter((s) => t - s < 1.0);
     const cps = this.strokes.length;
     this.excite += (Math.min(1, cps / 7.5) - this.excite) * approach(7.5, dt);
@@ -2089,7 +2013,6 @@ export class OkmCatEngine3D {
     const petActive = this.petting && !this.privacyMode && !this.isCross;
     this.squintAmt += ((petActive ? 1 : 0) - this.squintAmt) * approach(12, dt);
 
-    // Curious trigger from swift cursor sweep
     this.pointerSamples = this.pointerSamples.filter((s) => t - s.t <= 0.22);
     const pointerSpeed = this.pointerSamples.reduce((a, s) => a + s.dist, 0) / 0.22;
     const canCurious = !this.asleep && !this.privacyMode && !this.isCross && t - this.lastKey > 0.9;
@@ -2099,7 +2022,6 @@ export class OkmCatEngine3D {
     const curiousNow = !this.asleep && !this.privacyMode && !this.isCross && t < this.curiousUntil;
     const curious = clamp(this.sCurious.step(curiousNow ? 1 : 0, dt), 0, 1);
 
-    // Grumpy annoyance state
     if (!this.privacyMode && !this.asleep) {
       if (cps > 8.5) {
         this.pokeAnnoy((cps - 8.5) * 0.055 * dt);
@@ -2125,7 +2047,6 @@ export class OkmCatEngine3D {
     }
     const cross = clamp(this.sCross.step(this.isCross ? 1 : 0, dt), 0, 1);
 
-    // Calm idle fidgets
     if (this.idleAct && t > this.idleAct.t0 + this.idleAct.dur) this.idleAct = null;
     if (
       !this.idleAct &&
@@ -2153,11 +2074,9 @@ export class OkmCatEngine3D {
     const actU = act ? clamp((t - act.t0) / act.dur, 0, 1) : 0;
     const actEnv = act ? smoothstep(0, 0.25, actU) * (1 - smoothstep(0.7, 1, actU)) : 0;
 
-    // 3) Keyboard & cordless mouse update
     const deskHopY = this.sDeskHop.step(0, dt);
     this.desk.update(dt, this.leftMouseDown, this.rightMouseDown, deskHopY, this.privacyClose);
 
-    // 4) Spine lean, hunch, squash & breathing on continuous one-piece body
     const mousing = this.isMousing();
     const typingActive = t - this.lastKey < 0.65 || this.paws.L.down || this.paws.R.down;
     const striking =
@@ -2190,7 +2109,6 @@ export class OkmCatEngine3D {
     this.bend.squash = this.sSquash.step(targetSquash, dt);
     this.bend.bellySwell = this.sleepAmt * 0.095 + (typingActive ? 0.035 : 0);
 
-    // 5) Head pose & silky eye tracking
     const gx = Math.tanh(this.cursorNdc.x * 1.45);
     const gy = Math.tanh(this.cursorNdc.y * 1.35);
     const lookCursor = t - this.cursorActiveAt < 2.5;
@@ -2244,11 +2162,9 @@ export class OkmCatEngine3D {
     this.headRot.yaw = this.sYaw.step(targetYaw, dt);
     this.headRot.roll = this.sRoll.step(targetRoll, dt) + wakeShake;
 
-    // Deform one-piece body+head smoothly & sync headMount + optional collar!
     this.deformCatBody();
     this.placeHeadAndCollar();
 
-    // 5b) Smooth drop-on gaming headset animation + reactive OkmCat-lime/cyan RGB earcup glow!
     const hsVal = clamp(this.sHeadset.step(this.headsetOn ? 1 : 0, dt), 0, 1.18);
     if (hsVal > 0.015) {
       this.headsetGroup.visible = true;
@@ -2258,7 +2174,6 @@ export class OkmCatEngine3D {
       this.headsetGroup.position.set(0, dropOffset, 0);
       this.headsetGroup.scale.setScalar(sc);
       const rgbMix = 0.5 + 0.5 * Math.sin(t * 2.3 + this.excite * 2.0);
-      // Smoothly breathe between OkmCat neon-lime (#3d8bff) and electric gaming cyan (#3df2e8)
       const pulse = 0.88 + 0.12 * Math.sin(t * 5.2) + this.excite * 0.16;
       const r = clamp(mix(0.83, 0.24, rgbMix * 0.58) * pulse, 0, 1);
       const g = clamp(mix(0.96, 0.95, rgbMix * 0.58) * pulse, 0, 1);
@@ -2273,7 +2188,6 @@ export class OkmCatEngine3D {
     const gazeX = this.sGazeX.step(targetGazeX, dt);
     const gazeY = this.sGazeY.step(targetGazeY, dt);
 
-    // 6) Compact ears: perk when curious, fold flat sideways into airplane ears when cross
     const earTarget =
       0.12 * this.excite * (1 - cross) +
       0.16 * curious -
@@ -2290,7 +2204,6 @@ export class OkmCatEngine3D {
       e.group.position.set(e.s * (0.295 + cross * 0.06), 0.255 - cross * 0.045, -0.015);
     }
 
-    // 7) Iconic OkmCat Eyes: open / curious / grumpy zero-seam / petting lazy slits / sleep arcs
     if (curiousNow && t > this.nextBlink - 0.25) this.nextBlink = t + 0.65;
     let blinkClose = 0;
     if (t >= this.nextBlink) {
@@ -2315,7 +2228,6 @@ export class OkmCatEngine3D {
     catAudio.setPurrIntensity(petActive ? 0.85 : 0);
 
     const pal = this.currentPalette;
-    // Match original OkmCat 2D: Black Cat shows NO permanent catchlights when calm, sparkling catchlights when Curious!
     const shineAmt = pal?.eyeCatchlight ? 1.0 + curious * 0.20 : Math.min(1.16, curious * 1.25);
 
     for (const e of this.eyes) {
@@ -2351,7 +2263,6 @@ export class OkmCatEngine3D {
       }
     }
 
-    // 8) Graceful 3D OkmCat Tail (sway, sleep curl, tail key patting, 3-beat grumpy desk-thump)
     let targetThumpLift = 0;
     let targetThumpLash = 0;
     if (cross > 0.08 && this.tailTap.reach < 0.25) {
@@ -2421,7 +2332,6 @@ export class OkmCatEngine3D {
       (u) => mix(0.068, 0.044, u) * (1 - 0.12 * Math.sin(u * Math.PI)),
     );
 
-    // 9) Sleek Unified OkmCat Arms + Cozy Tucked Idle Belly Paws!
     const updatePaw = (paw: PawTrack3D, isLeft: boolean) => {
       const activeForMouse = isLeft && mousing;
       const activeForKey = Boolean(paw.keyId && (paw.down || t - paw.t0 < 0.52)) && !this.asleep && !this.privacyMode;
@@ -2453,7 +2363,6 @@ export class OkmCatEngine3D {
         return;
       }
 
-      // Smoothly tuck sleek paws onto front tummy above the keyboard when calm/idle!
       paw.pos.copy(paw.spring.step(tuckHome, dt));
       paw.last.copy(paw.pos);
     };
@@ -2495,18 +2404,15 @@ export class OkmCatEngine3D {
             m2 * m * arm.shoulder.z + 3 * m2 * u * arm.c1.z + 3 * m * u2 * arm.c2.z + u2 * u * arm.hand.z,
           );
         },
-        // Cute chubby plush kitten arms (matches approved 2D arm optimization — shorter & fuller!)
         (u) => mix(0.118, 0.082, smoothstep(0.0, 0.88, u)) * mix(1.0, 0.76, tuck * (1 - u * 0.4)),
       );
 
-      // Soft sculpted plush paw resting cleanly right behind top edge of keyboard when calm
       const pawScale = mix(1.0, 0.94, tuck);
       arm.paw.position.set(arm.hand.x, arm.hand.y - 0.010, arm.hand.z + 0.014);
       arm.paw.scale.set(0.126 * pawScale, 0.080 * pawScale, 0.118 * pawScale);
       arm.paw.rotation.y = Math.atan2(arm.hand.x - arm.c2.x, Math.max(0.1, arm.hand.z - arm.c2.z)) * 0.42;
     }
 
-    // 10) Floating Key Bubbles, Anger Mark 💢 & Sleep Zzz FX
     for (let i = this.popups.length - 1; i >= 0; i--) {
       const p = this.popups[i];
       const age = t - p.t0;

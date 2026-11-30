@@ -343,7 +343,6 @@ pub fn handle_jsonrpc(req: &Value, on_change: &dyn Fn()) -> Option<Value> {
     let method = req.get("method").and_then(|m| m.as_str()).unwrap_or("");
     let params = req.get("params").cloned().unwrap_or_else(|| json!({}));
 
-    // Notifications (no id) must not receive a JSON-RPC response
     if id.is_none() || method.starts_with("notifications/") {
         return None;
     }
@@ -395,7 +394,6 @@ pub fn handle_jsonrpc(req: &Value, on_change: &dyn Fn()) -> Option<Value> {
     })
 }
 
-/// Transport 1: Zero-dependency native Stdio MCP server (`OkmCatPet.exe --mcp`)
 pub fn run_stdio_mcp() {
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
@@ -431,7 +429,6 @@ pub fn run_stdio_mcp() {
     }
 }
 
-/// Transport 2: Lightweight loopback-only Streamable HTTP MCP endpoint (`http://127.0.0.1:<port>/mcp`)
 pub fn start_http_mcp_server<F>(port: u16, enabled: Arc<AtomicBool>, on_change: F)
 where
     F: Fn() + Send + Sync + 'static,

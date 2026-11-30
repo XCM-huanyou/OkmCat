@@ -14,7 +14,7 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 50100
-        versionName = "5.1.0"
+        versionName = "1.0.0"
     }
 
     val signingPropsFile = File("${System.getProperty("user.home")}/.okmcat-android/signing.properties")

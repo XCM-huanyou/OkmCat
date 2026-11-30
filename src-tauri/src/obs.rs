@@ -1,8 +1,3 @@
-//! Localhost OBS Browser Source HTTP + Server-Sent Events (SSE) server.
-//!
-//! Zero external crates, disabled by default (`obs_enabled: false`) with zero open ports,
-//! zero threads, and a 1-nanosecond atomic fast-path when inactive or when no OBS client
-//! is connected.
 
 use crate::cats::all_cats;
 use crate::AppState;
@@ -60,7 +55,6 @@ pub fn set_game_active(active: bool, payload_json: &str) {
     broadcast_raw("gameActive", payload_json);
 }
 
-/// Non-blocking 1ns fast-path broadcast for high-frequency keyboard/mouse events.
 pub fn broadcast_input<T: Serialize>(payload: &T) {
     if OBS_CLIENT_COUNT.load(Ordering::Relaxed) == 0 {
         return;
@@ -70,7 +64,6 @@ pub fn broadcast_input<T: Serialize>(payload: &T) {
     }
 }
 
-/// Non-blocking broadcast for settings, cats, privacy, or arbitrary JSON payloads.
 pub fn broadcast_raw(event_name: &str, json_data: &str) {
     if OBS_CLIENT_COUNT.load(Ordering::Relaxed) == 0 {
         return;
@@ -79,7 +72,6 @@ pub fn broadcast_raw(event_name: &str, json_data: &str) {
     if let Ok(mut guard) = clients_slot().lock() {
         guard.retain(|tx| match tx.try_send(frame.clone()) {
             Ok(()) => true,
-            // Drop oldest overflow safely without ever blocking input hooks
             Err(mpsc::TrySendError::Full(_)) => true,
             Err(mpsc::TrySendError::Disconnected(_)) => false,
         });
@@ -108,11 +100,9 @@ fn build_state_snapshot_json(app: &AppHandle) -> String {
 fn stop_locked(slot: &mut Option<ObsServerControl>) {
     if let Some(ctrl) = slot.take() {
         ctrl.running.store(false, Ordering::SeqCst);
-        // Disconnect all active SSE clients immediately
         if let Ok(mut guard) = clients_slot().lock() {
             guard.clear();
         }
-        // Wake the blocking TcpListener::accept() call so the port releases immediately
         let _ = TcpStream::connect_timeout(
             &format!("127.0.0.1:{}", ctrl.port).parse().unwrap(),
             Duration::from_millis(150),
@@ -120,7 +110,6 @@ fn stop_locked(slot: &mut Option<ObsServerControl>) {
     }
 }
 
-/// Starts, stops, or restarts the local OBS Browser Source server to match `enabled` & `port`.
 pub fn sync_obs_server(app: &AppHandle, enabled: bool, port: u16) {
     let actual_port = if port == 0 { 27421 } else { port };
     let mut slot = control_slot().lock().unwrap();
@@ -217,7 +206,6 @@ fn load_asset(app: &AppHandle, rel_path: &str) -> Option<(Vec<u8>, String)> {
     if let Some(asset) = app.asset_resolver().get(rel_path.to_string()) {
         return Some((asset.bytes, asset.mime_type));
     }
-    // Development fallback when running `cargo run` / `tauri dev` against built `../dist`
     let dev_dist = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("dist")
@@ -255,7 +243,6 @@ fn handle_connection(mut stream: TcpStream, app: &AppHandle, running: &Arc<Atomi
         if reader.read_line(&mut request_line).unwrap_or(0) == 0 {
             return;
         }
-        // Drain remaining request headers cleanly
         let mut line = String::new();
         for _ in 0..64 {
             line.clear();
@@ -362,7 +349,6 @@ fn handle_sse(mut stream: TcpStream, app: &AppHandle, running: &Arc<AtomicBool>)
         return;
     }
 
-    // Push immediate initial snapshot so OBS renders the exact active skin & layout on frame 1
     let init_frame = format_sse_frame("state", &build_state_snapshot_json(app));
     if stream.write_all(init_frame.as_bytes()).is_err() || stream.flush().is_err() {
         return;

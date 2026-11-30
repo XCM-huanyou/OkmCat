@@ -5,10 +5,6 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
-/// Starts a lightweight background watcher that detects when the OS focus is inside a
-/// password field (Windows UI Automation `IsPassword` + Win32 `ES_PASSWORD`; macOS native
-/// `IsSecureEventInputEnabled` + `AXSecureTextField`), immediately suppressing keystroke
-/// forwarding in `input_hook` and notifying the frontend to close the cat's eyes.
 pub fn start_password_privacy_watcher(
     app: AppHandle,
     settings: Arc<Mutex<AppSettings>>,
@@ -55,7 +51,6 @@ pub fn start_password_privacy_watcher(
                     let _ = app.emit("kuro-privacy", true);
                 }
             } else if active {
-                // Brief 2-tick (~280ms) debounce before exiting so focus flickers inside a login form don't flash open
                 clear_streak = clear_streak.saturating_add(1);
                 if clear_streak >= 2 {
                     active = false;
@@ -88,9 +83,6 @@ mod win_impl {
 
     pub(super) fn is_plausible_password_rect(top: i32, bottom: i32) -> bool {
         let h = bottom.saturating_sub(top);
-        // Real visible single-line password boxes are always between 8px and 140px tall.
-        // Reject both empty/unimplemented (0px) MSAA/UIA proxies and tall document editors
-        // (e.g. WPS Word / Word / Notepad canvases at 300-1000px).
         (8..=MAX_PASSWORD_BOX_HEIGHT_PX).contains(&h)
     }
 
@@ -132,10 +124,6 @@ mod win_impl {
                 if !is_pwd {
                     return false;
                 }
-                // Guard against buggy third-party UIA/MSAA providers (e.g. WPS Office on Windows 7)
-                // that falsely report IsPassword=TRUE on Document/Pane/Custom editor surfaces:
-                // real password inputs (browsers, UAC, Win32, Qt, Electron, WPF) expose Edit control
-                // type and single-line height (<= 140px).
                 let Ok(ctrl_type) = el.CurrentControlType() else {
                     return false;
                 };
@@ -178,10 +166,6 @@ mod win_impl {
             if GetGUIThreadInfo(tid, &mut info) == 0 || info.hwndFocus.is_null() {
                 return false;
             }
-            // ES_PASSWORD (0x0020) is ONLY valid on Edit / RichEdit window classes!
-            // On other Win32 controls (e.g. SysTreeView32 TVS_SHOWSELALWAYS, SysTabControl32
-            // TCS_FORCELABELLEFT, Explorer/WPS widgets), bit 0x0020 has an unrelated meaning
-            // and would falsely lock OkmCat in closed-eyes password mode.
             let mut cls_buf = [0u16; 128];
             let cls_len = GetClassNameW(info.hwndFocus, cls_buf.as_mut_ptr(), cls_buf.len() as i32);
             if cls_len <= 0 {
@@ -329,9 +313,9 @@ mod tests {
         assert!(!super::win_impl::is_classic_edit_class("SysTabControl32"));
         assert!(!super::win_impl::is_classic_edit_class("DirectUIHWND"));
         assert!(!super::win_impl::is_classic_edit_class("Chrome_RenderWidgetHostHWND"));
-        assert!(super::win_impl::is_plausible_password_rect(100, 132)); // 32px real password box
-        assert!(super::win_impl::is_plausible_password_rect(100, 180)); // 80px HiDPI password box
-        assert!(!super::win_impl::is_plausible_password_rect(0, 0));    // broken empty UIA proxy
-        assert!(!super::win_impl::is_plausible_password_rect(100, 720)); // 620px WPS Word document
+        assert!(super::win_impl::is_plausible_password_rect(100, 132));
+        assert!(super::win_impl::is_plausible_password_rect(100, 180));
+        assert!(!super::win_impl::is_plausible_password_rect(0, 0));
+        assert!(!super::win_impl::is_plausible_password_rect(100, 720));
     }
 }

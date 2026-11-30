@@ -5,11 +5,8 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CatSpot {
-    /// "head" | "body" | "leftArm" | "rightArm"
     pub part: String,
-    /// Normalized offset (-1..1 for head/body; 0..1 along arm from shoulder to paw)
     pub x: f64,
-    /// Normalized vertical offset (-1..1 for head/body; lateral px for arm)
     pub y: f64,
     pub rx: f64,
     pub ry: f64,
@@ -34,7 +31,6 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub builtin: bool,
 
-    // Core fur & outline
     pub fur_color: String,
     #[serde(default)]
     pub fur_secondary_color: Option<String>,
@@ -43,7 +39,6 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub leg_line_color: Option<String>,
 
-    // Pattern preset: "solid" | "bicolor" | "tuxedo" | "tabby" | "calico" | "siamese"
     #[serde(default)]
     pub pattern: Option<String>,
     #[serde(default)]
@@ -59,7 +54,6 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub calico_patch_color: Option<String>,
 
-    // Ears
     #[serde(default)]
     pub ear_outer_color: Option<String>,
     #[serde(default)]
@@ -69,7 +63,6 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub ear_tuft_color: Option<String>,
 
-    // Tail
     #[serde(default)]
     pub tail_color: Option<String>,
     #[serde(default)]
@@ -79,7 +72,6 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub tail_stripes: Option<bool>,
 
-    // Eyes & face
     #[serde(default = "default_eye_top")]
     pub eye_color_top: String,
     #[serde(default)]
@@ -105,7 +97,6 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub closed_happy_eyes: Option<bool>,
 
-    // Arms & paws
     #[serde(default)]
     pub arm_color: Option<String>,
     #[serde(default)]
@@ -115,13 +106,11 @@ pub struct CatSkinConfig {
     #[serde(default)]
     pub arm_crease_color: Option<String>,
 
-    // Keyboard & mouse accent theme
     #[serde(default)]
     pub accent_color: Option<String>,
     #[serde(default)]
     pub accent_side_color: Option<String>,
 
-    // Unique pet birthmarks / patches
     #[serde(default)]
     pub spots: Vec<CatSpot>,
 }
@@ -200,7 +189,6 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             accent_color: Some("#2f8de8".to_string()),
             accent_side_color: Some("#1b62b8".to_string()),
             spots: vec![
-                // Signature darker-blue forehead oval + two round bumps above the eyes
                 CatSpot {
                     part: "head".to_string(),
                     x: 0.0,
@@ -440,7 +428,6 @@ pub fn all_cats() -> Vec<CatSkinConfig> {
     let custom = load_custom_cats();
     for c in custom {
         if let Some(existing) = list.iter_mut().find(|x| x.id == c.id) {
-            // Allow user to customize even built-in look while preserving id
             let was_builtin = existing.builtin;
             *existing = c;
             existing.builtin = was_builtin;

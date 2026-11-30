@@ -57,7 +57,7 @@ type PawMode = 'idle' | 'curled' | 'poke' | 'mouse';
 
 interface PawState {
   side: 'left' | 'right';
-  shoulderNormY: number; // vertical fraction along spine (0=ear tips, 1=base)
+  shoulderNormY: number;
   shoulderHalfX: number;
   pos: Vec2;
   vel: Vec2;
@@ -90,10 +90,6 @@ interface KeyAnim {
   lastHitAt: number;
 }
 
-/**
- * 240Hz sub-stepped second-order damped harmonic spring.
- * Damping < 1 creates subtle organic weight & follow-through overshoot at any frame rate.
- */
 class Spring {
   public x: number;
   public v = 0;
@@ -195,20 +191,18 @@ interface IdleFidget {
   side: -1 | 1;
 }
 
-// Slimmed sitting-cat silhouette half-width profile (trimmer torso, head kept big & cute!)
-// t = 0.0 (ear tips) -> t = 1.0 (bottom base flush on keyboard)
 const BODY_SLICES: Array<{ t: number; hw: number }> = [
-  { t: 0.12, hw: 49 }, // forehead / ear base (original OkmCat head curvature)
-  { t: 0.21, hw: 56 }, // eye line
-  { t: 0.30, hw: 60 }, // chubby cheeks widest
-  { t: 0.38, hw: 50 }, // gentle neck indent
-  { t: 0.47, hw: 47 }, // upper chest
-  { t: 0.57, hw: 53 }, // mid chest
-  { t: 0.68, hw: 59 }, // slim belly
-  { t: 0.79, hw: 62 }, // soft thighs (trimmed widest point!)
-  { t: 0.90, hw: 58 }, // lower thigh curve
-  { t: 0.97, hw: 50 }, // tapers softly inward at base!
-  { t: 1.00, hw: 41 }, // cozy bottom rest
+  { t: 0.12, hw: 49 },
+  { t: 0.21, hw: 56 },
+  { t: 0.30, hw: 60 },
+  { t: 0.38, hw: 50 },
+  { t: 0.47, hw: 47 },
+  { t: 0.57, hw: 53 },
+  { t: 0.68, hw: 59 },
+  { t: 0.79, hw: 62 },
+  { t: 0.90, hw: 58 },
+  { t: 0.97, hw: 50 },
+  { t: 1.00, hw: 41 },
 ];
 
 const IDLE_RENDER_AFTER_MS = 3000;
@@ -502,8 +496,6 @@ export class OkmCatEngine {
       return targetPoint.x >= edgeThresholdX;
     }
 
-    // 'smart' (第三只手 · 智能忙碌时出尾):
-    // 1) Both hands occupied -> tail leaps in as a real third hand for any extra key!
     let leftHeld = 0;
     let rightHeld = 0;
     let rightBusy = false;
@@ -520,7 +512,6 @@ export class OkmCatEngine {
       leftHeld + rightHeld >= 2;
     if (thirdHandBusy) return true;
 
-    // 2) Satisfying punctuation flourish: tail slaps Enter / Numpad Enter right after typing a burst!
     if (
       (spec.id === 'enter' || spec.id === 'np_ent') &&
       (this.typingEnergy > 0.24 || (now - prevAnyKeyAt < 450 && this.recentKeyTimes.length >= 2))
@@ -607,7 +598,6 @@ export class OkmCatEngine {
     this.wakeRendering();
   }
 
-  // Dynamic logical proportions (65% compact = 420x440; 108-key full-size = 540x456)
   private logicalW = 420;
   private logicalH = 440;
   private catCenterX = 196;
@@ -615,14 +605,12 @@ export class OkmCatEngine {
   private catBaseY = 308;
   private readonly catHeight = 226;
 
-  // Mechanical keyboard deck below the sitting cat
   private kbCenterX = 214;
   private kbCenterY = 353;
   private kbWidth = 266;
   private kbHeight = 74;
   private kbTiltRad = (3.4 * Math.PI) / 180;
 
-  // True-scale white oval mouse to the left of keyboard
   private mouseBaseX = 54;
   private mouseBaseY = 334;
   private mouseOffsetX = 0;
@@ -655,7 +643,6 @@ export class OkmCatEngine {
     lifetime: number;
   }> = [];
 
-  // Cursor & 100% live eye tracking + 2.5D head turn
   private cursorRelX = 0.5;
   private cursorRelY = 0.5;
   private cursorOverCat = false;
@@ -663,7 +650,6 @@ export class OkmCatEngine {
   private eyeLookY = 0;
   private faceTurnX = 0;
 
-  // Staggered 240Hz spring hierarchy: eyes fastest (9.5Hz near-critically damped -> liquid silky!) -> ears (5.2Hz) -> head (2.6Hz) -> spine (1.9Hz)
   private eyeXSpring = new Spring(0, 9.5, 0.96);
   private eyeYSpring = new Spring(0, 9.5, 0.96);
   private earPerkSpring = new Spring(0, 5.2, 0.36);
@@ -678,7 +664,6 @@ export class OkmCatEngine {
   private headsetSpring = new Spring(0, 5.4, 0.70);
   private headphonesOn = false;
 
-  // Alive cat emotional state machine: curious (laser-pointer eyes), sleepy loaf (Zzz), idle fidgets, cross (airplane ears + tail desk-thump!)
   private lastInputAt = performance.now();
   private asleep = false;
   private sleepAmount = 0;
@@ -705,11 +690,10 @@ export class OkmCatEngine {
   private nextIdleActAt = performance.now() + 4500;
   private fxParticles: CatFxParticle[] = [];
 
-  // Spine-shear deformation state (exact measured flexible cat spine + playful typing body/head sway!)
-  private spineLean = 0;    // -1 (mouse lean: head shifts -46px left while hips stay anchored!) .. +1
+  private spineLean = 0;
   private headTilt = 0;
-  private typingHunch = 0;  // 0..1 lowers head & rounds posture slightly when typing
-  private typingSway = 0;   // -1..+1 lively left-right torso & head sway while typing!
+  private typingHunch = 0;
+  private typingSway = 0;
   private typingSwayVel = 0;
   private typingGroovePhase = 0;
   private lastKeyBias = 0;
@@ -718,7 +702,6 @@ export class OkmCatEngine {
   private bodyBob = 0;
   private kbBounce = 0;
 
-  // Blinking, petting, ear micro-twitch, typing rhythm
   private nextBlinkAt = 2.8;
   private blinkProgress = 0;
   private isBlinking = false;
@@ -741,7 +724,6 @@ export class OkmCatEngine {
   private typingEnergy = 0;
   private lastAnyKeyAt = -10000;
 
-  // Paws & continuous held-key tracking (Fixes #3)
   private leftPaw: PawState;
   private rightPaw: PawState;
   private lastSpacePaw: 'left' | 'right' = 'left';
@@ -751,7 +733,6 @@ export class OkmCatEngine {
   >();
   private catTailHeldAt = new Map<number, number>();
 
-  // Keys & bubbles
   private keyAnims = new Map<string, KeyAnim>();
   private bubbles: KeyBubble[] = [];
   private nextBubbleId = 1;
@@ -858,11 +839,6 @@ export class OkmCatEngine {
     if (this.rafId !== frameId) return;
     const active = now - this.lastActivityAt < IDLE_RENDER_AFTER_MS;
 
-    // Smart adaptive frame pacing:
-    // - 60Hz normal mode: native direct rAF
-    // - 120-240Hz normal mode: 60 FPS cap
-    // - Game Eco Mode (foreground PC game detected): 30 FPS cap
-    // - Idle awake: ~18 FPS (55ms); Deep sleep: ~12 FPS (85ms)
     if (active && (this.vsyncSamples < 8 || (!this.gameActive && this.vsyncMs >= 13.5))) {
       this.isIdlePacing = false;
       this.directRafPrevMs = now;
@@ -881,7 +857,6 @@ export class OkmCatEngine {
         : Math.max(IDLE_RENDER_PAUSE_MS, 55);
     const sleepMs = Math.max(4, Math.round(targetMs - workMs - this.vsyncMs * 0.35));
 
-    // Pause after drawing so even a slow frame leaves CPU headroom on older hardware (Fixes #9).
     this.rafId = null;
     this.isIdlePacing = !active;
     this.idleFrameTimer = window.setTimeout(() => {
@@ -937,13 +912,11 @@ export class OkmCatEngine {
     this.lastPointerSampleAt = now;
   }
 
-  /** Dedicated pointer-speed feed (e.g., full-window CSS-pixel/1440 space on web preview) for laser-pointer Curious mode. */
   public onPointerSpeedSample(sx: number, sy: number): void {
     const now = performance.now();
     this.recordPointerSpeed(sx, sy, now);
   }
 
-  /** Interactive demo trigger: immediately shows laser-pointer curious big round pupils & perked ears! */
   public triggerCuriousDemo(durationMs = 3500): void {
     const now = performance.now();
     this.wakeCat(now);
@@ -954,7 +927,6 @@ export class OkmCatEngine {
     this.earPerkSpring.kick(2.2);
   }
 
-  /** Interactive demo trigger: immediately shows airplane ears + 3-beat grumpy tail desk-thump! */
   public triggerCrossDemo(): void {
     const now = performance.now();
     this.wakeCat(now);
@@ -967,7 +939,6 @@ export class OkmCatEngine {
     this.thumpPhase = 0;
   }
 
-  /** Interactive demo trigger: immediately curls into sleepy loaf with floating Zzz! */
   public triggerSleepDemo(): void {
     const now = performance.now();
     this.wakeRendering(now);
@@ -980,20 +951,15 @@ export class OkmCatEngine {
     this.nextZAt = now + 400;
   }
 
-  // ---- Flexible spine coordinate system (exact match to measured 0.3s -> 2.2s shear!) ----
-
   private spinePoint(t: number, breath: number): Vec2 {
-    // t in [0..1]: 0 = ear tips, 1 = seated base on desk
-    const u = Math.max(0, Math.min(1, 1 - t)); // 0 at hips, 1 at head
-    const shearCurve = u * u * (3 - 2 * u); // smoothstep from hips up to head!
-    // Measured mouse-lean shift (-46px at head) + lively typing left-right body/head sway (+-25px)!
+    const u = Math.max(0, Math.min(1, 1 - t));
+    const shearCurve = u * u * (3 - 2 * u);
     const leanAmp = this.keyboardLayout === '108' ? 76 : 46;
     const leanX = (this.spineLean * leanAmp + this.typingSway * 25 + this.strikeRock * 10) * shearCurve;
     const swayDipY = Math.abs(this.typingSway) * 4.0 * shearCurve;
     const sleepSinkY = this.sleepAmount * 16.5 * shearCurve;
     const squashDipY = this.squashSpring.x * 6.5 * shearCurve;
     const hunchY = (this.typingHunch * 13 + this.bodyBob * 3.2 + breath) * shearCurve + swayDipY + sleepSinkY + squashDipY;
-    // Slight forward drop when leaning deeply to the mouse
     const leanDropY = Math.abs(this.spineLean) * 6 * shearCurve;
     return {
       x: this.catCenterX + leanX,
@@ -1010,7 +976,6 @@ export class OkmCatEngine {
   }
 
   private getLiveCurledPawPos(paw: PawState, breath: number): Vec2 {
-    // Bent forearm elbow -> cute curled paw sitting near lower belly (matches 8.3s / 10.6s!)
     const sp = this.spinePoint(0.84, breath);
     const bob = Math.sin(this.elapsed * 12 + (paw.side === 'left' ? 0 : Math.PI)) * (1.5 + this.typingEnergy * 2.0);
     const xOff = paw.side === 'left' ? -24 : 24;
@@ -1019,8 +984,6 @@ export class OkmCatEngine {
       y: sp.y + bob,
     };
   }
-
-  // ---- Input event handlers ----
 
   public onKeyDown(vk: number, repeat: boolean): void {
     if (this.privacyMode) {
@@ -1054,7 +1017,6 @@ export class OkmCatEngine {
     this.recentKeyTimes.push(now);
     if (this.recentKeyTimes.length > 26) this.recentKeyTimes.shift();
 
-    // Key mashing (4+ keys within 180ms) irritates the cat slightly!
     let burstCount = 0;
     for (let i = this.recentKeyTimes.length - 1; i >= 0; i--) {
       if (now - this.recentKeyTimes[i] <= 180) burstCount++;
@@ -1105,7 +1067,6 @@ export class OkmCatEngine {
       this.catTail.tapAt = now;
       this.catTail.impactSquash = 1.0;
 
-      // Subtle playful hip shift & rock as the tail pats the chosen key!
       const tailSideSign = clampedTailPt.x >= this.catCenterX ? 1 : -1;
       this.strikeRockVel += tailSideSign * (0.95 + this.typingEnergy * 0.65);
       this.squashSpring.kick(0.95);
@@ -1160,7 +1121,6 @@ export class OkmCatEngine {
     this.strikeRockVel += sideSign * (1.75 + this.typingEnergy * 1.25);
     this.headTiltSpring.kick(sideSign * 0.42);
     if (!activelyMousing) {
-      // Lively groove impulse: rocks head & upper body back and forth as the cat types!
       this.typingSwayVel += (keyBias * 2.1 + Math.cos(this.typingGroovePhase) * 1.65) * (0.9 + this.typingEnergy * 0.45);
     }
 
@@ -1239,8 +1199,6 @@ export class OkmCatEngine {
     const now = performance.now();
     const moveDelta = Math.hypot(nx - this.lastMouseNX, ny - this.lastMouseNY);
 
-    // Ignore 0px synthetic repeats & tiny optical-sensor micro-jitter (~3-4px; ~7-8px when napping)
-    // so the sleep countdown is never silently reset and a desk bump never wakes a sleeping cat!
     const jitterThreshold = this.asleep || this.sleepAmount > 0.35 ? 0.006 : 0.0028;
     if (moveDelta < jitterThreshold) {
       return;
@@ -1249,14 +1207,12 @@ export class OkmCatEngine {
     this.lastMouseNX = nx;
     this.lastMouseNY = ny;
 
-    // Ignore micro-jitter while actively typing so a tiny desk bump never hijacks the typing paw
     const typingNow = now - this.lastAnyKeyAt < 500 || this.heldKeys.size > 0;
     if (typingNow && moveDelta < 0.015) {
       return;
     }
 
     this.wakeCat(now);
-    // On desktop, onGlobalMouseMove carries true full-screen 0..1 coords; on embedded web, window pointermove feeds onPointerSpeedSample directly
     if (!this.embedded) {
       this.recordPointerSpeed(nx, ny, now);
     }
@@ -1280,7 +1236,6 @@ export class OkmCatEngine {
         ? '#4690d8'
         : '#1b4fd8';
 
-    // Pick a high-contrast complementary color for RMB so Left vs Right click are unmistakable on every skin
     const isWarmAccent = /^#(f[a-f0-9][89a-c]|ff[789a-c]|e[89a-f][789a])/i.test(primary);
     const rightColor = isWarmAccent ? '#58c7ff' : '#ff7b3b';
     return { left: primary, right: rightColor, middle: scroll };
@@ -1429,11 +1384,9 @@ export class OkmCatEngine {
             const uy = dy / dist;
             const dot = ux * this.petStrokeDirX + uy * this.petStrokeDirY;
             if (dot >= 0.35) {
-              // Continuing along the same straight pass across the cat
               this.petStrokeTravel += dist;
               this.petReverseTravel = Math.max(0, this.petReverseTravel - dist * 0.5);
             } else {
-              // Reversing or curving (back-and-forth petting / circular rub)
               this.petReverseTravel += dist;
               if (this.petStrokeTravel >= MIN_STROKE_PX && this.petReverseTravel >= MIN_STROKE_PX) {
                 this.petStrokeCount += 1;
@@ -1447,7 +1400,6 @@ export class OkmCatEngine {
             }
           }
 
-          // Only unlock petting energy & purring after intentional back-and-forth / circular strokes (Fixes #13)
           if (this.petStrokeCount >= REQUIRED_STROKES) {
             this.petEnergy = Math.min(1, this.petEnergy + dist * 0.015);
           }
@@ -1462,8 +1414,6 @@ export class OkmCatEngine {
       this.resetPetStrokes();
     }
   }
-
-  // ---- Keyboard projection ----
 
   private projectKeyboardPoint(uCol: number, rowPos: number): Vec2 {
     const layout = getKeyboardLayout(this.keyboardLayout);
@@ -1506,7 +1456,6 @@ export class OkmCatEngine {
   }
 
   private clampToKeyboardSurface(pt: Vec2): Vec2 {
-    // Transform into keyboard-local space and clamp so the plump paw pad NEVER extends past the keyboard bezel!
     const dx = pt.x - this.kbCenterX;
     const dy = pt.y - this.kbCenterY;
     const cos = Math.cos(-this.kbTiltRad);
@@ -1570,12 +1519,9 @@ export class OkmCatEngine {
     }
   }
 
-  // ---- Simulation update ----
-
   private update(dt: number, now: number): void {
     this.elapsed += dt;
 
-    // Cross-platform lost-MouseUp safety fallback (Fixes #4 on macOS/Linux/web; Windows also reconciles via GetAsyncKeyState)
     const MOUSE_STUCK_FALLBACK_MS = 10_000;
     const lastMouseActivity = Math.max(this.lastMouseMoveAt, this.lastMouseClickAt);
     if (
@@ -1600,7 +1546,6 @@ export class OkmCatEngine {
       this.mouseDownAt.middle = 0;
     }
 
-    // Cross-platform lost-KeyUp safety fallback (Fixes #3)
     const KEY_HOLD_STALE_MS = 15_000;
     for (const [vk, held] of this.heldKeys) {
       if (now - held.at > KEY_HOLD_STALE_MS) {
@@ -1650,7 +1595,6 @@ export class OkmCatEngine {
       this.catTail.heldVks.size > 0;
     const isCatMode = true;
 
-    // 1) Alive cat emotional states: sleep (loaf + Zzz), curious (laser-pointer eyes), annoy -> cross (airplane ears + tail desk-thump), idle fidgets!
     const sleepAfterMs = this.embedded ? 18_000 : 28_000;
     const idleMs = now - this.lastInputAt;
     if (isCatMode && !this.privacyMode && !this.asleep && this.petEnergy < 0.15 && idleMs > sleepAfterMs) {
@@ -1663,8 +1607,6 @@ export class OkmCatEngine {
     this.sleepAmount += (wantSleep - this.sleepAmount) * (1 - Math.exp(-(wantSleep ? 1.5 : 6.5) * dt));
     if (this.sleepAmount < 0.002 && !wantSleep) this.sleepAmount = 0;
 
-    // Fast pointer speed over last 220ms triggers Curious (laser-pointer big round eyes!)
-    // Never false-trigger Curious while grumpy (isCross) or actively typing, so moving the mouse never snaps back typing/grumpy mood!
     while (this.pointerSamples.length > 0 && now - this.pointerSamples[0].t > 220) {
       this.pointerSamples.shift();
     }
@@ -1683,13 +1625,11 @@ export class OkmCatEngine {
     this.curiousAmount = Math.max(0, Math.min(1.2, this.curiousSpring.step(curiousNow ? 1 : 0, dt)));
     const curiousClamped = Math.min(1, this.curiousAmount);
 
-    // Annoyance accumulates from sustained furious typing (>8.5 CPS) or key mashing (in onKeyDown), cools down after 2.2s quiet
     if (isCatMode && !this.privacyMode && !this.asleep) {
       const cps = this.recentKeyTimes.length / 0.95;
       if (cps > 8.5) {
         this.pokeAnnoy((cps - 8.5) * 0.055 * dt, now);
       } else if (this.isCross && now - this.lastAnyKeyAt < 900 && this.recentKeyTimes.length >= 4) {
-        // Keep grumpy mood alive while user continues typing continuously
         this.lastPokeAt = now;
       }
       if (now - this.lastPokeAt > 2200) {
@@ -1709,11 +1649,9 @@ export class OkmCatEngine {
       this.isCross = false;
       this.annoy = Math.max(0, this.annoy - 0.35 * dt);
     }
-    // Moving the mouse never cancels grumpy mode; only cooling down naturally (or demo button) clears it
     const crossTarget = this.isCross ? 1 : 0;
     this.crossAmount = Math.max(0, Math.min(1, this.crossSpring.step(crossTarget, dt)));
 
-    // Idle fidgets when calmly awake and idle > 2.6s (tilt, single-ear flick, affectionate slowBlink, look around, tail flick)
     if (this.idleAct && now > this.idleAct.t0 + this.idleAct.dur) {
       this.idleAct = null;
     }
@@ -1754,7 +1692,6 @@ export class OkmCatEngine {
     };
     const actEnv = act ? smoothstep(0, 0.25, actU) * (1 - smoothstep(0.7, 1, actU)) : 0;
 
-    // 2) Staggered 240Hz spring posture (body & hunch follow a beat behind head & eyes!)
     const targetHunch = isTypingRecently
       ? 0.45 + this.typingEnergy * 0.55
       : curiousClamped * 0.28;
@@ -1768,7 +1705,6 @@ export class OkmCatEngine {
     this.bodyBob = Math.max(0, this.bodyBob - dt * 11.5);
     this.kbBounce = Math.max(0, this.kbBounce - dt * 15);
 
-    // Playful left-right body & head groove sway during pure typing
     const pureTypingActive = isTypingRecently && this.leftPaw.mode !== 'mouse';
     if (pureTypingActive) {
       this.typingGroovePhase += dt * (4.8 + this.typingEnergy * 5.2);
@@ -1783,7 +1719,6 @@ export class OkmCatEngine {
     this.typingSwayVel += swayAcc * dt;
     this.typingSway = Math.max(-1.2, Math.min(1.2, this.typingSway + this.typingSwayVel * dt));
 
-    // Measured spine-shear lean via 240Hz spring (1.9 Hz -> organic weighty follow-through!)
     let targetLean = 0;
     if (this.leftPaw.mode === 'mouse') {
       const mouseSweepBias = (this.mouseOffsetX / 18) * 0.22;
@@ -1796,12 +1731,10 @@ export class OkmCatEngine {
     }
     this.spineLean = this.spineLeanSpring.step(targetLean, dt);
 
-    // Stable neutral eye reference (no feedback wobble when spine leans toward the mouse!)
     const eyeRefRelX = this.catCenterX / this.logicalW;
     const eyeRefRelY = (this.catTopY + 0.24 * this.catHeight) / this.logicalH;
     const rawDx = this.cursorRelX - eyeRefRelX;
     const rawDy = this.cursorRelY - eyeRefRelY;
-    // Smooth asymptotic curve (-1..+1): responsive near the face, buttery easing across the whole screen (zero hard kink!)
     const gx = Math.tanh(rawDx * 2.15);
     const gy = Math.tanh(rawDy * 2.05);
 
@@ -1811,7 +1744,6 @@ export class OkmCatEngine {
         ? Math.sin(wakeElapsed * 36) * 0.18 * (1 - wakeElapsed / 0.55)
         : 0;
     const fidgetTilt = act && act.kind === 'tilt' ? act.side * 0.19 * actEnv : 0;
-    // Continuous smooth head cock when curious (never snaps left/right across dx=0!)
     const curiousCock = curiousClamped * 0.16 * gx;
     const sleepTilt = this.sleepAmount * 0.08;
     const desiredHeadTilt =
@@ -1833,7 +1765,6 @@ export class OkmCatEngine {
       !this.privacyMode && this.squintAmount > 0.25 ? this.squintAmount : 0,
     );
 
-    // Dynamic ear spring (5.2Hz, damping 0.36): perks up when curious/excited, flattens into airplane ears when cross!
     const earTarget = isCatMode
       ? 0.12 * this.typingEnergy * (1 - this.crossAmount) +
         0.16 * curiousClamped -
@@ -1843,7 +1774,6 @@ export class OkmCatEngine {
       : 0;
     this.earPerkSpring.step(earTarget, dt);
 
-    // Update plush cat tail key-patting physics for keys near the tail
     if (this.privacyMode || this.asleep) {
       this.catTail.active = false;
       this.catTail.heldVks.clear();
@@ -1881,7 +1811,6 @@ export class OkmCatEngine {
     this.catTail.tipY += (this.catTail.targetY - this.catTail.tipY) * tipFollow;
     this.catTail.impactSquash = Math.max(0, this.catTail.impactSquash - dt * 6.5);
 
-    // Rhythmic 3-beat grumpy tail desk-thump when cross (lift slowly -> slam hard -> bounce keyboard & dust puffs!)
     let targetThumpLift = 0;
     let targetThumpLash = 0;
     if (this.crossAmount > 0.08 && this.catTail.reach < 0.25) {
@@ -1910,7 +1839,6 @@ export class OkmCatEngine {
     this.deskHopY = this.deskHopSpring.step(0, dt);
     this.headsetSpring.step(this.headphonesOn ? 1 : 0, dt);
 
-    // Floating sleepy comic "Z" particles when asleep
     if (isCatMode && this.sleepAmount > 0.68 && now >= this.nextZAt) {
       this.nextZAt = now + 1350;
       const headPt = this.spinePoint(0.18, 0);
@@ -1926,7 +1854,6 @@ export class OkmCatEngine {
       });
     }
 
-    // Update FX particles (impact starburst, dust puffs, sleep Zzz)
     for (let i = this.fxParticles.length - 1; i >= 0; i--) {
       const fx = this.fxParticles[i];
       if (now - fx.createdAt >= fx.lifetime) {
@@ -1941,7 +1868,6 @@ export class OkmCatEngine {
       }
     }
 
-    // Keep active animations smooth. Sleep particles continue drawing at the idle rate.
     if (
       isCatMode &&
       (curiousNow ||
@@ -1961,7 +1887,6 @@ export class OkmCatEngine {
     this.earTwitchLeft = Math.max(0, this.earTwitchLeft - dt * 8);
     this.earTwitchRight = Math.max(0, this.earTwitchRight - dt * 8);
 
-    // Pause blinking while staring curiously at fast cursor!
     if (curiousNow && this.elapsed >= this.nextBlinkAt - 0.2) {
       this.nextBlinkAt = this.elapsed + 0.6;
     }
@@ -1978,7 +1903,6 @@ export class OkmCatEngine {
       }
     }
 
-    // 3) Silky normalized eye tracking (9.5Hz critically-damped -> liquid follow!) & 2.5D face turn (2.9Hz -> follows a beat behind!)
     const cursorRecentlyMoved =
       now - this.lastCursorEyeAt < 2400 || now - this.lastMouseMoveAt < 2400;
     const pureTypingGlance = cursorRecentlyMoved || curiousNow ? 0 : this.typingHunch;
@@ -1993,7 +1917,6 @@ export class OkmCatEngine {
       targetGazeY = targetGazeY * (1 - actEnv) - 0.22 * actEnv;
     }
     if (this.crossAmount > 0.05) {
-      // Stable huffy side-glance (locked direction -> zero sudden left/right snap when cursor crosses center!)
       const huffX = this.crossHuffDir * 0.72 * this.crossAmount;
       targetGazeX = targetGazeX * (1 - this.crossAmount * 0.62) + huffX * 0.62;
     }
@@ -2056,13 +1979,11 @@ export class OkmCatEngine {
       const lrBias = this.mouseLeftPress - this.mouseRightPress;
       const anyClickPress = Math.max(this.mouseLeftPress, this.mouseRightPress, this.mouseMiddlePress);
       if (isCatFacing) {
-        // 180° cat-facing: palm heel at TOP, LMB = inner/+X, RMB = outer/-X
         paw.target = {
           x: liveMouseX + 1.2 + lrBias * 6.4,
           y: liveMouseY - 11.5 + anyClickPress * 3.6,
         };
       } else {
-        // 0° viewer-facing: palm heel at BOTTOM, LMB = left/-X, RMB = right/+X
         paw.target = {
           x: liveMouseX + 0.5 - lrBias * 6.4,
           y: liveMouseY + 10.0 - anyClickPress * 3.4,
@@ -2077,7 +1998,6 @@ export class OkmCatEngine {
         paw.mode = heldKey ? 'poke' : 'idle';
       }
     } else if (heldKey) {
-      // Keep paw pressed down onto the held keycap until keyUp (Fixes #3)
       paw.mode = 'poke';
       paw.target = { x: heldKey.x, y: heldKey.y };
       paw.pokeTime = Math.min(paw.pokeTime + dt, 0.10);
@@ -2112,7 +2032,6 @@ export class OkmCatEngine {
     paw.idleWeight += (wantIdle - paw.idleWeight) * blendRate;
     paw.curlWeight += (wantCurl - paw.curlWeight) * blendRate;
 
-    // Unconditionally stable, framerate-independent tracking (ZERO Euler spring overshoot at any FPS!)
     const followRate = paw.mode === 'poke' ? 42 : paw.mode === 'mouse' ? 32 : 22;
     const follow = 1 - Math.exp(-followRate * dt);
     paw.pos.x += (paw.target.x - paw.pos.x) * follow;
@@ -2120,7 +2039,6 @@ export class OkmCatEngine {
     paw.vel.x = 0;
     paw.vel.y = 0;
 
-    // Hard guarantee: while poking a key, paw tip stays strictly on top of the keyboard surface
     if (paw.mode === 'poke') {
       const clamped = this.clampToKeyboardSurface(paw.pos);
       if (clamped.y < paw.pos.y || Math.abs(clamped.x - paw.pos.x) > 0.01) {
@@ -2137,8 +2055,6 @@ export class OkmCatEngine {
     paw.smears = paw.smears.filter((s) => s.alpha > 0.02);
   }
 
-  // ---- High-fidelity true-scale rendering ----
-
   private render(): void {
     const ctx = this.ctx;
     const cw = this.canvas.width;
@@ -2154,24 +2070,18 @@ export class OkmCatEngine {
     const breath = Math.sin(this.elapsed * breathFreq) * (1.0 + this.sleepAmount * 0.65);
     const purrShift = this.squintAmount > 0.4 ? Math.sin(this.elapsed * 22) * 0.45 * this.squintAmount : 0;
 
-    // Layer 1: Mini mouse & mechanical keyboard (both hop organically on grumpy tail desk-slam!)
     this.drawMiniMouse(ctx);
     this.drawKeyboard(ctx);
 
-    // Layer 2: Plush cat tail (above keyboard so near-tail key pats & angry desk-thumps land cleanly, yet tucked behind hip!)
     this.drawTail(ctx);
 
-    // Layer 3: Exact measured spine-deformable cat silhouette (ears, cheeks, neck, pear belly, grounded hind feet, eyes & tiny whiskers)
     this.drawCatBody(ctx, breath, purrShift);
 
-    // Layer 4: True-scale velvety cat paws (tapered idle legs / planted diagonal mouse support leg / bent curled chest paw / plump round poking paw!)
     this.drawPaw(ctx, this.leftPaw, breath);
     this.drawPaw(ctx, this.rightPaw, breath);
 
-    // Layer 4.5: Alive cat comic FX (anger 💢 mark, tail-slam starburst & dust puffs, sleepy Zzz bubbles)
     this.drawCatAliveFx(ctx, performance.now(), breath);
 
-    // Layer 5: Organic bouncing 3D keycap bubbles & crisp mouse click badges
     if (this.showKeyBubbles && !this.privacyMode) {
       this.drawKeyBubbles(ctx);
       this.drawMouseBadges(ctx);
@@ -2186,7 +2096,6 @@ export class OkmCatEngine {
     const slamX = Math.min(this.logicalW - 22, hipRight.x + 132);
     const slamY = hipRight.y + 30;
 
-    // Comic white starburst impact + 3 playful dust puffs!
     this.fxParticles.push({
       kind: 'bang',
       x: slamX,
@@ -2214,7 +2123,6 @@ export class OkmCatEngine {
   }
 
   private drawCatAliveFx(ctx: CanvasRenderingContext2D, now: number, breath: number): void {
-    // 1) Pulsing comic anger vein (💢) beside upper head when grumpy/cross
     if (this.crossAmount > 0.12 && !this.privacyMode) {
       const headPt = this.spinePoint(0.18, breath);
       const slamPulse = 1 + 0.24 * Math.max(0, 1 - (now - this.lastSlamAt) / 250);
@@ -2248,7 +2156,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // 2) Impact starburst ('bang'), dust puffs ('dust'), and sleepy 'Z' bubbles ('z')
     for (const fx of this.fxParticles) {
       const age = now - fx.createdAt;
       const u = Math.max(0, Math.min(1, age / fx.lifetime));
@@ -2303,11 +2210,6 @@ export class OkmCatEngine {
   }
 
   private drawTail(ctx: CanvasRenderingContext2D): void {
-    // Exact ORIG 0.3s resting tail S-hook, smoothly morphing into:
-    //  1) playful arched swan-neck pat onto near-tail keys (catTail.reach),
-    //  2) grumpy 3-beat rhythmic desk-thump (crossAmount),
-    //  3) cozy tucked sleeping curl (sleepAmount), and
-    //  4) subtle curious tip twitch / idle fidget flick!
     const now = performance.now();
     const act = this.idleAct;
     const actU = act ? Math.max(0, Math.min(1, (now - act.t0) / act.dur)) : 0;
@@ -2329,7 +2231,6 @@ export class OkmCatEngine {
     let restEndX = startX + 70 + gentleDrift * 0.35 + tailFlick * 0.4;
     let restEndY = startY - 35 + gentleDrift + tailFlick + curiousTwitch;
 
-    // Sleepy cozy curl: tucks low and forward beside the cat's hip
     if (this.sleepAmount > 0.01) {
       const sl = this.sleepAmount;
       const slCp1X = startX + 42;
@@ -2346,7 +2247,6 @@ export class OkmCatEngine {
       restEndY += (slEndY - restEndY) * sl;
     }
 
-    // Grumpy 3-beat desk-thump pose when cross (lifts up smoothly, slams down onto desk!)
     const r = Math.max(0, Math.min(1, this.catTail.reach));
     const smoothR = r * r * (3 - 2 * r);
     const thumpBlend = this.crossAmount * (1 - smoothR);
@@ -2371,8 +2271,6 @@ export class OkmCatEngine {
     const patEndX = this.catTail.tipX;
     const patEndY = this.catTail.tipY - this.catTail.hover - 2;
     const maxEdgeX = this.logicalW - 14;
-    // Near-right keys keep the iconic high swan-neck arch; far-left keys sweep smoothly around the
-    // right hip and glide across the front keyboard deck below the cat's belly (zero body clipping!).
     const crossLeft = Math.max(0, Math.min(1, (startX - 10 - patEndX) / (this.kbWidth * 0.65)));
     const nearCp1X = Math.min(maxEdgeX, Math.max(startX + 44, patEndX + 32));
     const nearCp1Y = startY - 12 - this.catTail.hover * 0.35;
@@ -2402,7 +2300,6 @@ export class OkmCatEngine {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Subtle tactile contact shadow directly on the keycap when the tail pats down!
     if (smoothR > 0.35) {
       const prox = Math.max(0, 1 - this.catTail.hover / 28);
       const shadowA = smoothR * prox * 0.34;
@@ -2480,7 +2377,6 @@ export class OkmCatEngine {
         ctx.fill();
       }
 
-      // Cute tabby tail rings when tailStripes is enabled!
       if (s.tailStripes && (s.stripeColor || s.tailTipColor)) {
         const ringColor = s.stripeColor || s.tailTipColor;
         ctx.strokeStyle = ringColor;
@@ -2521,7 +2417,6 @@ export class OkmCatEngine {
     }
 
     if (this.catBreed === 'ragdoll') {
-      // Plush bushy warm cocoa-taupe Ragdoll plume tail matching the real cat photo!
       ctx.shadowColor = 'rgba(48, 38, 30, 0.22)';
       ctx.shadowBlur = 4;
       ctx.shadowOffsetY = 1.5;
@@ -2545,7 +2440,6 @@ export class OkmCatEngine {
       ctx.bezierCurveTo(cp1X, cp1Y, cp2X, cp2Y, endX, endY);
       ctx.stroke();
 
-      // Bushy warm cocoa-taupe plume tip puff
       ctx.fillStyle = '#584b40';
       ctx.beginPath();
       ctx.ellipse(
@@ -2559,7 +2453,6 @@ export class OkmCatEngine {
       );
       ctx.fill();
 
-      // Soft warm creamy sheen along upper fluff curve
       ctx.strokeStyle = 'rgba(246, 240, 232, 0.26)';
       ctx.lineWidth = 5.0;
       ctx.beginPath();
@@ -2604,7 +2497,6 @@ export class OkmCatEngine {
     const catBlack = '#141314';
     const inkOutline = '#5d5148';
 
-    // Evaluate measured left & right silhouette points deformed by flexible cat spine + unified head tilt!
     const leftPts: Vec2[] = [];
     const rightPts: Vec2[] = [];
     const bellySwell = 1 + this.typingHunch * 0.04 + this.sleepAmount * 0.085;
@@ -2656,7 +2548,6 @@ export class OkmCatEngine {
       ctx.shadowBlur = 1.6;
     }
 
-    // 1) Cute rounded grounded hind paws always rendered in seated posture (no idle disappear/blink; Fixes #1)
     ctx.fillStyle = isRagdoll ? '#f7f5f0' : catBlack;
     ctx.strokeStyle = inkOutline;
     ctx.lineWidth = 1.9;
@@ -2676,7 +2567,6 @@ export class OkmCatEngine {
       }
     }
 
-    // 2) Build exact smooth spline through measured silhouette slices (left top -> right top -> right down -> bottom -> left up)!
     const traceBodyPath = () => {
       ctx.beginPath();
       const crownCos = Math.cos(this.headTilt);
@@ -2711,7 +2601,6 @@ export class OkmCatEngine {
 
     traceBodyPath();
     if (isRagdoll) {
-      // Warm creamy ivory base coat matching the real fluffy Ragdoll photo!
       const furGrad = ctx.createRadialGradient(hcx, hcy + 68, 18, basePt.x, basePt.y - 60, 148);
       furGrad.addColorStop(0.0, '#fbf9f3');
       furGrad.addColorStop(0.68, '#f4f0e6');
@@ -2719,13 +2608,11 @@ export class OkmCatEngine {
       ctx.fillStyle = furGrad;
       ctx.fill();
 
-      // Paint custom warm milk-tea taupe Ragdoll markings clipped cleanly inside the body silhouette!
       ctx.save();
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
       ctx.clip();
 
-      // 2a) Plush warm taupe-brown lower flanks / hips wrapping around both outer thighs (matches photo!)
       const midTorso = this.spinePoint(0.72, breath);
       for (const sgn of [-1, 1]) {
         const flankGrad = ctx.createRadialGradient(
@@ -2746,7 +2633,6 @@ export class OkmCatEngine {
         ctx.fill();
       }
 
-      // 2b) Subtle fluffy creamy-white chest lion-mane fur tufts under chin
       const neckSp = this.spinePoint(0.47, breath);
       ctx.strokeStyle = 'rgba(182, 170, 156, 0.36)';
       ctx.lineWidth = 1.8;
@@ -2759,13 +2645,11 @@ export class OkmCatEngine {
       ctx.arc(neckSp.x + purrShift + 16, neckSp.y + 18, 14, 0.28 * Math.PI, 0.82 * Math.PI);
       ctx.stroke();
 
-      // 2c) Custom warm milk-tea taupe crown cap & wide fluffy creamy-white blaze (1:1 match to user's real Ragdoll photos!)
       ctx.save();
       ctx.translate(hcx, hcy);
       ctx.rotate(this.headTilt);
 
       const maskShift = this.faceTurnX * 0.72;
-      // Rich warm latte-taupe head mask covering crown, ears base, temples & outer cheeks
       const capGrad = ctx.createLinearGradient(0, -40, 0, 22);
       capGrad.addColorStop(0.0, '#8d7d6e');
       capGrad.addColorStop(0.42, '#9e8e7f');
@@ -2776,14 +2660,12 @@ export class OkmCatEngine {
       ctx.shadowColor = 'rgba(138, 122, 108, 0.45)';
       ctx.shadowBlur = 4.8;
 
-      // Full warm milk-tea head mask curving around outer eyes & cheeks, opening into a wide soft fluffy white blaze!
       ctx.beginPath();
       ctx.moveTo(-74, -44);
       ctx.lineTo(74, -44);
       ctx.lineTo(70, 20);
       ctx.quadraticCurveTo(maskShift + 42, 18, maskShift + 26, 9);
       ctx.quadraticCurveTo(maskShift + 17, 0, maskShift + 13.5, -13);
-      // Soft wide fluffy dome peak of the creamy-white blaze between the brows (warm latte bridge stays connected across forehead!)
       ctx.quadraticCurveTo(maskShift + 7, -21.5, maskShift, -22.5);
       ctx.quadraticCurveTo(maskShift - 7, -21.5, maskShift - 13.5, -13);
       ctx.quadraticCurveTo(maskShift - 17, 0, maskShift - 26, 9);
@@ -2791,24 +2673,21 @@ export class OkmCatEngine {
       ctx.closePath();
       ctx.fill();
 
-      // Lighter warm champagne-beige soft forehead bridge highlight right between the ears (exact match to close-up photo!)
       ctx.shadowBlur = 5.5;
       ctx.fillStyle = 'rgba(208, 194, 176, 0.58)';
       ctx.beginPath();
       ctx.ellipse(maskShift, -32, 18, 9, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Deeper warm taupe-brown shading along outer temples below both ears
       ctx.fillStyle = 'rgba(116, 100, 86, 0.40)';
       ctx.beginPath();
       ctx.ellipse(-44 + maskShift * 0.4, -10, 21, 22, -0.18, 0, Math.PI * 2);
       ctx.ellipse(44 + maskShift * 0.4, -10, 21, 22, 0.18, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.restore(); // end mask head-space
-      ctx.restore(); // end body clip
+      ctx.restore();
+      ctx.restore();
 
-      // Clean refined soft warm-brown body outline so creamy fur pops crisply on BOTH light & dark wallpapers!
       ctx.save();
       ctx.shadowBlur = 0;
       ctx.shadowOffsetY = 0;
@@ -2823,7 +2702,6 @@ export class OkmCatEngine {
       ctx.fill();
     }
 
-    // 3) Compact plush rounded cat ears matching ORIG 0.3s exact height (shorter & cuter, no tall rabbit ears!)
     ctx.save();
     ctx.translate(hcx, hcy);
     ctx.rotate(this.headTilt);
@@ -2835,7 +2713,7 @@ export class OkmCatEngine {
     const rFlick = earAct && earAct.kind === 'ear' && earAct.side === 1 ? Math.sin(earActU * Math.PI * 3) * 0.24 * (1 - earActU) : 0;
     const lTwitch = Math.sin(this.earTwitchLeft * Math.PI) * 0.12 + lFlick;
     const rTwitch = Math.sin(this.earTwitchRight * Math.PI) * 0.12 + rFlick;
-    const earPerk = this.earPerkSpring.x; // +0.16 curious/perky, -0.58 airplane ears!
+    const earPerk = this.earPerkSpring.x;
     const airplaneDrop = Math.max(0, -earPerk) * 11;
     const airplaneSpread = Math.max(0, -earPerk) * 6;
 
@@ -2853,7 +2731,6 @@ export class OkmCatEngine {
       };
 
       if (isRagdoll) {
-        // Rich dark espresso-taupe ear rims fading to soft warm latte base (1:1 match to user's real cat!)
         const earGrad = ctx.createLinearGradient(0, -23, 0, 18);
         earGrad.addColorStop(0.0, '#463b33');
         earGrad.addColorStop(0.42, '#625449');
@@ -2863,7 +2740,6 @@ export class OkmCatEngine {
         earPath();
         ctx.fill();
 
-        // Stroke outer ear rim cleanly (open at bottom skull merge so there is zero seam line!)
         ctx.save();
         ctx.shadowBlur = 0;
         ctx.shadowOffsetY = 0;
@@ -2876,7 +2752,6 @@ export class OkmCatEngine {
         ctx.bezierCurveTo(sideSign * -8, -18, sideSign * -16, -6, sideSign * -19, 5);
         ctx.stroke();
 
-        // Soft warm dusty-blush cream inner ear
         ctx.fillStyle = '#dec4be';
         ctx.beginPath();
         ctx.moveTo(sideSign * 11, 10);
@@ -2885,7 +2760,6 @@ export class OkmCatEngine {
         ctx.closePath();
         ctx.fill();
 
-        // Fluffy creamy-white Ragdoll ear furnishings
         ctx.strokeStyle = 'rgba(252, 249, 242, 0.90)';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
@@ -2912,7 +2786,6 @@ export class OkmCatEngine {
 
     const wShift = this.faceTurnX * 0.72;
 
-    // 4) Ragdoll rosy petting blush + adorable tiny pink nose & gentle kitten smile!
     if (isRagdoll) {
       if (this.squintAmount > 0.12) {
         ctx.fillStyle = `rgba(244, 146, 166, ${(0.42 * this.squintAmount).toFixed(3)})`;
@@ -2922,7 +2795,6 @@ export class OkmCatEngine {
         ctx.fill();
       }
 
-      // Cute rosy-pink Ragdoll nose centered neatly inside the snow-white inverted-V blaze
       ctx.fillStyle = '#ee8e9e';
       ctx.beginPath();
       ctx.moveTo(wShift - 4.1, 9.6);
@@ -2932,7 +2804,6 @@ export class OkmCatEngine {
       ctx.closePath();
       ctx.fill();
 
-      // Delicate cute kitten "w" mouth
       ctx.strokeStyle = 'rgba(72, 77, 92, 0.80)';
       ctx.lineWidth = 1.35;
       ctx.lineCap = 'round';
@@ -2943,7 +2814,6 @@ export class OkmCatEngine {
       ctx.stroke();
     }
 
-    // 5) Delicate wispy cheek whiskers adapting to 2.5D head turn
     ctx.strokeStyle = isRagdoll ? 'rgba(98, 86, 76, 0.52)' : 'rgba(205, 208, 214, 0.54)';
     ctx.lineWidth = isRagdoll ? 1.15 : 1.05;
     ctx.lineCap = 'round';
@@ -2963,11 +2833,10 @@ export class OkmCatEngine {
       ctx.stroke();
     }
 
-    // 6) Expressive eyes (lemon-chartreuse for Black Cat / luminous sapphire-blue for Ragdoll!)
     this.drawEyes(ctx, wShift, -1);
     this.drawHeadphonesFront(ctx);
 
-    ctx.restore(); // end head
+    ctx.restore();
 
     ctx.restore();
   }
@@ -2986,7 +2855,6 @@ export class OkmCatEngine {
     };
   }
 
-  /** Pass 1 (behind ears): sleek arched padded gaming headband + titanium sliders! */
   private drawHeadphonesBack(ctx: CanvasRenderingContext2D): void {
     const hs = Math.max(0, Math.min(1.18, this.headsetSpring.x));
     if (hs <= 0.015) return;
@@ -3011,19 +2879,16 @@ export class OkmCatEngine {
       ctx.bezierCurveTo(34, -56 + inset, 66 - inset * 0.7, -34 + inset, 64 - inset * 0.7, 4);
     };
 
-    // Subtle light specular outline so headband reads crisply even on pure Black Cat!
     traceArch(0);
     ctx.strokeStyle = '#6f7e99';
     ctx.lineWidth = 12.2;
     ctx.stroke();
 
-    // Matte-charcoal outer headband shell
     traceArch(0);
     ctx.strokeStyle = '#242a36';
     ctx.lineWidth = 10.0;
     ctx.stroke();
 
-    // Soft top satin highlight along crown
     ctx.beginPath();
     ctx.moveTo(-26, -54.2);
     ctx.quadraticCurveTo(0, -58.5, 26, -54.2);
@@ -3031,7 +2896,6 @@ export class OkmCatEngine {
     ctx.lineWidth = 2.0;
     ctx.stroke();
 
-    // Plush under-crown inner foam pad
     ctx.beginPath();
     ctx.moveTo(-28, -48.5);
     ctx.quadraticCurveTo(0, -52.5, 28, -48.5);
@@ -3039,7 +2903,6 @@ export class OkmCatEngine {
     ctx.lineWidth = 5.4;
     ctx.stroke();
 
-    // Brushed-titanium lower side slider brackets
     for (const s of [-1, 1] as const) {
       ctx.beginPath();
       ctx.moveTo(s * 62.5, -14);
@@ -3052,7 +2915,6 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
-  /** Pass 2 (in front of cheeks): plush over-ear cups, glowing LED rings & curved boom mic! */
   private drawHeadphonesFront(ctx: CanvasRenderingContext2D): void {
     const hs = Math.max(0, Math.min(1.18, this.headsetSpring.x));
     if (hs <= 0.015) return;
@@ -3075,7 +2937,6 @@ export class OkmCatEngine {
       ctx.translate(s * 60 + turnShift * 0.5, 5);
       ctx.rotate(s * 0.09);
 
-      // Inner plush memory-foam cheek cushion
       ctx.fillStyle = '#384050';
       ctx.strokeStyle = '#1b1f29';
       ctx.lineWidth = 1.5;
@@ -3084,7 +2945,6 @@ export class OkmCatEngine {
       ctx.fill();
       ctx.stroke();
 
-      // Domed matte-charcoal outer earcup shell
       const cupGrad = ctx.createLinearGradient(-10, -18, 10, 18);
       cupGrad.addColorStop(0.0, '#363e4f');
       cupGrad.addColorStop(0.55, '#242934');
@@ -3097,7 +2957,6 @@ export class OkmCatEngine {
       ctx.fill();
       ctx.stroke();
 
-      // Reactive OkmCat-lime / electric-cyan gaming LED ring!
       ctx.save();
       ctx.shadowColor = led.glow;
       ctx.shadowBlur = 7;
@@ -3116,7 +2975,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // Sleek curved flexible boom microphone from left earcup (-X) curving beside lower cheek
     const mx0 = -60 + turnShift * 0.5;
     const mxTip = -22 + this.faceTurnX * 0.55;
     ctx.save();
@@ -3135,13 +2993,11 @@ export class OkmCatEngine {
     ctx.quadraticCurveTo(mx0 + 6, 29, mxTip, 23);
     ctx.stroke();
 
-    // Metallic swivel joint on earcup
     ctx.fillStyle = '#a2afc4';
     ctx.beginPath();
     ctx.arc(mx0, 14, 3.0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Plush charcoal foam windscreen capsule + glowing mic-live indicator dot
     ctx.fillStyle = '#333b4a';
     ctx.strokeStyle = '#73829c';
     ctx.lineWidth = 1.2;
@@ -3173,7 +3029,6 @@ export class OkmCatEngine {
     const curious = Math.min(1, this.curiousAmount);
     const cross = this.crossAmount;
 
-    // Exact measured eye spacing & size from original 0.3s & 10.6s!
     const eyeXs = [cx - 23.0, cx + 23.0];
     const rx = (14.8 + this.typingHunch * 1.0) * (1 + curious * 0.06);
     const ry = (13.4 - this.typingHunch * 0.5) * (1 + curious * 0.09);
@@ -3197,7 +3052,6 @@ export class OkmCatEngine {
 
       if (this.squintAmount > 0.38 && blinkVal < 0.3) {
         if (isRagdoll) {
-          // Sleek lazy drooping slits with a subtle crystal-blue underside shimmer!
           ctx.strokeStyle = 'rgba(174, 224, 255, 0.72)';
           ctx.lineWidth = 4.4;
           ctx.lineCap = 'round';
@@ -3213,7 +3067,6 @@ export class OkmCatEngine {
           ctx.quadraticCurveTo(0, 1.4, 13.5, 1.2);
           ctx.stroke();
         } else {
-          // Exact sleek thin horizontal lazy-slanted lemon-chartreuse slits from user's reference photo (NO grey lid blob!)
           ctx.strokeStyle = '#3d8bff';
           ctx.lineWidth = 2.9;
           ctx.lineCap = 'round';
@@ -3236,7 +3089,6 @@ export class OkmCatEngine {
       const leftDrop = idx === 0 ? outerDrop : innerDrop;
       const rightDrop = idx === 0 ? innerDrop : outerDrop;
 
-      // Clip the eye cleanly below the slanted grumpy eyelid so underlying fur / bicolor masks show through seamlessly!
       ctx.save();
       if (hasGrumpyLid) {
         ctx.beginPath();
@@ -3249,7 +3101,6 @@ export class OkmCatEngine {
       }
 
       if (isRagdoll) {
-        // Gentle soulful sky-cerulean Ragdoll eyes (warm & lifelike, matching user's Ragdoll!)
         const irisGrad = ctx.createLinearGradient(0, -openRy, 0, openRy);
         irisGrad.addColorStop(0.0, '#2c5594');
         irisGrad.addColorStop(0.50, '#5a94d6');
@@ -3267,10 +3118,8 @@ export class OkmCatEngine {
       ctx.clip();
 
       if (openRy > 3.2) {
-        // Dilated huge round pupils when Curious (laser-pointer mode), sharp narrow slits when Cross!
         const pupilRx = Math.min(rx - 2.4, (6.2 + curious * 4.2 + this.typingEnergy * 0.8) * (1 - cross * 0.34));
         const pupilRy = Math.min(openRy - 1.4, (8.8 + curious * 1.9) * (1 - cross * 0.08));
-        // Scale normalized gaze (-1..+1) smoothly into available travel room (never sticks on a clamp wall!)
         const maxTravelX = Math.max(2.6, rx - pupilRx - 1.0);
         const maxTravelY = Math.max(2.2, openRy - pupilRy - 0.6);
         const px = Math.max(-maxTravelX, Math.min(maxTravelX, this.eyeLookX * maxTravelX));
@@ -3282,7 +3131,6 @@ export class OkmCatEngine {
         ctx.fill();
 
         if (isRagdoll || curious > 0.25) {
-          // Crisp glossy starlight catchlights (always on Ragdoll, plus sparkles on Black Cat when curious!)
           const ca = isRagdoll ? 0.94 : Math.min(0.92, curious * 0.95);
           ctx.fillStyle = `rgba(255, 255, 255, ${ca.toFixed(2)})`;
           ctx.beginPath();
@@ -3299,7 +3147,6 @@ export class OkmCatEngine {
       ctx.restore();
 
       if (isRagdoll && openRy > 2.2) {
-        // Delicate velvety eye rim so sapphire iris frames cleanly inside the blue-grey mask
         ctx.strokeStyle = 'rgba(34, 39, 54, 0.85)';
         ctx.lineWidth = 1.25;
         ctx.beginPath();
@@ -3307,7 +3154,7 @@ export class OkmCatEngine {
         ctx.stroke();
       }
 
-      ctx.restore(); // end grumpy eyelid clip
+      ctx.restore();
 
       if (hasGrumpyLid && isRagdoll && openRy > 2.2) {
         ctx.save();
@@ -3342,7 +3189,6 @@ export class OkmCatEngine {
     ctx.translate(mx, my);
     ctx.rotate(-0.06);
 
-    // Soft 3D base rim / drop shadow
     ctx.save();
     ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
     ctx.shadowBlur = 7;
@@ -3353,7 +3199,6 @@ export class OkmCatEngine {
     ctx.fill();
     ctx.restore();
 
-    // Main mouse palm shell (rear/palm at TOP closest to cat; split L/R buttons at BOTTOM pointing away from cat)
     const palmGrad = ctx.createLinearGradient(0, -ry, 0, 2);
     palmGrad.addColorStop(0.0, '#d9e8f8');
     palmGrad.addColorStop(1.0, '#e9f2fc');
@@ -3362,16 +3207,12 @@ export class OkmCatEngine {
     ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clip inside mouse silhouette to render strictly separated Left / Right front button plates!
     const isCatFacing = this.keyboardOrientation === 'cat';
     ctx.save();
     ctx.beginPath();
     ctx.ellipse(0, 0, rx - 0.5, ry - 0.5, 0, 0, Math.PI * 2);
     ctx.clip();
 
-    // Orientation-aware button/wheel geometry:
-    // - 'cat' (180°): palm at TOP, buttons at BOTTOM, L = +X (inner), R = -X (outer)
-    // - 'viewer' (0°): buttons at TOP, palm at BOTTOM, L = -X (left), R = +X (right)
     ctx.save();
     if (!isCatFacing) {
       ctx.scale(-1, -1);
@@ -3382,7 +3223,6 @@ export class OkmCatEngine {
       ctx.quadraticCurveTo(0, 1.8, rx + 2, -0.8);
     };
 
-    // 1) Left Mouse Button plate (+X half in local coords -> inner-bottom in cat mode, top-left in viewer mode)
     ctx.beginPath();
     ctx.moveTo(0, 0.5);
     ctx.quadraticCurveTo(rx * 0.52, 0.4, rx + 2, -0.8);
@@ -3397,7 +3237,6 @@ export class OkmCatEngine {
       ctx.fillRect(0, -1, 2.2, ry + 2);
     }
 
-    // 2) Right Mouse Button plate (-X half in local coords -> outer-bottom in cat mode, top-right in viewer mode)
     ctx.beginPath();
     ctx.moveTo(-rx - 2, -0.8);
     ctx.quadraticCurveTo(-rx * 0.52, 0.4, 0, 0.5);
@@ -3412,7 +3251,6 @@ export class OkmCatEngine {
       ctx.fillRect(-2.2, -1, 2.2, ry + 2);
     }
 
-    // Crisp horizontal palm-to-button seam & vertical center L/R split line
     ctx.strokeStyle = 'rgba(42, 45, 52, 0.56)';
     ctx.lineWidth = 1.25;
     ctx.beginPath();
@@ -3426,7 +3264,6 @@ export class OkmCatEngine {
     ctx.lineTo(0, ry + 1);
     ctx.stroke();
 
-    // Recessed scroll wheel housing + interactive wheel (middle click & scroll glow)
     ctx.fillStyle = '#16294d';
     this.roundRect(ctx, -2.5, 4.2, 5.0, 9.4, 2.5);
     ctx.fill();
@@ -3442,9 +3279,8 @@ export class OkmCatEngine {
     ctx.lineTo(1.0, 8.8 + this.mouseMiddlePress * 0.8);
     ctx.stroke();
 
-    ctx.restore(); // end local orientation transform
+    ctx.restore();
 
-    // Always draw upright crisp L / R button legends in unobstructed front tips!
     ctx.font = '800 7.6px "Segoe UI", system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -3457,9 +3293,8 @@ export class OkmCatEngine {
     ctx.fillStyle = rPress > 0.12 ? '#ffffff' : 'rgba(72, 76, 86, 0.56)';
     ctx.fillText('R', rxLbl, lyBase + rPress * pressDir);
 
-    ctx.restore(); // end mouse clip
+    ctx.restore();
 
-    // Crisp outer silhouette stroke
     ctx.strokeStyle = '#1b3054';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
@@ -3482,8 +3317,6 @@ export class OkmCatEngine {
     ctx.translate(this.kbCenterX, this.kbCenterY + this.kbBounce * 1.1 + this.deskHopY);
     ctx.rotate(this.kbTiltRad);
 
-    // True 3D desk trapezoid perspective: far edge (top) is narrower, near edge (bottom) is wider,
-    // cleanly re-projected for BOTH cat-facing (Spacebar at narrow top) and viewer-facing (Esc/F-row at narrow top)!
     const topHalfW = (this.kbWidth * 0.955) / 2;
     const botHalfW = (this.kbWidth * 1.035) / 2;
     const halfH = this.kbHeight / 2;
@@ -3541,7 +3374,6 @@ export class OkmCatEngine {
         sideColor = '#93b2da';
       }
 
-      // When overdrawing an animated key onto the cached base, paint the inner keybed strip behind it
       if (press > 0.01) {
         targetCtx.fillStyle = '#1e3d72';
         targetCtx.fillRect(x - 0.4, -innerH / 2 + screenRowTop * rowH + gap * 0.5 - 0.4, w + 0.8, h + 3.8);
@@ -3609,8 +3441,6 @@ export class OkmCatEngine {
       this.catBreed === 'ragdoll' ? '#4690d8' : '#1b4fd8';
 
     if (!this.tailPickerActive) {
-      // Cache the entire static keyboard (chassis + Gaussian shadowBlur + all 65/108 unpressed keycaps & legends)
-      // on an offscreen canvas so each active frame is just 1 drawImage() + 0-3 pressed keys!
       const { uniformScale } = this.getViewportTransform();
       const cacheScale = Math.min(2.5, Math.max(1.5, Math.ceil(uniformScale * 2) / 2));
       const padMargin = 20;
@@ -3668,7 +3498,6 @@ export class OkmCatEngine {
         }
       }
     } else {
-      // Interactive tail-picker mode: draw live highlights & hover outlines
       ctx.save();
       ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
       ctx.shadowBlur = 11;
@@ -3721,9 +3550,6 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
-  /**
-   * True-scale plush velvety cat arm & chubby rounded paw ball (1:1 match to reference photo & 8.3s / 13.2s / 31.0s!)
-   */
   private drawPlumpCatArm(
     ctx: CanvasRenderingContext2D,
     side: 'left' | 'right',
@@ -3747,7 +3573,6 @@ export class OkmCatEngine {
     const wx = sx + ux * wristDist;
     const wy = sy + uy * wristDist;
 
-    // Cute chubby plush proportions!
     const rShoulder = 15.0;
     const rWrist = 10.6;
     const pawRx = 14.8 * (1 + squash * 0.14);
@@ -3761,14 +3586,12 @@ export class OkmCatEngine {
     const isRagdoll = this.catBreed === 'ragdoll';
     ctx.save();
 
-    // Subtle organic plush kitten-arm bow (avoids stiff straight broomstick look!)
     const bowSide = side === 'left' ? -1 : 1;
     const bowAmp = Math.min(7.5, len * 0.052);
     const midX = (sx + wx) * 0.5 + bowSide * bowAmp * Math.abs(uy);
     const midY = (sy + wy) * 0.5 + bowAmp * 0.45 * Math.abs(ux);
 
     if (isRagdoll) {
-      // Seamless pure creamy snow-white Ragdoll mitten arm melting smoothly out of the white chest!
       const armGrad = ctx.createLinearGradient(sx, sy, px, py);
       if (isSmear) {
         armGrad.addColorStop(0.0, 'rgba(249, 246, 239, 0.0)');
@@ -3785,7 +3608,6 @@ export class OkmCatEngine {
 
       ctx.fillStyle = armGrad;
 
-      // Tapered snow-white arm silhouette (NO dark shadow smudge over the white chest!)
       const traceArmPath = () => {
         ctx.beginPath();
         ctx.moveTo(sx + nx * rShoulder, sy + ny * rShoulder);
@@ -3807,7 +3629,6 @@ export class OkmCatEngine {
       traceArmPath();
       ctx.fill();
 
-      // Signature unique marking from user's real Ragdoll photo: adorable warm taupe-brown oval patch on viewer's RIGHT front forearm!
       if (!isSmear && side === 'right' && len > 26) {
         ctx.save();
         traceArmPath();
@@ -3824,7 +3645,6 @@ export class OkmCatEngine {
         ctx.restore();
       }
 
-      // Soft subtle contact shadow ONLY under the plump round white mitten paw ball
       ctx.save();
       if (!isSmear) {
         ctx.shadowColor = 'rgba(46, 38, 30, 0.22)';
@@ -3838,7 +3658,6 @@ export class OkmCatEngine {
       ctx.restore();
 
       if (!isSmear) {
-        // Refined warm-taupe arm side strokes that fade gently in ONLY near lower torso/forearm (exact de Casteljau curve!)
         ctx.lineWidth = 1.65;
         ctx.lineCap = 'round';
         const startFrac = withCrease ? 0.22 : 0.18;
@@ -3869,7 +3688,6 @@ export class OkmCatEngine {
           ctx.stroke();
         }
 
-        // Crisp rounded mitten paw outline arc so the white paw reads clearly against white keyboard keys!
         const pawAng = Math.atan2(dy, dx);
         ctx.strokeStyle = 'rgba(93, 81, 72, 0.92)';
         ctx.beginPath();
@@ -3894,7 +3712,6 @@ export class OkmCatEngine {
       ctx.fillStyle = '#141314';
     }
 
-    // Arm silhouette tapering gently from shoulder to wrist
     ctx.beginPath();
     ctx.moveTo(sx + nx * rShoulder, sy + ny * rShoulder);
     ctx.quadraticCurveTo(
@@ -3913,14 +3730,12 @@ export class OkmCatEngine {
     ctx.closePath();
     ctx.fill();
 
-    // Seamless shoulder merge (not needed on smears)
     if (!isSmear) {
       ctx.beginPath();
       ctx.arc(sx, sy, rShoulder, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Plump, soft rounded black velvet paw ball pressing firmly onto the key!
     ctx.fillStyle = '#141314';
     ctx.beginPath();
     ctx.ellipse(px, py, pawRx, pawRy, 0, 0, Math.PI * 2);
@@ -3928,7 +3743,6 @@ export class OkmCatEngine {
 
     ctx.shadowBlur = 0;
 
-    // Clean crisp subtle light-grey side separation lines ONLY where the arm crosses the black body (exact 2.2s / 8.3s / 13.2s!)
     if (!isSmear && withCrease && len > 28) {
       const startFrac = 0.18;
       const endFrac = 0.72;
@@ -3957,15 +3771,10 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
-  /**
-   * Real 2-segment articulated bent kitten arm (shoulder -> elbow -> curled plump paw on chest!)
-   * Matches original video 8.3s (left paw), 10.6s (both paws), 23.2s, 26.2s!
-   */
   private drawBentCurledArm(ctx: CanvasRenderingContext2D, paw: PawState, breath: number, alpha: number): void {
     const sh = this.getLiveShoulder(paw, breath);
     const cp = this.getLiveCurledPawPos(paw, breath);
     const sign = paw.side === 'left' ? -1 : 1;
-    // Natural elbow bends slightly outward & down below shoulder before forearm curves inward-up!
     const elbowX = sh.x + sign * 8;
     const elbowY = cp.y + 8;
 
@@ -3980,7 +3789,6 @@ export class OkmCatEngine {
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
-    // Continuous bent velvety arm + plump curled paw
     ctx.strokeStyle = isRagdoll ? '#f6f2ea' : '#141314';
     ctx.lineWidth = 20;
     ctx.beginPath();
@@ -3988,7 +3796,6 @@ export class OkmCatEngine {
     ctx.quadraticCurveTo(elbowX, elbowY, cp.x, cp.y);
     ctx.stroke();
 
-    // Signature warm taupe-brown patch on viewer's RIGHT curled forearm too!
     if (isRagdoll && paw.side === 'right') {
       ctx.save();
       ctx.fillStyle = 'rgba(134, 118, 102, 0.78)';
@@ -4003,7 +3810,6 @@ export class OkmCatEngine {
     ctx.ellipse(cp.x, cp.y, 12.5, 11.0, sign * 0.2, 0, Math.PI * 2);
     ctx.fill();
 
-    // Clear crisp contour along the bent curled forearm & kitten paw
     const grad = ctx.createLinearGradient(elbowX, elbowY - 12, cp.x, cp.y + 12);
     if (isRagdoll) {
       grad.addColorStop(0.0, 'rgba(93, 81, 72, 0.0)');
@@ -4029,7 +3835,6 @@ export class OkmCatEngine {
   }
 
   private drawPaw(ctx: CanvasRenderingContext2D, paw: PawState, breath: number): void {
-    // 1) Seated idle vertical front legs (EXACT 4 clean lines of ORIG 0.3s!) OR planted diagonal supporting leg (ORIG 2.2s!)
     if (paw.idleWeight > 0.05) {
       ctx.save();
       ctx.globalAlpha = paw.idleWeight;
@@ -4039,7 +3844,6 @@ export class OkmCatEngine {
         const baseSp = this.spinePoint(1.0, breath);
         this.drawPlumpCatArm(ctx, 'right', sh.x, sh.y + 4, baseSp.x + 30, baseSp.y - 2, 0, true);
       } else {
-        // Exact 4-line seated leg silhouette from ORIG 0.3s (outer curved leg line + crisp inner center-gap line!)
         const topSp = this.spinePoint(0.66, breath);
         const midSp = this.spinePoint(0.84, breath);
         const botSp = this.spinePoint(1.0, breath);
@@ -4056,7 +3860,6 @@ export class OkmCatEngine {
           return;
         }
 
-        // Signature warm taupe-brown oval leg patch on viewer's RIGHT seated front leg (1:1 match to user's real Ragdoll!)
         const isRagdoll = this.catBreed === 'ragdoll';
         if (isRagdoll && paw.side === 'right') {
           ctx.save();
@@ -4069,7 +3872,6 @@ export class OkmCatEngine {
           ctx.restore();
         }
 
-        // Crisp subtle outer leg curve & inner leg-gap line (4 total lines across both legs — exact ORIG 0.3s!)
         const lineGrad = ctx.createLinearGradient(topSp.x, topSp.y, botSp.x, botSp.y);
         if (isRagdoll) {
           lineGrad.addColorStop(0.0, 'rgba(93, 81, 72, 0.0)');
@@ -4087,13 +3889,11 @@ export class OkmCatEngine {
         ctx.lineWidth = isRagdoll ? 1.55 : 1.4;
         ctx.lineCap = 'round';
 
-        // Outer front-leg separation line (gently curves inward toward paw!)
         ctx.beginPath();
         ctx.moveTo(outerTopX, topSp.y);
         ctx.quadraticCurveTo(midSp.x + sign * 41, midSp.y, outerBotX, botSp.y - 1);
         ctx.stroke();
 
-        // Inner front-leg gap line (tapers slightly outward toward paws, exact inverted narrow V from ORIG 0.3s!)
         ctx.beginPath();
         ctx.moveTo(innerTopX, topSp.y + 10);
         ctx.lineTo(innerBotX, botSp.y - 1);
@@ -4102,12 +3902,10 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // 2) Continuous bent articulated curled chest arm (8.3s / 10.6s / 23.2s / 26.2s!)
     if (paw.curlWeight > 0.05) {
       this.drawBentCurledArm(ctx, paw, breath, paw.curlWeight);
     }
 
-    // 3) Plump velvety poking / mouse-holding cat arm!
     const activeArmWeight = Math.max(0, 1 - paw.idleWeight - paw.curlWeight);
     if (activeArmWeight > 0.05) {
       const sh = this.getLiveShoulder(paw, breath);
@@ -4129,7 +3927,6 @@ export class OkmCatEngine {
         ctx.restore();
       }
 
-      // Keep mouse-reaching arm pure velvet black in open air (ORIG 2.2s); show subtle separation lines when poking across black torso!
       this.drawPlumpCatArm(ctx, paw.side, sh.x, sh.y, px, py, paw.impactSquash, paw.mode !== 'mouse', false);
       ctx.restore();
     }
@@ -4298,7 +4095,6 @@ export class OkmCatEngine {
     ctx.shadowBlur = s.isDarkBase ? 1.6 : 5;
     if (!s.isDarkBase) ctx.shadowOffsetY = 2;
 
-    // 1) Grounded hind paws always rendered in seated posture (no idle disappear/blink; Fixes #1)
     ctx.fillStyle = s.pawColor;
     ctx.strokeStyle = s.pawOutlineColor || s.outlineColor || 'transparent';
     ctx.lineWidth = 1.85;
@@ -4318,7 +4114,6 @@ export class OkmCatEngine {
       }
     }
 
-    // 2) Unified flexible body path
     const traceBodyPath = () => {
       ctx.beginPath();
       const crownCos = Math.cos(this.headTilt);
@@ -4349,7 +4144,6 @@ export class OkmCatEngine {
     ctx.fillStyle = furGrad;
     ctx.fill();
 
-    // 3) Clipped coat pattern markings & custom spots
     ctx.save();
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
@@ -4415,7 +4209,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // Body custom spots
     for (const spot of s.spots) {
       if (spot.part !== 'body') continue;
       ctx.save();
@@ -4435,7 +4228,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // Head-space patterns (rotate seamlessly with headTilt!)
     ctx.save();
     ctx.translate(hcx, hcy);
     ctx.rotate(this.headTilt);
@@ -4497,13 +4289,11 @@ export class OkmCatEngine {
       ctx.fill();
       ctx.restore();
     } else if (s.pattern === 'tabby' && s.stripeColor) {
-      // Iconic tabby forehead "M" & cheek stripes!
       ctx.strokeStyle = s.stripeColor;
       ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.globalAlpha = 0.78;
-      // Center M stripes on forehead
       ctx.beginPath();
       ctx.moveTo(maskShift - 11, -30);
       ctx.lineTo(maskShift - 8, -19);
@@ -4512,7 +4302,6 @@ export class OkmCatEngine {
       ctx.moveTo(maskShift + 11, -30);
       ctx.lineTo(maskShift + 8, -19);
       ctx.stroke();
-      // Cheek tiger stripes
       ctx.lineWidth = 2.8;
       for (const sgn of [-1, 1]) {
         ctx.beginPath();
@@ -4525,7 +4314,6 @@ export class OkmCatEngine {
       ctx.globalAlpha = 1;
     }
 
-    // Head custom spots
     for (const spot of s.spots) {
       if (spot.part !== 'head') continue;
       ctx.save();
@@ -4545,8 +4333,8 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    ctx.restore(); // end head-space patterns
-    ctx.restore(); // end body clip
+    ctx.restore();
+    ctx.restore();
 
     if (s.outlineColor) {
       ctx.save();
@@ -4560,7 +4348,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // 4) Ears, face features & eyes in head-space
     ctx.save();
     ctx.translate(hcx, hcy);
     ctx.rotate(this.headTilt);
@@ -4581,7 +4368,6 @@ export class OkmCatEngine {
       ctx.translate(sideSign * (33 + airplaneSpread) + this.faceTurnX * 0.18, -28 + airplaneDrop);
       ctx.rotate(sideSign * (0.06 - earPerk + twitch));
 
-      // Small pointed OK-cat ear: petite upright triangle with sharp tip
       const earPath = () => {
         ctx.beginPath();
         ctx.moveTo(sideSign * 13.5, 14);
@@ -4617,7 +4403,6 @@ export class OkmCatEngine {
         ctx.stroke();
       }
 
-      // White inner ear reaching almost to the tip
       if (s.earInnerColor) {
         ctx.fillStyle = s.earInnerColor;
         ctx.beginPath();
@@ -4650,7 +4435,6 @@ export class OkmCatEngine {
     ctx.shadowOffsetY = 0;
     const wShift = this.faceTurnX * 0.72;
 
-    // Blush on petting
     if (s.blushColor && this.squintAmount > 0.12) {
       ctx.save();
       ctx.globalAlpha = 0.42 * this.squintAmount;
@@ -4662,7 +4446,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // Nose & mouth
     if (s.noseColor) {
       ctx.fillStyle = s.noseColor;
       ctx.beginPath();
@@ -4684,7 +4467,6 @@ export class OkmCatEngine {
       ctx.stroke();
     }
 
-    // Whiskers
     ctx.strokeStyle = s.whiskerColor;
     ctx.lineWidth = 1.1;
     ctx.lineCap = 'round';
@@ -4724,7 +4506,6 @@ export class OkmCatEngine {
     const rx = (12.6 + this.typingHunch * 0.9) * (1 + curious * 0.06);
     const ry = (11.6 - this.typingHunch * 0.45) * (1 + curious * 0.09);
 
-    // OK-cat signature small curved eyebrow arcs above each eye
     if (s.closedHappyEyes) {
       ctx.save();
       ctx.strokeStyle = s.squintColor;
@@ -4776,7 +4557,6 @@ export class OkmCatEngine {
         continue;
       }
 
-      // OK-cat resting face: happy ∩ closed-arc eyes (open wide only when curious or grumpy)
       if (s.closedHappyEyes && curious < 0.35 && cross < 0.3) {
         ctx.strokeStyle = s.squintColor;
         ctx.lineWidth = 3.1;
@@ -4799,7 +4579,6 @@ export class OkmCatEngine {
       const leftDrop = idx === 0 ? outerDrop : innerDrop;
       const rightDrop = idx === 0 ? innerDrop : outerDrop;
 
-      // Clip the eye cleanly below the slanted grumpy eyelid so bicolor masks, tabby stripes & spots stay 100% seamless!
       ctx.save();
       if (hasGrumpyLid) {
         ctx.beginPath();
@@ -4855,7 +4634,7 @@ export class OkmCatEngine {
         ctx.stroke();
       }
 
-      ctx.restore(); // end grumpy eyelid clip
+      ctx.restore();
 
       if (hasGrumpyLid && s.eyeRimColor && openRy > 2.2) {
         ctx.save();
@@ -4888,7 +4667,6 @@ export class OkmCatEngine {
     withCrease: boolean,
     isSmear = false,
   ): void {
-    // Keep dark-coat tuxedo shoulders cleanly outside the white chest bib
     if (s.isDarkBase && s.bellyBibColor) {
       sx += side === 'left' ? -5 : 5;
     }
@@ -4908,7 +4686,6 @@ export class OkmCatEngine {
     const pawRx = 14.8 * (1 + squash * 0.14);
     const pawRy = 12.0 * (1 - squash * 0.12);
 
-    // Subtle organic plush kitten-arm bow (eliminates stiff straight-stick look!)
     const bowSide = side === 'left' ? -1 : 1;
     const bowAmp = Math.min(7.5, len * 0.052);
     const midX = (sx + wx) * 0.5 + bowSide * bowAmp * Math.abs(uy);
@@ -4934,7 +4711,6 @@ export class OkmCatEngine {
       ctx.closePath();
     };
 
-    // Match the true rendered flank coat tone (toasted beige on Siamese; orange/charcoal flank patches on Calico!)
     const calicoPatchTone =
       s.pattern === 'calico'
         ? side === 'left'
@@ -4949,20 +4725,17 @@ export class OkmCatEngine {
     const contrastingArm = s.armColor.toLowerCase() !== s.furColor.toLowerCase();
     const armGrad = ctx.createLinearGradient(sx, sy, px, py);
     if (isSmear) {
-      // Soft motion trail ONLY behind moving lower forearm & paw — never a ghost stick on the chest!
       armGrad.addColorStop(0.0, colorWithAlpha(s.armColor, 0.0));
       armGrad.addColorStop(0.45, colorWithAlpha(s.armColor, 0.0));
       armGrad.addColorStop(0.75, colorWithAlpha(s.armColor, 0.56));
       armGrad.addColorStop(1.0, colorWithAlpha(s.pawColor, 0.84));
     } else if (calicoPatchTone) {
-      // Calico: upper shoulder flows seamlessly out of the side patch (orange left / charcoal right) into cute white kitten mittens!
       armGrad.addColorStop(0.0, colorWithAlpha(calicoPatchTone, 0.0));
       armGrad.addColorStop(0.09, colorWithAlpha(calicoPatchTone, 1.0));
       armGrad.addColorStop(0.28, colorWithAlpha(calicoPatchTone, 1.0));
       armGrad.addColorStop(0.46, colorWithAlpha(s.armColor, 1.0));
       armGrad.addColorStop(1.0, colorWithAlpha(s.armColor, 1.0));
     } else if (contrastingArm) {
-      // Authentic colourpoint transition (e.g. Siamese): melts invisibly out of toasted flank into smooth espresso stockings & chocolate paws!
       const midMocha = blendHex(flankTone, s.armColor, 0.55);
       armGrad.addColorStop(0.0, colorWithAlpha(flankTone, 0.0));
       armGrad.addColorStop(0.11, colorWithAlpha(flankTone, 1.0));
@@ -4971,12 +4744,10 @@ export class OkmCatEngine {
       armGrad.addColorStop(0.84, colorWithAlpha(s.armColor, 1.0));
       armGrad.addColorStop(1.0, colorWithAlpha(s.pawColor, 1.0));
     } else if (s.isDarkBase) {
-      // Dark-coat skins (e.g. Tuxedo): crisp clean shoulder on black flank without soft grey feathering onto white bib!
       armGrad.addColorStop(0.0, colorWithAlpha(s.armColor, 0.0));
       armGrad.addColorStop(0.04, colorWithAlpha(s.armColor, 1.0));
       armGrad.addColorStop(1.0, colorWithAlpha(s.armColor, 1.0));
     } else {
-      // Same-coat light skins (Orange Tabby, solid): brisk seamless shoulder merge with ZERO body-outline bleed!
       armGrad.addColorStop(0.0, colorWithAlpha(s.armColor, 0.0));
       armGrad.addColorStop(0.10, colorWithAlpha(s.armColor, 1.0));
       armGrad.addColorStop(1.0, colorWithAlpha(s.armColor, 1.0));
@@ -4986,7 +4757,6 @@ export class OkmCatEngine {
     traceArmPath();
     ctx.fill();
 
-    // Custom arm spots
     const armPart = side === 'left' ? 'leftArm' : 'rightArm';
     const armSpots = isSmear ? [] : s.spots.filter((sp) => sp.part === armPart);
     if (armSpots.length > 0 && len > 24) {
@@ -5012,7 +4782,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // Mitten paw ball
     ctx.save();
     if (!isSmear && !s.isDarkBase) {
       ctx.shadowColor = 'rgba(36, 32, 30, 0.22)';
@@ -5031,7 +4800,6 @@ export class OkmCatEngine {
       ctx.lineCap = 'round';
       const startFrac = withCrease ? 0.22 : 0.16;
       for (const sgn of [-1, 1]) {
-        // Exact de Casteljau subdivision of bowed quadratic arm contour from startFrac..1.0
         const p0x = sx + nx * sgn * rShoulder;
         const p0y = sy + ny * sgn * rShoulder;
         const p1x = midX + nx * sgn * (rShoulder * 0.86);
@@ -5200,7 +4968,6 @@ export class OkmCatEngine {
       ctx.restore();
     }
 
-    // Optional cute white mittens at the bottom of idle seated legs when pawColor differs from furColor!
     if (s.pawColor !== s.furColor) {
       ctx.save();
       ctx.fillStyle = s.pawColor;

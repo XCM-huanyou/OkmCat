@@ -42,7 +42,6 @@ fn display_identity(name: &str) -> (String, String) {
     let device_name: Vec<u16> = name.encode_utf16().chain([0]).collect();
     let mut target: DISPLAY_DEVICEW = unsafe { std::mem::zeroed() };
     target.cb = size_of::<DISPLAY_DEVICEW>() as u32;
-    // The interface path identifies the attached display rather than its current DISPLAY number.
     let found = unsafe {
         EnumDisplayDevicesW(
             device_name.as_ptr(),

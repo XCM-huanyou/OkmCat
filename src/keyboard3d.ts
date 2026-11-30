@@ -76,10 +76,6 @@ export const smoothstep = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
-/**
- * Lightweight static BufferGeometry merger (position + normal + optional vertex color)
- * to collapse static multi-mesh props (headset, keyboard chassis, whiskers, mouse seams) into single draw calls.
- */
 export function mergeStaticGeometries(
   parts: Array<{ geo: THREE.BufferGeometry; matrix?: THREE.Matrix4; color?: string }>,
 ): THREE.BufferGeometry {
@@ -153,7 +149,6 @@ export function mergeStaticGeometries(
   return merged;
 }
 
-/** Dynamic variable-radius 3D tube rebuilt cleanly in place each frame (zero GC churn, precomputed trig). */
 export class TaperTube3D {
   public readonly mesh: THREE.Mesh;
   private readonly n: number;
@@ -278,11 +273,6 @@ interface KeyAtlasData {
 const keyAtlasCache = new Map<string, KeyAtlasData>();
 const miscTextureCache = new Map<string, THREE.CanvasTexture>();
 
-/**
- * Packs all unique keycap legends for a layout + orientation into ONE single crisp power-of-2
- * CanvasTexture atlas (128x128 per tile with 2px inner bleed padding), collapsing 67-108 separate
- * keycap textures and 201-324 draw calls into just 2 InstancedMesh draw calls total!
- */
 function getKeycapAtlas(
   layoutId: KeyboardLayoutId,
   keys: readonly KeySpec[],
@@ -305,7 +295,6 @@ function getKeycapAtlas(
     }
   }
 
-  // Place orange accent tiles on their own isolated bottom row so mipmaps NEVER bleed orange onto cream keys!
   const nonOrange = unique.filter((u) => u.accent !== 'orange');
   const orangeOnly = unique.filter((u) => u.accent === 'orange');
 
@@ -338,7 +327,6 @@ function getKeycapAtlas(
       item.accent === 'orange' ? '#2fa8f5' : item.accent === 'mod' ? '#c7dcf4' : '#e2eefb';
     g.fillRect(ox, oy, CELL, CELL);
 
-    // Sculpted concave PBT keycap sheen
     const grad = g.createLinearGradient(0, oy + PAD, 0, oy + CELL - PAD);
     grad.addColorStop(0, 'rgba(255,255,255,0.28)');
     grad.addColorStop(1, 'rgba(0,0,0,0.08)');
@@ -359,7 +347,6 @@ function getKeycapAtlas(
       g.restore();
     }
 
-    // CanvasTexture uses flipY = true: canvas y=0 -> v=1, y=atlasH -> v=0
     const u0 = (ox + PAD) / atlasW;
     const du = (CELL - PAD * 2) / atlasW;
     const v0 = 1.0 - (oy + CELL - PAD) / atlasH;
@@ -371,7 +358,6 @@ function getKeycapAtlas(
     paintTile(nonOrange[i], i % cols, Math.floor(i / cols));
   }
   if (orangeOnly.length > 0) {
-    // Place orange tiles on the bottom-most atlas row for a full-row mipmap buffer + 10px per-tile padding!
     const orangeRow = Math.floor(atlasH / CELL) - 1;
     g.fillStyle = '#2fa8f5';
     g.fillRect(0, orangeRow * CELL, atlasW, CELL);
@@ -507,11 +493,6 @@ function createInstancedKeyTopMaterial(atlasTex: THREE.CanvasTexture): THREE.Sha
   });
 }
 
-/**
- * OkmCat's iconic clean desktop gear in real 3D:
- * - Slightly canted matte-charcoal mechanical keyboard rendered with 2 InstancedMeshes + 1 Texture Atlas
- * - Cordless oval split-plate L/R mini mouse with engraved L/R & dual-color highlight
- */
 export class KeyboardAndMouse3D {
   public readonly boardGroup = new THREE.Group();
   public readonly mouseGroup = new THREE.Group();
@@ -545,14 +526,12 @@ export class KeyboardAndMouse3D {
   private capH = 0.056;
   private boardWidth = 2.4;
 
-  // Scratch objects (zero per-frame GC allocations)
   private readonly tmpPos = new THREE.Vector3();
   private readonly tmpScale = new THREE.Vector3();
   private readonly tmpQuat = new THREE.Quaternion();
   private readonly tmpMat = new THREE.Matrix4();
   private readonly tmpCol = new THREE.Color();
 
-  // Cordless 3D OkmCat Mini Mouse
   private readonly mouseShape = new THREE.Group();
   private readonly mouseBodyMat: THREE.MeshBasicMaterial;
   private readonly leftBtnMat: THREE.MeshBasicMaterial;
@@ -573,12 +552,10 @@ export class KeyboardAndMouse3D {
   private privacyMat: THREE.MeshBasicMaterial;
 
   constructor(scene: THREE.Scene) {
-    // Open-ended 4-sided beveled keycap frustum (no invisible underside!)
     this.capSideGeo = new THREE.CylinderGeometry(Math.SQRT1_2 * 0.80, Math.SQRT1_2, 1, 4, 1, true);
     this.capSideGeo.rotateY(Math.PI / 4);
     this.capSideGeo.translate(0, 0.5, 0);
 
-    // Exact square top face matching the frustum top corners (+-0.40 at y=1.0)
     this.capTopBaseGeo = new THREE.PlaneGeometry(0.80, 0.80);
     this.capTopBaseGeo.rotateX(-Math.PI / 2);
     this.capTopBaseGeo.translate(0, 1.0, 0);
@@ -596,12 +573,10 @@ export class KeyboardAndMouse3D {
       depthTest: false,
     });
 
-    // Subtle playful OkmCat keyboard tilt matching original catEngine.ts
     this.boardGroup.position.set(0.24, 0.015, 1.08);
     this.boardGroup.rotation.set(0.06, -0.042, 0);
     this.deskGroup.add(this.boardGroup);
 
-    // Build Cordless OkmCat Oval Split-Plate Mini Mouse
     this.mouseGroup.position.copy(this.mouseHome);
     this.mouseShape.rotation.y = -0.10;
     this.mouseGroup.add(this.mouseShape);
@@ -650,7 +625,6 @@ export class KeyboardAndMouse3D {
         (1 - (0.12 * z) / ML) *
         Math.sqrt(Math.max(0, 1 - (x / (MW * (1 - (0.07 * z) / ML))) ** 2 - (z / ML) ** 2));
 
-    // Merge vertical & horizontal mouse seams into a single static draw call
     const seamMat = new THREE.MeshBasicMaterial({ color: '#5b7bb0', depthTest: true });
     const vSeam = new TaperTube3D(12, 4, seamMat, 6);
     vSeam.update(
@@ -684,7 +658,6 @@ export class KeyboardAndMouse3D {
     wheel.position.set(0, onTop(0, ML * 0.44) + 0.005, ML * 0.44);
     wheel.renderOrder = 7;
 
-    // Curved surface-hugging LMB (+X in cat-facing) & RMB (-X in cat-facing) highlight plates
     const makeBtnPatch = (sideSign: -1 | 1) => {
       const geo = new THREE.PlaneGeometry(1, 1, 8, 8);
       const pos = geo.attributes.position;
@@ -780,7 +753,6 @@ export class KeyboardAndMouse3D {
   }
 
   public rebuildBoard(layoutId: KeyboardLayoutId, orientation: KeyboardOrientation): void {
-    // Skip redundant rebuild if nothing changed and meshes already exist
     if (this.sideInstanced && this.layoutId === layoutId && this.orientation === orientation) {
       return;
     }
@@ -802,7 +774,6 @@ export class KeyboardAndMouse3D {
     const is108 = layoutId === '108';
     const isCatFacing = orientation === 'cat';
 
-    // Sync mouse orientation (180° cat-facing vs 0° viewer-facing)
     this.mouseShape.rotation.y = isCatFacing ? -0.10 : Math.PI - 0.10;
     this.mouseLabelLMat.map = makeMouseLabelTexture('L', isCatFacing);
     this.mouseLabelRMat.map = makeMouseLabelTexture('R', isCatFacing);
@@ -820,14 +791,12 @@ export class KeyboardAndMouse3D {
     this.boardGroup.position.set(0.24, 0.015, 1.08);
     this.mouseHome.set(is108 ? -1.46 : -1.16, 0.015, 0.96);
 
-    // Soft grounded desk shadow under keyboard
     const kbShadowGeo = new THREE.PlaneGeometry(W * 1.18, D * 1.38);
     const kbShadow = new THREE.Mesh(kbShadowGeo, this.kbShadowMat);
     kbShadow.rotation.x = -Math.PI / 2;
     kbShadow.position.set(0, 0.002, 0.025);
     this.boardDisposables.push(kbShadowGeo);
 
-    // Merge baseChassis + topBezel + plate into 1 single vertex-colored draw call!
     const baseGeo = makeRoundedSlabGeo(W, D, this.boardH, 0.068, 0);
     const bezelGeo = makeRoundedSlabGeo(W - 0.014, D - 0.014, 0.014, 0.060, this.boardH - 0.008);
     const plateGeo = makeRoundedSlabGeo(W - 0.062, D - 0.062, 0.008, 0.044, this.boardH + 0.004);
@@ -843,7 +812,6 @@ export class KeyboardAndMouse3D {
     this.boardDisposables.push(chassisGeo);
     this.boardGroup.add(kbShadow, chassisMesh);
 
-    // Single Texture Atlas + 2 InstancedMeshes for ALL 67 or 108 keycaps (2 draw calls total!)
     const keyCount = layout.keys.length;
     const atlas = getKeycapAtlas(layoutId, layout.keys, isCatFacing);
 
@@ -932,7 +900,6 @@ export class KeyboardAndMouse3D {
     this.topTintArray = tints;
     this.boardGroup.add(sideInst, topInst);
 
-    // Privacy dark frosted shield over the 3D keyboard
     const privGeo = new THREE.PlaneGeometry(W - 0.08, D - 0.08);
     this.boardDisposables.push(privGeo);
     this.privacyPlate = new THREE.Mesh(privGeo, this.privacyMat);
@@ -1031,7 +998,6 @@ export class KeyboardAndMouse3D {
       this.lastDeskHopY = deskHopY;
     }
 
-    // Only animate keys that are actually pressed or rebounding/fading (0-3 keys instead of 67-108!)
     if (this.activeKeys.size > 0 && this.sideInstanced && this.topInstanced && this.topTintAttr && this.topTintArray) {
       let matrixDirty = false;
       let tintDirty = false;
@@ -1092,7 +1058,6 @@ export class KeyboardAndMouse3D {
     if (this.rightPress < 0.002 && !rightDown) this.rightPress = 0;
     this.wheelGlow = Math.max(0, this.wheelGlow - dt * 3.8);
 
-    // Hide transparent L/R click highlight patches completely when not pressed (saves 2 alpha draw calls!)
     const leftBtn = this.mouseShape.userData.leftBtn as THREE.Mesh | undefined;
     const rightBtn = this.mouseShape.userData.rightBtn as THREE.Mesh | undefined;
     this.leftBtnMat.opacity = 0.88 * this.leftPress;
