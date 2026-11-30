@@ -78,10 +78,10 @@ class CatAudio {
     this.hookVoices();
     const synth = window.speechSynthesis;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance('喵~爱你哦');
+    const u = new SpeechSynthesisUtterance('爱你哦');
     u.lang = 'zh-CN';
     u.pitch = 1.65;
-    u.rate = 0.95;
+    u.rate = 0.5;
     u.volume = 1;
     const voice = this.pickVoice();
     if (voice) u.voice = voice;
