@@ -346,7 +346,7 @@ function syncMenuUI(): void {
   setCheck('chk-bubbles', settings.showKeyBubbles);
   setCheck('chk-lock', settings.clickThroughLocked);
   setCheck('chk-sound', settings.soundEnabled);
-  setCheck('chk-performance', settings.performanceMode === true);
+  document.getElementById('perf-pill')?.classList.toggle('active', settings.performanceMode === true);
   setCheck('chk-top', settings.alwaysOnTop);
   setCheck('chk-autostart', settings.autostart);
   setCheck('chk-mcp', settings.mcpEnabled);
