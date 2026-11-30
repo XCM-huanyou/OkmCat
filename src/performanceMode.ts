@@ -17,7 +17,8 @@ type PerformanceLabels = {
   record: string;
   play: string;
   stop: string;
-  clear: string;
+  hide: string;
+  show: string;
 };
 
 const DEFAULT_LABELS: PerformanceLabels = {
@@ -25,7 +26,8 @@ const DEFAULT_LABELS: PerformanceLabels = {
   record: '录制演奏',
   play: '播放演奏',
   stop: '停止',
-  clear: '清除录音',
+  hide: '隐藏面板',
+  show: '显示面板',
 };
 
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
@@ -89,7 +91,9 @@ export class PerformanceMode {
   private ctrlsEl: HTMLDivElement | null = null;
   private btnRec: HTMLButtonElement | null = null;
   private btnPlay: HTMLButtonElement | null = null;
-  private btnClear: HTMLButtonElement | null = null;
+  private btnHide: HTMLButtonElement | null = null;
+  private btnRestore: HTMLButtonElement | null = null;
+  private panelHidden = false;
   private labels: PerformanceLabels = { ...DEFAULT_LABELS };
   private rafId: number | null = null;
   private notes: PlayedNote[] = [];
@@ -125,6 +129,7 @@ export class PerformanceMode {
     if (on) {
       this.ensureOverlay();
       if (this.overlay) this.overlay.style.display = 'block';
+      this.setPanelHidden(false);
       this.syncControls();
       this.startLoop();
       this.reportControlsBounds();
@@ -141,19 +146,29 @@ export class PerformanceMode {
     }
   }
 
+  private setPanelHidden(hidden: boolean): void {
+    this.panelHidden = hidden;
+    if (this.canvas) this.canvas.style.display = hidden ? 'none' : 'block';
+    if (this.ctrlsEl) this.ctrlsEl.style.display = hidden ? 'none' : 'flex';
+    if (this.btnRestore) this.btnRestore.style.display = hidden ? 'flex' : 'none';
+    this.reportControlsBounds();
+  }
+
   private reportControlsBounds(): void {
     if (!this.onControlsBoundsChanged) return;
-    if (!this.active || !this.ctrlsEl) {
+    const target = this.panelHidden ? this.btnRestore : this.ctrlsEl;
+    if (!this.active || !target) {
       this.onControlsBoundsChanged(null);
       return;
     }
     requestAnimationFrame(() => {
       if (!this.onControlsBoundsChanged) return;
-      if (!this.active || !this.ctrlsEl) {
+      const el = this.panelHidden ? this.btnRestore : this.ctrlsEl;
+      if (!this.active || !el) {
         this.onControlsBoundsChanged(null);
         return;
       }
-      const r = this.ctrlsEl.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
       this.onControlsBoundsChanged([r.left / w, r.top / h, r.right / w, r.bottom / h]);
@@ -258,13 +273,6 @@ export class PerformanceMode {
     this.syncControls();
   }
 
-  private clearRecording(): void {
-    this.stopPlayback();
-    this.stopRecording();
-    this.recNotes = [];
-    this.syncControls();
-  }
-
   private pumpPlayback(now: number): void {
     if (!this.playing) return;
     const elapsed = now - this.playStart;
@@ -299,9 +307,11 @@ export class PerformanceMode {
       this.btnPlay.title = this.playing ? this.labels.stop : this.labels.play;
       this.btnPlay.disabled = !this.playing && this.recNotes.length === 0;
     }
-    if (this.btnClear) {
-      this.btnClear.title = this.labels.clear;
-      this.btnClear.disabled = this.recNotes.length === 0 && !this.recording;
+    if (this.btnHide) {
+      this.btnHide.title = this.labels.hide;
+    }
+    if (this.btnRestore) {
+      this.btnRestore.title = this.labels.show;
     }
   }
 
@@ -339,16 +349,25 @@ export class PerformanceMode {
     this.btnPlay.textContent = '▶';
     this.btnPlay.addEventListener('click', () => this.togglePlay());
 
-    this.btnClear = document.createElement('button');
-    this.btnClear.type = 'button';
-    this.btnClear.className = 'perf-ctrl-btn';
-    this.btnClear.textContent = '✕';
-    this.btnClear.addEventListener('click', () => this.clearRecording());
+    this.btnHide = document.createElement('button');
+    this.btnHide.type = 'button';
+    this.btnHide.className = 'perf-ctrl-btn';
+    this.btnHide.textContent = '✕';
+    this.btnHide.addEventListener('click', () => this.setPanelHidden(true));
 
     ctrls.appendChild(this.btnRec);
     ctrls.appendChild(this.btnPlay);
-    ctrls.appendChild(this.btnClear);
+    ctrls.appendChild(this.btnHide);
     wrap.appendChild(ctrls);
+
+    this.btnRestore = document.createElement('button');
+    this.btnRestore.type = 'button';
+    this.btnRestore.className = 'perf-ctrl-btn';
+    this.btnRestore.textContent = '🎹';
+    this.btnRestore.style.cssText =
+      'position:absolute;top:7px;right:10px;display:none;pointer-events:auto;opacity:.88;';
+    this.btnRestore.addEventListener('click', () => this.setPanelHidden(false));
+    wrap.appendChild(this.btnRestore);
 
     document.body.appendChild(wrap);
     this.overlay = wrap;
@@ -377,7 +396,9 @@ export class PerformanceMode {
     const tick = () => {
       this.rafId = requestAnimationFrame(tick);
       this.pumpPlayback(performance.now() / 1000);
-      this.draw();
+      if (!this.panelHidden) {
+        this.draw();
+      }
     };
     this.rafId = requestAnimationFrame(tick);
   }

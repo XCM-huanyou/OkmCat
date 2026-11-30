@@ -766,7 +766,8 @@ function initPlayground(): void {
       record: i18n.text['pg.perfRecord'] ?? '录制演奏',
       play: i18n.text['pg.perfPlay'] ?? '播放演奏',
       stop: i18n.text['pg.perfStop'] ?? '停止',
-      clear: i18n.text['pg.perfClear'] ?? '清除录音',
+      hide: i18n.text['pg.perfHide'] ?? '隐藏面板',
+      show: i18n.text['pg.perfShow'] ?? '显示面板',
     });
   };
   syncPerfLabels();
