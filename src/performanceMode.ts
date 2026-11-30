@@ -6,6 +6,28 @@ type PlayedNote = {
   t: number;
 };
 
+type RecordedNote = {
+  midi: number;
+  at: number;
+  dur: number;
+};
+
+type PerformanceLabels = {
+  title: string;
+  record: string;
+  play: string;
+  stop: string;
+  clear: string;
+};
+
+const DEFAULT_LABELS: PerformanceLabels = {
+  title: '🎹 演奏模式',
+  record: '录制演奏',
+  play: '播放演奏',
+  stop: '停止',
+  clear: '清除录音',
+};
+
 const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
 const DIA_OFFSET = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 const SHARP_PC = new Set([1, 3, 6, 8, 10]);
@@ -45,12 +67,28 @@ for (let m = 48; m <= 76; m++) {
 
 const SCROLL_SPEED = 96;
 const NOTE_TTL = 7.2;
+const MAX_REC_NOTES = 300;
+
+const CTRL_STYLE_ID = 'perf-ctrl-style';
+const CTRL_CSS = `
+.perf-ctrl-btn{width:24px;height:24px;border-radius:50%;border:1px solid rgba(112,156,255,.32);background:rgba(20,30,52,.92);color:#cdd9f2;font:11px/1 "Segoe UI",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;transition:background .15s,border-color .15s,opacity .15s;}
+.perf-ctrl-btn:hover:not(:disabled){background:rgba(45,65,105,.95);}
+.perf-ctrl-btn:disabled{opacity:.32;cursor:default;}
+.perf-ctrl-btn.rec-on{background:#e5484d;border-color:#ff9a9e;color:#fff;animation:perfRecPulse 1.1s ease-in-out infinite;}
+.perf-ctrl-btn.play-on{background:#3d8bff;border-color:#8db8ff;color:#fff;}
+@keyframes perfRecPulse{50%{filter:brightness(1.4);}}
+`;
 
 export class PerformanceMode {
   public isPrivacy: () => boolean = () => false;
 
   private active = false;
-  private overlay: HTMLCanvasElement | null = null;
+  private overlay: HTMLDivElement | null = null;
+  private canvas: HTMLCanvasElement | null = null;
+  private btnRec: HTMLButtonElement | null = null;
+  private btnPlay: HTMLButtonElement | null = null;
+  private btnClear: HTMLButtonElement | null = null;
+  private labels: PerformanceLabels = { ...DEFAULT_LABELS };
   private rafId: number | null = null;
   private notes: PlayedNote[] = [];
   private flashUntil = new Map<number, number>();
@@ -58,8 +96,24 @@ export class PerformanceMode {
   private lastNoteName = '';
   private lastNoteAt = 0;
 
+  private recording = false;
+  private recStart = 0;
+  private recNotes: RecordedNote[] = [];
+  private recActive = new Map<number, number>();
+
+  private playing = false;
+  private playStart = 0;
+  private playIdx = 0;
+  private playTotal = 0;
+  private playRinging: Array<{ midi: number; offAt: number }> = [];
+
   public isActive(): boolean {
     return this.active;
+  }
+
+  public setLabels(labels: Partial<PerformanceLabels>): void {
+    this.labels = { ...this.labels, ...labels };
+    this.syncControls();
   }
 
   public setActive(on: boolean): void {
@@ -69,8 +123,11 @@ export class PerformanceMode {
     if (on) {
       this.ensureOverlay();
       if (this.overlay) this.overlay.style.display = 'block';
+      this.syncControls();
       this.startLoop();
     } else {
+      this.stopPlayback();
+      this.stopRecording();
       for (const midi of Array.from(this.heldMidi.values())) pianoAudio.noteOff(midi);
       this.heldMidi.clear();
       this.notes = [];
@@ -88,10 +145,13 @@ export class PerformanceMode {
     this.heldMidi.set(vk, midi);
     this.flashUntil.set(midi, performance.now() / 1000 + 0.22);
     pianoAudio.noteOn(midi, 0.78 + Math.random() * 0.17);
-    this.notes.push({ midi, keyLabel: VK_LABEL[vk] ?? '?', t: performance.now() / 1000 });
-    if (this.notes.length > 64) this.notes.splice(0, this.notes.length - 64);
-    this.lastNoteName = midiToName(midi);
-    this.lastNoteAt = performance.now() / 1000;
+    this.pushVisualNote(midi, VK_LABEL[vk] ?? '?');
+    if (this.recording) {
+      this.recActive.set(midi, performance.now() / 1000 - this.recStart);
+      if (this.recNotes.length + this.recActive.size >= MAX_REC_NOTES) {
+        this.stopRecording();
+      }
+    }
     return true;
   }
 
@@ -99,38 +159,197 @@ export class PerformanceMode {
     const midi = this.heldMidi.get(vk);
     if (midi === undefined) return;
     this.heldMidi.delete(vk);
+    if (this.recording && this.recActive.has(midi)) {
+      const at = this.recActive.get(midi)!;
+      const dur = Math.max(0.07, performance.now() / 1000 - this.recStart - at);
+      this.recNotes.push({ midi, at, dur });
+      this.recActive.delete(midi);
+    }
     if (![...this.heldMidi.values()].includes(midi)) {
       pianoAudio.noteOff(midi);
     }
   }
 
+  private pushVisualNote(midi: number, keyLabel: string): void {
+    this.notes.push({ midi, keyLabel, t: performance.now() / 1000 });
+    if (this.notes.length > 64) this.notes.splice(0, this.notes.length - 64);
+    this.lastNoteName = midiToName(midi);
+    this.lastNoteAt = performance.now() / 1000;
+  }
+
+  private toggleRecord(): void {
+    if (this.recording) {
+      this.stopRecording();
+    } else {
+      this.startRecording();
+    }
+  }
+
+  private startRecording(): void {
+    this.stopPlayback();
+    this.recNotes = [];
+    this.recActive.clear();
+    this.recStart = performance.now() / 1000;
+    this.recording = true;
+    this.notes = [];
+    this.syncControls();
+  }
+
+  private stopRecording(): void {
+    if (!this.recording) return;
+    const now = performance.now() / 1000;
+    for (const [midi, at] of this.recActive) {
+      this.recNotes.push({ midi, at, dur: Math.max(0.07, now - this.recStart - at) });
+    }
+    this.recActive.clear();
+    this.recNotes.sort((a, b) => a.at - b.at);
+    this.recording = false;
+    this.syncControls();
+  }
+
+  private togglePlay(): void {
+    if (this.playing) {
+      this.stopPlayback();
+    } else if (this.recNotes.length > 0) {
+      this.startPlayback();
+    }
+  }
+
+  private startPlayback(): void {
+    if (this.recording) this.stopRecording();
+    if (this.recNotes.length === 0) return;
+    this.playing = true;
+    this.playStart = performance.now() / 1000;
+    this.playIdx = 0;
+    this.playRinging = [];
+    this.playTotal = this.recNotes.reduce((acc, n) => Math.max(acc, n.at + n.dur), 0);
+    this.notes = [];
+    this.syncControls();
+  }
+
+  private stopPlayback(): void {
+    if (!this.playing) return;
+    this.playing = false;
+    for (const r of this.playRinging) pianoAudio.noteOff(r.midi);
+    this.playRinging = [];
+    this.syncControls();
+  }
+
+  private clearRecording(): void {
+    this.stopPlayback();
+    this.stopRecording();
+    this.recNotes = [];
+    this.syncControls();
+  }
+
+  private pumpPlayback(now: number): void {
+    if (!this.playing) return;
+    const elapsed = now - this.playStart;
+    while (this.playIdx < this.recNotes.length && this.recNotes[this.playIdx].at <= elapsed) {
+      const n = this.recNotes[this.playIdx];
+      this.playIdx += 1;
+      pianoAudio.noteOn(n.midi, 0.85);
+      this.flashUntil.set(n.midi, now + 0.22);
+      this.pushVisualNote(n.midi, MIDI_TO_VK_LABEL.get(n.midi) ?? '?');
+      this.playRinging.push({ midi: n.midi, offAt: n.at + n.dur });
+    }
+    for (let i = this.playRinging.length - 1; i >= 0; i--) {
+      if (this.playRinging[i].offAt <= elapsed) {
+        pianoAudio.noteOff(this.playRinging[i].midi);
+        this.playRinging.splice(i, 1);
+      }
+    }
+    if (this.playIdx >= this.recNotes.length && this.playRinging.length === 0) {
+      this.stopPlayback();
+    }
+  }
+
+  private syncControls(): void {
+    if (this.btnRec) {
+      this.btnRec.textContent = this.recording ? '■' : '●';
+      this.btnRec.classList.toggle('rec-on', this.recording);
+      this.btnRec.title = this.recording ? this.labels.stop : this.labels.record;
+    }
+    if (this.btnPlay) {
+      this.btnPlay.textContent = this.playing ? '■' : '▶';
+      this.btnPlay.classList.toggle('play-on', this.playing);
+      this.btnPlay.title = this.playing ? this.labels.stop : this.labels.play;
+      this.btnPlay.disabled = !this.playing && this.recNotes.length === 0;
+    }
+    if (this.btnClear) {
+      this.btnClear.title = this.labels.clear;
+      this.btnClear.disabled = this.recNotes.length === 0 && !this.recording;
+    }
+  }
+
   private ensureOverlay(): void {
     if (this.overlay) return;
+    if (!document.getElementById(CTRL_STYLE_ID)) {
+      const style = document.createElement('style');
+      style.id = CTRL_STYLE_ID;
+      style.textContent = CTRL_CSS;
+      document.head.appendChild(style);
+    }
+    const wrap = document.createElement('div');
+    wrap.id = 'performance-overlay';
+    wrap.style.cssText =
+      'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9990;pointer-events:none;';
+
     const c = document.createElement('canvas');
     c.id = 'performance-notation';
-    c.style.cssText =
-      'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9999;pointer-events:none;display:none;';
-    document.body.appendChild(c);
-    this.overlay = c;
+    c.style.display = 'block';
+    wrap.appendChild(c);
+
+    const ctrls = document.createElement('div');
+    ctrls.style.cssText = 'position:absolute;top:7px;right:10px;display:flex;gap:6px;pointer-events:none;';
+
+    this.btnRec = document.createElement('button');
+    this.btnRec.type = 'button';
+    this.btnRec.className = 'perf-ctrl-btn';
+    this.btnRec.textContent = '●';
+    this.btnRec.addEventListener('click', () => this.toggleRecord());
+
+    this.btnPlay = document.createElement('button');
+    this.btnPlay.type = 'button';
+    this.btnPlay.className = 'perf-ctrl-btn';
+    this.btnPlay.textContent = '▶';
+    this.btnPlay.addEventListener('click', () => this.togglePlay());
+
+    this.btnClear = document.createElement('button');
+    this.btnClear.type = 'button';
+    this.btnClear.className = 'perf-ctrl-btn';
+    this.btnClear.textContent = '✕';
+    this.btnClear.addEventListener('click', () => this.clearRecording());
+
+    ctrls.appendChild(this.btnRec);
+    ctrls.appendChild(this.btnPlay);
+    ctrls.appendChild(this.btnClear);
+    wrap.appendChild(ctrls);
+
+    document.body.appendChild(wrap);
+    this.overlay = wrap;
+    this.canvas = c;
     window.addEventListener('resize', () => this.fitCanvas());
     this.fitCanvas();
+    this.syncControls();
   }
 
   private fitCanvas(): void {
-    if (!this.overlay) return;
+    if (!this.canvas) return;
     const cssW = Math.round(Math.min(window.innerWidth * 0.94, 620));
     const cssH = 198;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
-    this.overlay.style.width = `${cssW}px`;
-    this.overlay.style.height = `${cssH}px`;
-    this.overlay.width = Math.round(cssW * dpr);
-    this.overlay.height = Math.round(cssH * dpr);
+    this.canvas.style.width = `${cssW}px`;
+    this.canvas.style.height = `${cssH}px`;
+    this.canvas.width = Math.round(cssW * dpr);
+    this.canvas.height = Math.round(cssH * dpr);
   }
 
   private startLoop(): void {
     if (this.rafId !== null) return;
     const tick = () => {
       this.rafId = requestAnimationFrame(tick);
+      this.pumpPlayback(performance.now() / 1000);
       this.draw();
     };
     this.rafId = requestAnimationFrame(tick);
@@ -144,7 +363,7 @@ export class PerformanceMode {
   }
 
   private draw(): void {
-    const c = this.overlay;
+    const c = this.canvas;
     if (!c) return;
     const ctx = c.getContext('2d');
     if (!ctx) return;
@@ -170,15 +389,39 @@ export class PerformanceMode {
     ctx.font = '600 12px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('🎹 演奏模式', 14, 17);
-    if (this.lastNoteName && now - this.lastNoteAt < 2.4) {
+    ctx.fillText(this.labels.title, 14, 17);
+
+    if (this.lastNoteName && now - this.lastNoteAt < 2.4 && !this.recording && !this.playing) {
       const age = now - this.lastNoteAt;
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - age / 2.4);
       ctx.fillStyle = '#7fb0ff';
-      ctx.font = '700 13px "Segoe UI", sans-serif';
-      ctx.textAlign = 'right';
-      ctx.fillText(this.lastNoteName, W - 14, 17);
+      ctx.font = '700 12px "Segoe UI", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(this.lastNoteName, 100, 17);
+      ctx.restore();
+    }
+
+    if (this.recording) {
+      const elapsed = now - this.recStart;
+      const pulse = 0.55 + 0.45 * Math.sin(now * 5.2);
+      ctx.save();
+      ctx.fillStyle = `rgba(229, 72, 77, ${pulse})`;
+      ctx.beginPath();
+      ctx.arc(104, 17, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255, 190, 192, 0.95)';
+      ctx.font = '700 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`REC ${elapsed.toFixed(1)}s · ${this.recNotes.length + this.recActive.size}`, 112, 17);
+      ctx.restore();
+    } else if (this.playing) {
+      const elapsed = now - this.playStart;
+      ctx.save();
+      ctx.fillStyle = 'rgba(141, 184, 255, 0.95)';
+      ctx.font = '700 10px "Segoe UI", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`▶ ${Math.min(elapsed, this.playTotal).toFixed(1)} / ${this.playTotal.toFixed(1)}s`, 100, 17);
       ctx.restore();
     }
 
@@ -282,6 +525,12 @@ export class PerformanceMode {
     }
 
     this.drawMiniPiano(ctx, W, 150, H - 162, now);
+
+    if (this.playing && this.playTotal > 0) {
+      const progress = Math.min(1, (now - this.playStart) / this.playTotal);
+      ctx.fillStyle = 'rgba(61, 139, 255, 0.85)';
+      ctx.fillRect(1, H - 3.5, (W - 2) * progress, 2.5);
+    }
 
     ctx.restore();
   }

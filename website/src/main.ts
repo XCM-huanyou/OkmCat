@@ -768,6 +768,17 @@ function initPlayground(): void {
     engine3d?.triggerSleepDemo();
   });
   performanceMode.isPrivacy = () => engine.privacyMode;
+  const syncPerfLabels = () => {
+    performanceMode.setLabels({
+      title: i18n.text['pg.perfPanelTitle'] ?? '🎹 演奏模式',
+      record: i18n.text['pg.perfRecord'] ?? '录制演奏',
+      play: i18n.text['pg.perfPlay'] ?? '播放演奏',
+      stop: i18n.text['pg.perfStop'] ?? '停止',
+      clear: i18n.text['pg.perfClear'] ?? '清除录音',
+    });
+  };
+  syncPerfLabels();
+  localeListeners.push(syncPerfLabels);
   document.getElementById('btn-perform-demo')?.addEventListener('click', () => {
     const next = !performanceMode.isActive();
     if (next) ensureCatForEmotion();
