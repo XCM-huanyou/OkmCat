@@ -222,15 +222,6 @@ function writeGhMetaCache(meta: GhMetaCache): void {
 }
 
 function applyGhMeta(meta: GhMetaCache): void {
-  if (typeof meta.stars === 'number') {
-    const sep = document.getElementById('github-stats-sep');
-    const txt = document.getElementById('github-stats-text');
-    if (sep && txt) {
-      sep.style.display = '';
-      txt.style.display = '';
-      txt.textContent = `★ ${meta.stars} Stars`;
-    }
-  }
   const tag = meta.tag ?? undefined;
   const ghAssets = Array.isArray(meta.assets) ? meta.assets : [];
   if (tag && tag !== LOCAL_MIRROR_VERSION && ghAssets.length >= 2) {
