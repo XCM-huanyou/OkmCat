@@ -76,6 +76,10 @@ class CatAudio {
     return zh[0] ?? null;
   }
 
+  private isChildVoice(v: SpeechSynthesisVoice | null): boolean {
+    return !!v && /xiaoyou|yunxia|child|kid|junior|少儿|儿童|童/i.test(v.name);
+  }
+
   private speakLove(): void {
     if (!('speechSynthesis' in window)) return;
     this.hookVoices();
@@ -83,10 +87,10 @@ class CatAudio {
     synth.cancel();
     const u = new SpeechSynthesisUtterance('爱你');
     u.lang = 'zh-CN';
-    u.pitch = 1.3;
-    u.rate = 0.5;
-    u.volume = 1;
     const voice = this.pickVoice();
+    u.pitch = this.isChildVoice(voice) ? 1.05 : 1.5;
+    u.rate = 0.65;
+    u.volume = 1;
     if (voice) u.voice = voice;
     synth.speak(u);
   }
@@ -98,10 +102,10 @@ class CatAudio {
     synth.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'zh-CN';
-    u.pitch = 1.3;
+    const voice = this.pickVoice();
+    u.pitch = this.isChildVoice(voice) ? 1.05 : 1.5;
     u.rate = rate;
     u.volume = 1;
-    const voice = this.pickVoice();
     if (voice) u.voice = voice;
     synth.speak(u);
   }
