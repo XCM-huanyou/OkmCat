@@ -1,6 +1,6 @@
 import './style.css';
 import { invoke } from '@tauri-apps/api/core';
-import { listen } from '@tauri-apps/api/event';
+import { listen, emit } from '@tauri-apps/api/event';
 import { DEFAULT_TAIL_KEY_IDS, type KeyboardOrientation, type TailKeyMode } from './catEngine';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
@@ -28,6 +28,7 @@ interface AppSettings {
   renderMode?: '2d' | '3d';
   collarColor?: 'none' | 'red' | 'blue' | 'pink' | 'green';
   headphoneMode?: 'auto' | 'on' | 'off';
+  performanceMode?: boolean;
 }
 
 interface UpdateInfo {
@@ -84,6 +85,7 @@ let settings: AppSettings = {
   renderMode: '3d',
   collarColor: 'red',
   headphoneMode: 'on',
+  performanceMode: false,
 };
 
 let catList: CatSkinConfig[] = [...DEFAULT_BUILTIN_CATS];
@@ -182,6 +184,7 @@ function syncUI(): void {
   setCheck('chk-mcp', settings.mcpEnabled);
   setCheck('chk-obs', Boolean(settings.obsEnabled));
   setCheck('chk-obs-hide', Boolean(settings.obsEnabled && settings.obsHidePet));
+  document.getElementById('perf-pill')?.classList.toggle('active', settings.performanceMode === true);
 
   if (btnObsHideEl) {
     btnObsHideEl.classList.toggle('hidden', !settings.obsEnabled);
@@ -533,6 +536,13 @@ async function bootstrap(): Promise<void> {
     }
 
     switch (target.dataset.action) {
+      case 'toggle-performance':
+        void applySettingsPatch({ performanceMode: !(settings.performanceMode === true) });
+        break;
+      case 'praise-me':
+        void emit('kuro-praise-me');
+        closeMenu();
+        break;
       case 'toggle-privacy':
         void applySettingsPatch({ privacyPasswordGuard: !(settings.privacyPasswordGuard !== false) });
         break;

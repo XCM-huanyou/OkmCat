@@ -611,6 +611,14 @@ async function confirmTailPicker(): Promise<void> {
   syncMenuUI();
 }
 
+function doPraiseMe(): void {
+  const reply = getPraiseReply('求夸');
+  showPraiseBubble(reply.text);
+  catAudio.speakText(reply.text);
+  if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
+  else engine.triggerCuriousDemo(2800);
+}
+
 async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
   settings = { ...settings, ...patch };
   syncMenuUI();
@@ -1120,12 +1128,15 @@ async function bootstrap(): Promise<void> {
     });
   }
 
+  await listen('kuro-praise-me', () => {
+    doPraiseMe();
+  });
+
   await listen<AppSettings>('kuro-settings', (ev) => {
     const prevLock = lastKnownLockState;
     settings = ev.payload;
     lastKnownLockState = settings.clickThroughLocked;
-    syncMenuUI();
-    if (prevLock !== null && prevLock !== settings.clickThroughLocked) {
+    syncMenuUI();    if (prevLock !== null && prevLock !== settings.clickThroughLocked) {
       if (settings.clickThroughLocked) {
         showUpdateToast(formatLockedToastText(false), {
           showUnlock: true,
@@ -1383,15 +1394,10 @@ async function bootstrap(): Promise<void> {
       case 'toggle-performance':
         void applySettingsPatch({ performanceMode: !(settings.performanceMode === true) });
         break;
-      case 'praise-me': {
-        const reply = getPraiseReply('求夸');
-        showPraiseBubble(reply.text);
-        catAudio.speakText(reply.text);
-        if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
-        else engine.triggerCuriousDemo(2800);
+      case 'praise-me':
+        doPraiseMe();
         closeContextMenu();
         break;
-      }
       case 'toggle-top':
         void applySettingsPatch({ alwaysOnTop: !settings.alwaysOnTop });
         break;
