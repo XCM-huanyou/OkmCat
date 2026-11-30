@@ -54,6 +54,9 @@ class CatAudio {
   private pickVoice(): SpeechSynthesisVoice | null {
     const zh = this.voicesCache.filter((v) => /zh|cmn/i.test(v.lang));
     const prefer = [
+      /xiaoyou/i,
+      /yunxia/i,
+      /child|kid|junior|少儿|儿童|童/i,
       /xiaoxiao.*natural|natural.*xiaoxiao/i,
       /xiaoyi.*natural|natural.*xiaoyi/i,
       /xiaoxiao/i,
@@ -78,9 +81,9 @@ class CatAudio {
     this.hookVoices();
     const synth = window.speechSynthesis;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance('爱你哦');
+    const u = new SpeechSynthesisUtterance('爱你');
     u.lang = 'zh-CN';
-    u.pitch = 1.65;
+    u.pitch = 1.3;
     u.rate = 0.5;
     u.volume = 1;
     const voice = this.pickVoice();
