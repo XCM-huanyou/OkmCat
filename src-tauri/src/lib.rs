@@ -250,6 +250,7 @@ pub struct AppState {
     pub settings: Arc<Mutex<AppSettings>>,
     pub menu_open: Arc<AtomicBool>,
     tail_picker_bounds: Arc<Mutex<Option<TailPickerBounds>>>,
+    perf_overlay_bounds: Arc<Mutex<Option<PerfOverlayBounds>>>,
     pub menu_creating: Arc<AtomicBool>,
     pub menu_opened_at: Arc<Mutex<Instant>>,
     pub dragging: Arc<AtomicBool>,
@@ -274,6 +275,12 @@ struct TailPickerBounds {
     toolbar: [f64; 4],
     keyboard: [f64; 4],
     close_button: [f64; 4],
+}
+
+#[derive(Clone, Copy, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct PerfOverlayBounds {
+    controls: [f64; 4],
 }
 
 #[tauri::command]
@@ -660,6 +667,11 @@ fn set_menu_open(state: State<'_, AppState>, open: bool) {
 #[tauri::command]
 fn set_tail_picker_bounds(state: State<'_, AppState>, bounds: Option<TailPickerBounds>) {
     *state.tail_picker_bounds.lock().unwrap() = bounds;
+}
+
+#[tauri::command]
+fn set_perf_overlay_bounds(state: State<'_, AppState>, bounds: Option<PerfOverlayBounds>) {
+    *state.perf_overlay_bounds.lock().unwrap() = bounds;
 }
 
 #[tauri::command]
@@ -1572,6 +1584,14 @@ fn tail_picker_captures_cursor(
             <= 1.0
 }
 
+fn perf_overlay_captures_cursor(bounds: Option<PerfOverlayBounds>, rx: f64, ry: f64) -> bool {
+    let Some(bounds) = bounds else {
+        return false;
+    };
+    let [left, top, right, bottom] = bounds.controls;
+    (left..=right).contains(&rx) && (top..=bottom).contains(&ry)
+}
+
 #[cfg(test)]
 mod tail_picker_hit_tests {
     use super::{tail_picker_captures_cursor, TailPickerBounds};
@@ -1613,6 +1633,7 @@ fn start_hit_test_loop(
     paused_guard: Arc<AtomicBool>,
 ) {
     let tail_picker_bounds = app.state::<AppState>().tail_picker_bounds.clone();
+    let perf_overlay_bounds = app.state::<AppState>().perf_overlay_bounds.clone();
     std::thread::spawn(move || {
         let mut last_ignore: Option<bool> = None;
         let mut last_cursor: (i32, i32) = (i32::MIN, i32::MIN);
@@ -1705,6 +1726,7 @@ fn start_hit_test_loop(
 
             let is_menu = menu_open.load(Ordering::Relaxed);
             let picker_bounds = *tail_picker_bounds.lock().unwrap();
+            let perf_bounds = *perf_overlay_bounds.lock().unwrap();
             let is_drag = dragging.load(Ordering::Relaxed);
             let is_banner = update_banner_open.load(Ordering::Relaxed);
 
@@ -1825,8 +1847,9 @@ fn start_hit_test_loop(
             let over_banner = is_banner && inside && ry <= banner_hit_ry_limit(win_log_h);
             let over_tail_picker =
                 inside && tail_picker_captures_cursor(picker_bounds, rx, ry, !is_win7_ulw);
+            let over_perf_overlay = inside && perf_overlay_captures_cursor(perf_bounds, rx, ry);
 
-            let should_ignore = if is_drag || over_banner || over_tail_picker {
+            let should_ignore = if is_drag || over_banner || over_tail_picker || over_perf_overlay {
                 false
             } else if effective_locked {
                 true
@@ -2209,6 +2232,7 @@ pub fn run() {
             settings: settings_arc,
             menu_open,
             tail_picker_bounds: Arc::new(Mutex::new(None)),
+            perf_overlay_bounds: Arc::new(Mutex::new(None)),
             menu_creating,
             menu_opened_at,
             dragging,
@@ -2402,6 +2426,7 @@ pub fn run() {
             preview_scale,
             set_menu_open,
             set_tail_picker_bounds,
+            set_perf_overlay_bounds,
             save_tail_picker_selection,
             set_dragging,
             start_pet_drag,

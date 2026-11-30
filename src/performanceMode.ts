@@ -81,10 +81,12 @@ const CTRL_CSS = `
 
 export class PerformanceMode {
   public isPrivacy: () => boolean = () => false;
+  public onControlsBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
 
   private active = false;
   private overlay: HTMLDivElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
+  private ctrlsEl: HTMLDivElement | null = null;
   private btnRec: HTMLButtonElement | null = null;
   private btnPlay: HTMLButtonElement | null = null;
   private btnClear: HTMLButtonElement | null = null;
@@ -125,6 +127,7 @@ export class PerformanceMode {
       if (this.overlay) this.overlay.style.display = 'block';
       this.syncControls();
       this.startLoop();
+      this.reportControlsBounds();
     } else {
       this.stopPlayback();
       this.stopRecording();
@@ -134,7 +137,27 @@ export class PerformanceMode {
       this.flashUntil.clear();
       this.stopLoop();
       if (this.overlay) this.overlay.style.display = 'none';
+      this.reportControlsBounds();
     }
+  }
+
+  private reportControlsBounds(): void {
+    if (!this.onControlsBoundsChanged) return;
+    if (!this.active || !this.ctrlsEl) {
+      this.onControlsBoundsChanged(null);
+      return;
+    }
+    requestAnimationFrame(() => {
+      if (!this.onControlsBoundsChanged) return;
+      if (!this.active || !this.ctrlsEl) {
+        this.onControlsBoundsChanged(null);
+        return;
+      }
+      const r = this.ctrlsEl.getBoundingClientRect();
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      this.onControlsBoundsChanged([r.left / w, r.top / h, r.right / w, r.bottom / h]);
+    });
   }
 
   public handleKeyDown(vk: number, repeat: boolean): boolean {
@@ -302,6 +325,7 @@ export class PerformanceMode {
 
     const ctrls = document.createElement('div');
     ctrls.style.cssText = 'position:absolute;top:7px;right:10px;display:flex;gap:6px;pointer-events:none;';
+    this.ctrlsEl = ctrls;
 
     this.btnRec = document.createElement('button');
     this.btnRec.type = 'button';
@@ -329,7 +353,10 @@ export class PerformanceMode {
     document.body.appendChild(wrap);
     this.overlay = wrap;
     this.canvas = c;
-    window.addEventListener('resize', () => this.fitCanvas());
+    window.addEventListener('resize', () => {
+      this.fitCanvas();
+      this.reportControlsBounds();
+    });
     this.fitCanvas();
     this.syncControls();
   }

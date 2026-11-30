@@ -427,6 +427,12 @@ function syncMenuUI(): void {
   }
   catAudio.setEnabled(settings.soundEnabled);
   performanceMode.isPrivacy = () => privacyActive;
+  performanceMode.onControlsBoundsChanged = (rect) => {
+    if (!isTauriRuntime) return;
+    void invoke('set_perf_overlay_bounds', {
+      bounds: rect ? { controls: rect } : null,
+    }).catch(() => {});
+  };
   performanceMode.setActive(settings.performanceMode === true);
   activateRenderEngine();
   if (tailPickerOpen) syncTailPickerSelection();
