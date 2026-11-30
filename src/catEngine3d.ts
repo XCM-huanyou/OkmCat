@@ -1848,7 +1848,7 @@ export class OkmCatEngine3D {
           : this.elapsed < this.curiousUntil
             ? '好奇大圆瞳 ✨'
             : this.petting
-              ? '被摸头咪咪叫 💛'
+              ? '被摸头说爱你 💛'
               : '原版黑猫 3D 态';
     return {
       mood,
