@@ -274,6 +274,23 @@
             <input id="web-scale-slider" class="scale-slider" type="range" min="20" max="150" step="1" value="100" aria-label="缩放比例 20% 到 150%" data-i18n-aria="pg.scaleAria" />
             <button class="scale-val-btn" id="web-scale-val" type="button" title="点击重置为 100%" data-i18n-title="pg.scaleResetTitle">100%</button>
           </div>
+
+          <div class="dock-row chat-row">
+            <span class="dock-label" data-i18n="pg.lblChat">夸夸聊天</span>
+            <div class="chat-box">
+              <div class="chat-log" id="chat-log"></div>
+              <div class="chat-input-row">
+                <input id="chat-input" class="chat-input" type="text" autocomplete="off" maxlength="60" placeholder="求夸、吐槽、分享好事… 我都接住" data-i18n-placeholder="pg.chatPlaceholder" />
+                <button class="chip-btn chat-send" id="btn-chat-send" type="button" data-i18n="pg.chatSend">发送</button>
+              </div>
+              <div class="chat-quick">
+                <button class="chat-quick-chip" type="button" data-chat-quick="快夸我一下" data-i18n="pg.chatQ1">快夸我一下</button>
+                <button class="chat-quick-chip" type="button" data-chat-quick="我今天有点难过" data-i18n="pg.chatQ2">我有点难过</button>
+                <button class="chat-quick-chip" type="button" data-chat-quick="我考试通过了！" data-i18n="pg.chatQ3">我考试过啦</button>
+                <button class="chat-quick-chip" type="button" data-chat-quick="加班到好晚" data-i18n="pg.chatQ4">加班好晚</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

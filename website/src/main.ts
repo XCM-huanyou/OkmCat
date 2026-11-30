@@ -7,6 +7,7 @@ import {
 } from '../../src/catEngine';
 import { catAudio } from '../../src/audio';
 import { performanceMode } from '../../src/performanceMode';
+import { getPraiseReply, showPraiseBubble } from '../../src/praiseBot';
 import { resolveKeyByVk, type KeyboardLayoutId } from '../../src/keyboardLayout';
 import { BUILTIN_WEB_CATS } from './builtinCats';
 import {
@@ -791,6 +792,47 @@ function initPlayground(): void {
       document.getElementById('btn-perform-demo')?.click();
     }
   });
+
+  const chatLog = document.getElementById('chat-log');
+  const chatInput = document.getElementById('chat-input') as HTMLInputElement | null;
+  const appendChat = (who: 'me' | 'cat', text: string) => {
+    if (!chatLog) return;
+    const row = document.createElement('div');
+    row.className = `chat-msg ${who}`;
+    const bubble = document.createElement('span');
+    bubble.className = 'chat-bubble';
+    bubble.textContent = who === 'cat' ? `🐱 ${text}` : text;
+    row.appendChild(bubble);
+    chatLog.appendChild(row);
+    while (chatLog.children.length > 30) chatLog.removeChild(chatLog.firstChild!);
+    chatLog.scrollTop = chatLog.scrollHeight;
+  };
+  const sendChat = (raw?: string) => {
+    const text = (raw ?? chatInput?.value ?? '').trim();
+    if (!text) return;
+    if (chatInput) chatInput.value = '';
+    appendChat('me', text);
+    const reply = getPraiseReply(text);
+    window.setTimeout(() => {
+      appendChat('cat', reply.text);
+      showPraiseBubble(reply.text);
+      catAudio.speakText(reply.text);
+      ensureCatForEmotion();
+      engine.triggerCuriousDemo(2600);
+      engine3d?.triggerCuriousDemo(2.6);
+    }, 380);
+  };
+  document.getElementById('btn-chat-send')?.addEventListener('click', () => sendChat());
+  chatInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      sendChat();
+    }
+  });
+  document.querySelectorAll<HTMLButtonElement>('[data-chat-quick]').forEach((btn) => {
+    btn.addEventListener('click', () => sendChat(btn.dataset.chatQuick ?? ''));
+  });
+  appendChat('cat', i18n.text['pg.chatHello'] ?? '你好呀！想被夸什么？');
 
   const scaleSlider = document.getElementById('web-scale-slider') as HTMLInputElement | null;
   const scaleValBtn = document.getElementById('web-scale-val');

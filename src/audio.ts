@@ -90,6 +90,21 @@ class CatAudio {
     if (voice) u.voice = voice;
     synth.speak(u);
   }
+
+  public speakText(text: string, rate = 0.9): void {
+    if (!this.enabled || !('speechSynthesis' in window)) return;
+    this.hookVoices();
+    const synth = window.speechSynthesis;
+    synth.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN';
+    u.pitch = 1.3;
+    u.rate = rate;
+    u.volume = 1;
+    const voice = this.pickVoice();
+    if (voice) u.voice = voice;
+    synth.speak(u);
+  }
 }
 
 export const catAudio = new CatAudio();

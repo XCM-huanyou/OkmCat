@@ -10,6 +10,7 @@ import {
 } from './catEngine';
 import { catAudio } from './audio';
 import { performanceMode } from './performanceMode';
+import { getPraiseReply, showPraiseBubble } from './praiseBot';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
   getKeyboardLayout,
@@ -1382,6 +1383,15 @@ async function bootstrap(): Promise<void> {
       case 'toggle-performance':
         void applySettingsPatch({ performanceMode: !(settings.performanceMode === true) });
         break;
+      case 'praise-me': {
+        const reply = getPraiseReply('求夸');
+        showPraiseBubble(reply.text);
+        catAudio.speakText(reply.text);
+        if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
+        else engine.triggerCuriousDemo(2800);
+        closeContextMenu();
+        break;
+      }
       case 'toggle-top':
         void applySettingsPatch({ alwaysOnTop: !settings.alwaysOnTop });
         break;
