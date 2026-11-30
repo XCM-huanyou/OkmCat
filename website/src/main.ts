@@ -6,6 +6,7 @@ import {
   type TailKeyMode,
 } from '../../src/catEngine';
 import { catAudio } from '../../src/audio';
+import { performanceMode } from '../../src/performanceMode';
 import { resolveKeyByVk, type KeyboardLayoutId } from '../../src/keyboardLayout';
 import { BUILTIN_WEB_CATS } from './builtinCats';
 import {
@@ -766,6 +767,13 @@ function initPlayground(): void {
     engine.triggerSleepDemo();
     engine3d?.triggerSleepDemo();
   });
+  performanceMode.isPrivacy = () => engine.privacyMode;
+  document.getElementById('btn-perform-demo')?.addEventListener('click', () => {
+    const next = !performanceMode.isActive();
+    if (next) ensureCatForEmotion();
+    performanceMode.setActive(next);
+    document.getElementById('btn-perform-demo')?.classList.toggle('active', next);
+  });
 
   const scaleSlider = document.getElementById('web-scale-slider') as HTMLInputElement | null;
   const scaleValBtn = document.getElementById('web-scale-val');
@@ -908,6 +916,7 @@ function initPlayground(): void {
       }
       engine.onKeyDown(vk, e.repeat);
       engine3d?.onKeyDown(vk, e.repeat);
+      performanceMode.handleKeyDown(vk, e.repeat);
     }
   });
 
@@ -917,6 +926,7 @@ function initPlayground(): void {
     if (vk !== null) {
       engine.onKeyUp(vk);
       engine3d?.onKeyUp(vk);
+      performanceMode.handleKeyUp(vk);
     }
   });
 

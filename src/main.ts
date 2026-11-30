@@ -9,6 +9,7 @@ import {
   type TailKeyMode,
 } from './catEngine';
 import { catAudio } from './audio';
+import { performanceMode } from './performanceMode';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
   getKeyboardLayout,
@@ -66,6 +67,7 @@ interface AppSettings {
   renderMode?: DesktopRenderMode;
   collarColor?: CollarColorId;
   headphoneMode?: HeadphoneMode;
+  performanceMode?: boolean;
 }
 
 type InputEvent =
@@ -170,6 +172,7 @@ let settings: AppSettings = {
   renderMode: '3d',
   collarColor: 'red',
   headphoneMode: 'on',
+  performanceMode: false,
 };
 
 let catList: CatSkinConfig[] = [...DEFAULT_BUILTIN_CATS];
@@ -342,6 +345,7 @@ function syncMenuUI(): void {
   setCheck('chk-bubbles', settings.showKeyBubbles);
   setCheck('chk-lock', settings.clickThroughLocked);
   setCheck('chk-sound', settings.soundEnabled);
+  setCheck('chk-performance', settings.performanceMode === true);
   setCheck('chk-top', settings.alwaysOnTop);
   setCheck('chk-autostart', settings.autostart);
   setCheck('chk-mcp', settings.mcpEnabled);
@@ -421,6 +425,8 @@ function syncMenuUI(): void {
     engine.setRenderScale(settings.scale);
   }
   catAudio.setEnabled(settings.soundEnabled);
+  performanceMode.isPrivacy = () => privacyActive;
+  performanceMode.setActive(settings.performanceMode === true);
   activateRenderEngine();
   if (tailPickerOpen) syncTailPickerSelection();
 }
@@ -861,8 +867,10 @@ function dispatchInputEvent(p: InputEvent): void {
       }
       if (active3d && engine3d) engine3d.onKeyDown(p.vk, p.repeat);
       else engine.onKeyDown(p.vk, p.repeat);
+      performanceMode.handleKeyDown(p.vk, p.repeat);
       break;
     case 'keyUp':
+      performanceMode.handleKeyUp(p.vk);
       if (active3d || tailPickerOpen) engine3d?.onKeyUp(p.vk);
       if (!active3d) {
         engine.onKeyUp(p.vk);
@@ -1370,6 +1378,9 @@ async function bootstrap(): Promise<void> {
         break;
       case 'toggle-sound':
         void applySettingsPatch({ soundEnabled: !settings.soundEnabled });
+        break;
+      case 'toggle-performance':
+        void applySettingsPatch({ performanceMode: !(settings.performanceMode === true) });
         break;
       case 'toggle-top':
         void applySettingsPatch({ alwaysOnTop: !settings.alwaysOnTop });
