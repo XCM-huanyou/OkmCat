@@ -4,6 +4,7 @@ import { listen, emit } from '@tauri-apps/api/event';
 import { DEFAULT_TAIL_KEY_IDS, type KeyboardOrientation, type TailKeyMode } from './catEngine';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
+import { getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
 
 interface AppSettings {
   x: number | null;
@@ -167,6 +168,11 @@ function renderBreedPills(): void {
     btn.classList.toggle('active', cat.id === settings.catBreed);
     breedPillsEl.appendChild(btn);
   }
+}
+
+async function refreshAuthUI(): Promise<void> {
+  const status = await getAuthStatus();
+  renderAuthAccount(status);
 }
 
 function syncUI(): void {
@@ -393,6 +399,9 @@ async function triggerManualUpdateCheck(): Promise<void> {
 }
 
 async function bootstrap(): Promise<void> {
+  wireAuthAccountModule(() => void refreshAuthUI());
+  void refreshAuthUI();
+
   if (isMacPlatform()) {
     const shortcutBtn = document.getElementById('btn-desktop-shortcut');
     if (shortcutBtn) shortcutBtn.classList.add('hidden');
@@ -607,6 +616,7 @@ async function bootstrap(): Promise<void> {
   await listen<AppSettings>('okm-settings', (ev) => {
     settings = ev.payload;
     syncUI();
+    void refreshAuthUI();
   });
 
   await listen<CatSkinConfig[]>('okm-cats', (ev) => {
@@ -650,6 +660,7 @@ async function bootstrap(): Promise<void> {
       renderFooterUpdateState();
       if (tabBodyEl) tabBodyEl.scrollTop = 0;
     } catch {}
+    void refreshAuthUI();
   });
 }
 

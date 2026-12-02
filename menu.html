@@ -6,10 +6,39 @@
     <title>OkmCat Menu</title>
   </head>
   <body class="menu-window-body">
-    <div id="context-menu" class="context-menu floating-side-menu tab-menu-layout">
+    <div id="context-menu" class="context-menu floating-side-menu tab-menu-layout auth-locked">
       <div class="menu-header-row">
-        <div class="menu-header" id="menu-header">💙 OkmCat OK蓝猫</div>
+        <div class="menu-account" id="menu-account">
+          <div class="account-avatar" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none" stroke-linecap="round">
+              <path d="M12 16 L9 5 L19 11 Z" fill="#3d8bff"/>
+              <path d="M36 16 L39 5 L29 11 Z" fill="#3d8bff"/>
+              <path d="M12.8 13.5 L11.4 8.4 L15.8 11.2 Z" fill="#dbe9ff"/>
+              <path d="M35.2 13.5 L36.6 8.4 L32.2 11.2 Z" fill="#dbe9ff"/>
+              <circle cx="24" cy="27" r="16" fill="#3d8bff"/>
+              <path d="M15 26 Q18 22.5 21 26" stroke="#0b2a5e" stroke-width="2.2" fill="none"/>
+              <path d="M27 26 Q30 22.5 33 26" stroke="#0b2a5e" stroke-width="2.2" fill="none"/>
+              <path d="M22.5 30.5 Q24 32 25.5 30.5" stroke="#0b2a5e" stroke-width="1.8" fill="none"/>
+              <path d="M10 28 L15 28.6 M10.5 31.5 L15.5 31" stroke="#0b2a5e" stroke-width="1.2"/>
+              <path d="M38 28 L33 28.6 M37.5 31.5 L32.5 31" stroke="#0b2a5e" stroke-width="1.2"/>
+            </svg>
+          </div>
+          <div class="account-info">
+            <div class="account-name" id="account-name">OkmCat OK蓝猫</div>
+            <div class="account-sub" id="account-sub">未登录 · 登录解锁全部配置</div>
+          </div>
+          <button class="account-btn" id="btn-auth" type="button" data-logged-in="0">登录</button>
+        </div>
         <button class="menu-close-btn" id="btn-close-menu" type="button" title="关闭菜单 (Esc)">×</button>
+      </div>
+      <div class="auth-form hidden" id="auth-form">
+        <input class="auth-input" id="auth-user" type="text" placeholder="用户名（≥2 字符）" maxlength="16" autocomplete="off" />
+        <input class="auth-input" id="auth-pass" type="password" placeholder="密码（≥4 位）" maxlength="32" />
+        <div class="auth-actions">
+          <button class="auth-submit" id="btn-auth-login" type="button">登录</button>
+          <button class="auth-submit secondary" id="btn-auth-register" type="button">注册</button>
+        </div>
+        <div class="auth-error hidden" id="auth-error"></div>
       </div>
 
       <div class="menu-tabs" role="tablist" aria-label="设置分类">
@@ -35,8 +64,9 @@
             <span class="menu-scale-label">角色外观（支持 MCP 定制）</span>
             <div class="breed-pills" id="breed-pills"></div>
           </div>
+          <div class="auth-lock-notice">🔒 登录后解锁下方全部配置</div>
 
-          <div class="menu-scale-row" id="render-mode-row">
+          <div class="menu-scale-row" id="render-mode-row" data-auth-gated>
             <span class="menu-scale-label">视觉模式（可选 3D / 2D）</span>
             <div class="kb-pills">
               <button class="kb-pill active" data-rendermode="3d" type="button" title="Three.js 真 3D 体积光影手办">✨ 3D 立体</button>
@@ -44,7 +74,7 @@
             </div>
           </div>
 
-          <div class="menu-scale-row" id="collar-row">
+          <div class="menu-scale-row" id="collar-row" data-auth-gated>
             <span class="menu-scale-label">3D 项圈铃铛</span>
             <div class="collar-pills">
               <button class="kb-pill active" data-collar="none" type="button">无</button>
@@ -55,7 +85,7 @@
             </div>
           </div>
 
-          <div class="menu-scale-row" id="headphone-row">
+          <div class="menu-scale-row" id="headphone-row" data-auth-gated>
             <span class="menu-scale-label">电竞耳机</span>
             <div class="render-mode-pills">
               <button class="kb-pill active" data-headphonemode="off" type="button" title="不戴耳机">关闭</button>
@@ -66,34 +96,34 @@
 
           <div class="menu-sep"></div>
 
-          <button class="menu-item" data-action="toggle-privacy" title="检测到输入密码时猫猫自动闭眼、大肥鱼双手捂眼并隐藏全部按键">
+          <button class="menu-item" data-auth-gated data-action="toggle-privacy" title="检测到输入密码时猫猫自动闭眼、大肥鱼双手捂眼并隐藏全部按键">
             <span>输密码自动闭眼防偷窥</span>
             <span class="menu-check" id="chk-privacy">✓</span>
           </button>
-          <button class="menu-item" data-action="toggle-bubbles">
+          <button class="menu-item" data-auth-gated data-action="toggle-bubbles">
             <span>悬浮按键气泡</span>
             <span class="menu-check" id="chk-bubbles">✓</span>
           </button>
-          <button class="menu-item" data-action="toggle-lock" id="btn-toggle-lock" title="开启后重启保持锁定，按住 Alt 或在托盘可随时解锁">
+          <button class="menu-item" data-auth-gated data-action="toggle-lock" id="btn-toggle-lock" title="开启后重启保持锁定，按住 Alt 或在托盘可随时解锁">
             <span id="lbl-toggle-lock">锁定鼠标穿透（Alt 解锁）</span>
             <span class="menu-check" id="chk-lock"></span>
           </button>
-          <button class="menu-item" data-action="toggle-sound">
+          <button class="menu-item" data-auth-gated data-action="toggle-sound">
             <span>摸头说我在·呼噜</span>
             <span class="menu-check" id="chk-sound">✓</span>
           </button>
-          <button class="menu-item" data-action="toggle-top">
+          <button class="menu-item" data-auth-gated data-action="toggle-top">
             <span>始终置顶显示</span>
             <span class="menu-check" id="chk-top">✓</span>
           </button>
-          <button class="menu-item" data-action="toggle-autostart">
+          <button class="menu-item" data-auth-gated data-action="toggle-autostart">
             <span>开机自动启动</span>
             <span class="menu-check" id="chk-autostart"></span>
           </button>
         </div>
 
         <div class="tab-panel hidden" data-tab-panel="system">
-          <div class="menu-scale-row">
+          <div class="menu-scale-row" data-auth-gated>
             <span class="menu-scale-label">键盘配列与方向</span>
             <div class="kb-pills">
               <button class="kb-pill active" data-kblayout="65" type="button">65% 紧凑</button>
@@ -105,7 +135,7 @@
             </div>
           </div>
 
-          <div class="menu-scale-row">
+          <div class="menu-scale-row" data-auth-gated>
             <div class="scale-header">
               <span class="menu-scale-label">尾巴拍键模式</span>
               <span class="tail-mode-badge" id="tail-mode-badge">智能第三只手</span>
@@ -122,7 +152,7 @@
             </button>
           </div>
 
-          <div class="menu-scale-row">
+          <div class="menu-scale-row" data-auth-gated>
             <div class="scale-header">
               <span class="menu-scale-label">尺寸缩放</span>
               <button class="scale-value-btn" id="scale-value" type="button" title="点击复位 100%">100%</button>

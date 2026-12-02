@@ -185,6 +185,12 @@ pub struct AppSettings {
     pub headphone_mode: String,
     #[serde(default)]
     pub performance_mode: bool,
+    #[serde(default)]
+    pub auth_user: Option<String>,
+    #[serde(default)]
+    pub auth_pass_hash: Option<String>,
+    #[serde(default)]
+    pub auth_logged_in: bool,
 }
 
 impl Default for AppSettings {
@@ -217,6 +223,9 @@ impl Default for AppSettings {
             collar_color: default_collar_color(),
             headphone_mode: default_headphone_mode(),
             performance_mode: false,
+            auth_user: None,
+            auth_pass_hash: None,
+            auth_logged_in: false,
         }
     }
 }

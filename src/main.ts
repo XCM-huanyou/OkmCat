@@ -11,6 +11,7 @@ import {
 import { catAudio } from './audio';
 import { performanceMode } from './performanceMode';
 import { getPraiseReply, showPraiseBubble } from './praiseBot';
+import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
   getKeyboardLayout,
@@ -632,6 +633,11 @@ function doPraiseMe(): void {
   else engine.triggerCuriousDemo(2800);
 }
 
+async function refreshAuthUI(): Promise<void> {
+  const status = await getAuthStatus();
+  renderAuthAccount(status);
+}
+
 async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
   settings = { ...settings, ...patch };
   syncMenuUI();
@@ -1145,11 +1151,16 @@ async function bootstrap(): Promise<void> {
     doPraiseMe();
   });
 
+  wireAuthAccountModule(() => void refreshAuthUI());
+  void refreshAuthUI();
+
   await listen<AppSettings>('okm-settings', (ev) => {
     const prevLock = lastKnownLockState;
     settings = ev.payload;
     lastKnownLockState = settings.clickThroughLocked;
-    syncMenuUI();    if (prevLock !== null && prevLock !== settings.clickThroughLocked) {
+    syncMenuUI();
+    void refreshAuthUI();
+    if (prevLock !== null && prevLock !== settings.clickThroughLocked) {
       if (settings.clickThroughLocked) {
         showUpdateToast(formatLockedToastText(false), {
           showUnlock: true,

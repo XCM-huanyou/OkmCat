@@ -674,6 +674,102 @@ fn set_perf_overlay_bounds(state: State<'_, AppState>, bounds: Option<PerfOverla
     *state.perf_overlay_bounds.lock().unwrap() = bounds;
 }
 
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct AuthStatus {
+    logged_in: bool,
+    user: Option<String>,
+}
+
+fn hash_pass(user: &str, pass: &str) -> String {
+    let salt = format!("okmcat-auth:{}:", user);
+    let mut h: u64 = 0xcbf29ce484222325;
+    for round in 0u32..8 {
+        for b in salt
+            .as_bytes()
+            .iter()
+            .chain(pass.as_bytes())
+            .chain(round.to_le_bytes().iter())
+        {
+            h ^= *b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+    }
+    format!("{:016x}", h)
+}
+
+#[tauri::command]
+fn auth_status(state: State<'_, AppState>) -> AuthStatus {
+    let s = state.settings.lock().unwrap();
+    AuthStatus {
+        logged_in: s.auth_logged_in,
+        user: s.auth_user.clone(),
+    }
+}
+
+#[tauri::command]
+fn auth_register(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    user: String,
+    pass: String,
+) -> Result<(), String> {
+    let user = user.trim().to_string();
+    if user.len() < 2 {
+        return Err("用户名至少 2 个字符".into());
+    }
+    if pass.len() < 4 {
+        return Err("密码至少 4 位".into());
+    }
+    let mut s = state.settings.lock().unwrap();
+    if s.auth_user.is_some() {
+        return Err("本机已注册过账号，请直接登录".into());
+    }
+    s.auth_pass_hash = Some(hash_pass(&user, &pass));
+    s.auth_user = Some(user.clone());
+    s.auth_logged_in = true;
+    let snapshot = s.clone();
+    drop(s);
+    config::save_settings(&snapshot);
+    let _ = app.emit("okm-settings", snapshot);
+    Ok(())
+}
+
+#[tauri::command]
+fn auth_login(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    user: String,
+    pass: String,
+) -> Result<(), String> {
+    let user = user.trim().to_string();
+    let mut s = state.settings.lock().unwrap();
+    let ok = match (&s.auth_user, &s.auth_pass_hash) {
+        (Some(u), Some(h)) => *u == user && *h == hash_pass(u, &pass),
+        _ => false,
+    };
+    if !ok {
+        return Err("用户名或密码错误，或未注册".into());
+    }
+    s.auth_logged_in = true;
+    let snapshot = s.clone();
+    drop(s);
+    config::save_settings(&snapshot);
+    let _ = app.emit("okm-settings", snapshot);
+    Ok(())
+}
+
+#[tauri::command]
+fn auth_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    let mut s = state.settings.lock().unwrap();
+    s.auth_logged_in = false;
+    let snapshot = s.clone();
+    drop(s);
+    config::save_settings(&snapshot);
+    let _ = app.emit("okm-settings", snapshot);
+    Ok(())
+}
+
 #[tauri::command]
 fn save_tail_picker_selection(
     app: AppHandle,
@@ -2427,6 +2523,10 @@ pub fn run() {
             set_menu_open,
             set_tail_picker_bounds,
             set_perf_overlay_bounds,
+            auth_status,
+            auth_register,
+            auth_login,
+            auth_logout,
             save_tail_picker_selection,
             set_dragging,
             start_pet_drag,
