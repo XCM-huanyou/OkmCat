@@ -474,6 +474,7 @@ function syncMenuUI(): void {
     }).catch(() => {});
   };
   snackBag.onFeedRequest = (kind) => {
+    catAudio.muteLoveFor(6000);
     if (!typingRewards.consume(kind)) {
       snackBag.say(
         kind === 'candy'
@@ -490,6 +491,7 @@ function syncMenuUI(): void {
   };
   typingRewards.onChanged = (stats) => snackBag.setStats(stats);
   snackBag.setStats(typingRewards.getStats());
+  snackBag.onOpenChanged = (open) => catAudio.setLoveMuted(open);
   snackBag.onBoundsChanged = (rect) => {
     if (!isTauriRuntime) return;
     void invoke('set_snack_overlay_bounds', {

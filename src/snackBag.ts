@@ -39,6 +39,7 @@ const POS_KEY = 'okm-snack-bag-pos';
 export class SnackBag {
   public onFeedRequest: ((kind: SnackKind) => void) | null = null;
   public onBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
+  public onOpenChanged: ((open: boolean) => void) | null = null;
 
   private overlay: HTMLDivElement | null = null;
   private bagBtn: HTMLButtonElement | null = null;
@@ -186,6 +187,7 @@ export class SnackBag {
     } else if (this.panelEl) {
       this.panelEl.style.display = 'none';
     }
+    this.onOpenChanged?.(open);
     this.reportBounds();
   }
 

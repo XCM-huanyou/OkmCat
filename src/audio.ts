@@ -194,13 +194,24 @@ class CatAudio {
   }
 
   private petPhrase = '我在';
+  private loveMuted = false;
+  private loveMuteUntil = 0;
 
   public setPetPhrase(phrase: string): void {
     const p = phrase.trim();
     this.petPhrase = p || '我在';
   }
 
+  public setLoveMuted(muted: boolean): void {
+    this.loveMuted = muted;
+  }
+
+  public muteLoveFor(ms: number): void {
+    this.loveMuteUntil = Math.max(this.loveMuteUntil, performance.now() + ms);
+  }
+
   private speakLove(): void {
+    if (this.loveMuted || performance.now() < this.loveMuteUntil) return;
     if (!('speechSynthesis' in window)) return;
     this.hookVoices();
     const synth = window.speechSynthesis;
