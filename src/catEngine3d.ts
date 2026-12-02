@@ -2012,11 +2012,12 @@ export class OkmCatEngine3D {
         const catBottomY = this.catRoot.position.y - 0.15;
         const fitDist = ((headTopY - catBottomY) * h) / (2 * tanHalfFov * Math.max(60, h - 8 - r));
         dist = Math.max(dist, fitDist);
-        anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
+        const topLimit = 1 - (2 * r) / h;
         const bottomLimit = -0.93;
         const headPt = new THREE.Vector3(this.camAnchor.x, headTopY, this.camAnchor.z);
         const kbPt = new THREE.Vector3(0.24, 0, 1.62);
-        for (let i = 0; i < 4; i++) {
+        anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
+        for (let i = 0; i < 5; i++) {
           this.camera.position.set(
             this.camAnchor.x + Math.sin(az) * Math.cos(el) * dist,
             anchorY + Math.sin(el) * dist,
@@ -2024,15 +2025,17 @@ export class OkmCatEngine3D {
           );
           this.camera.lookAt(this.camAnchor.x, anchorY, this.camAnchor.z);
           this.camera.updateMatrixWorld();
-          const kbNdcY = kbPt.clone().project(this.camera).y;
-          if (kbNdcY >= bottomLimit) break;
           const headNdcY = headPt.clone().project(this.camera).y;
-          const need = (headNdcY - kbNdcY) / Math.max(0.05, headNdcY - bottomLimit);
-          dist *= clamp(need, 1.02, 1.6);
-          anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
-          if (need <= 1.001) break;
+          const kbNdcY = kbPt.clone().project(this.camera).y;
+          anchorY += (headNdcY - topLimit) * dist * tanHalfFov;
+          if (kbNdcY < bottomLimit) {
+            const headAfter = Math.min(headNdcY, topLimit);
+            const need = (headAfter - kbNdcY) / Math.max(0.05, headAfter - bottomLimit);
+            dist *= clamp(need, 1.0, 1.6);
+          } else if (Math.abs(headNdcY - topLimit) < 0.01) {
+            break;
+          }
         }
-        anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
       }
       this.camera.position.set(
         this.camAnchor.x + Math.sin(az) * Math.cos(el) * dist,

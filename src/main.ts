@@ -263,6 +263,7 @@ function syncEngine3DState(): void {
   engine3d.setTailKeyConfig(tailMode, tailIds);
   engine3d.setPrivacyMode(privacyActive);
   engine3d.setAudioPriority(performanceMode.isActive());
+  engine3d.setTopReserved(performanceMode.isActive() ? performanceMode.getPanelBottom() : 0);
   engine3d.resize();
 }
 
