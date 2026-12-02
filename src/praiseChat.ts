@@ -17,6 +17,12 @@ type SpeechRecognitionLike = {
 const OKM_ICON_SVG =
   '<svg viewBox="0 0 48 48" fill="none" stroke-linecap="round"><path d="M12 16 L9 5 L19 11 Z" fill="#3d8bff"/><path d="M36 16 L39 5 L29 11 Z" fill="#3d8bff"/><path d="M12.8 13.5 L11.4 8.4 L15.8 11.2 Z" fill="#dbe9ff"/><path d="M35.2 13.5 L36.6 8.4 L32.2 11.2 Z" fill="#dbe9ff"/><circle cx="24" cy="27" r="16" fill="#3d8bff"/><path d="M15 26 Q18 22.5 21 26" stroke="#0b2a5e" stroke-width="2.2" fill="none"/><path d="M27 26 Q30 22.5 33 26" stroke="#0b2a5e" stroke-width="2.2" fill="none"/><path d="M22.5 30.5 Q24 32 25.5 30.5" stroke="#0b2a5e" stroke-width="1.8" fill="none"/><path d="M10 28 L15 28.6 M10.5 31.5 L15.5 31" stroke="#0b2a5e" stroke-width="1.2"/><path d="M38 28 L33 28.6 M37.5 31.5 L32.5 31" stroke="#0b2a5e" stroke-width="1.2"/></svg>';
 
+const MIC_ICON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 10.5a6.5 6.5 0 0 0 13 0"/><line x1="12" y1="17" x2="12" y2="20.5"/><line x1="8.5" y1="20.5" x2="15.5" y2="20.5"/></svg>';
+
+const SEND_ICON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 3 10.5 13.5"/><path d="M21 3 14 21l-3.5-7.5L3 10z"/></svg>';
+
 const CHAT_STYLE_ID = 'praise-chat-style';
 const CHAT_CSS = `
 .praise-chat-panel{width:min(92vw,340px);border-radius:16px;background:linear-gradient(170deg,rgba(15,22,40,.96),rgba(8,12,24,.97));border:1px solid rgba(96,148,255,.28);box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 34px rgba(61,139,255,.1),inset 0 1px 0 rgba(160,196,255,.1);overflow:hidden;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
@@ -25,9 +31,11 @@ const CHAT_CSS = `
 .praise-chat-head .okm-title-icon svg{width:100%;height:100%;}
 .praise-chat-close{margin-left:auto;width:22px;height:22px;border-radius:50%;border:1px solid rgba(112,156,255,.32);background:rgba(20,30,52,.92);color:#cdd9f2;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s;}
 .praise-chat-close:hover{background:rgba(229,72,77,.25);color:#ff9a9e;border-color:rgba(255,154,158,.5);}
-.praise-chat-log{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:10px 12px;scrollbar-width:thin;}
-.praise-chat-log::-webkit-scrollbar{width:4px;}
-.praise-chat-log::-webkit-scrollbar-thumb{background:rgba(61,139,255,.3);border-radius:4px;}
+.praise-chat-log{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:10px 12px;scrollbar-width:thin;scrollbar-color:rgba(97,165,255,.45) rgba(120,160,255,.06);}
+.praise-chat-log::-webkit-scrollbar{width:5px;}
+.praise-chat-log::-webkit-scrollbar-track{background:rgba(120,160,255,.06);border-radius:99px;}
+.praise-chat-log::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(97,165,255,.55),rgba(61,139,255,.3));border-radius:99px;border:1px solid rgba(160,200,255,.18);}
+.praise-chat-log::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(141,190,255,.85),rgba(61,139,255,.5));box-shadow:0 0 8px rgba(61,139,255,.45);}
 .praise-msg{display:flex;}
 .praise-msg.me{justify-content:flex-end;}
 .praise-bubble{max-width:84%;padding:6px 11px;border-radius:12px;font-size:12.5px;line-height:1.55;word-break:break-word;}
@@ -39,6 +47,7 @@ const CHAT_CSS = `
 .praise-input{flex:1;min-width:0;background:rgba(120,160,255,.08);border:1px solid rgba(120,160,255,.25);border-radius:999px;padding:7px 13px;color:#eef4ff;font-family:inherit;font-size:12.5px;outline:none;transition:border-color .16s,box-shadow .16s;}
 .praise-input:focus{border-color:rgba(97,165,255,.65);box-shadow:0 0 10px rgba(61,139,255,.2);}
 .praise-icon-btn{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(112,156,255,.35);background:rgba(20,30,52,.92);color:#cdd9f2;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s;}
+.praise-icon-btn svg{width:15px;height:15px;}
 .praise-icon-btn:hover{background:rgba(61,139,255,.3);color:#fff;}
 .praise-icon-btn.rec{background:#e5484d;border-color:#ff9a9e;color:#fff;animation:praiseRecPulse 1.1s ease-in-out infinite;}
 .praise-icon-btn.send{background:linear-gradient(135deg,#3d8bff,#2b6de0);border-color:rgba(141,190,255,.6);color:#fff;}
@@ -110,7 +119,7 @@ export class PraiseChat {
 
     const head = document.createElement('div');
     head.className = 'praise-chat-head';
-    head.innerHTML = `<span class="okm-title-icon">${OKM_ICON_SVG}</span><span>夸夸聊天</span>`;
+    head.innerHTML = `<span class="okm-title-icon">${OKM_ICON_SVG}</span><span>OK夸夸你</span>`;
     const closeBtn = document.createElement('button');
     closeBtn.className = 'praise-chat-close';
     closeBtn.type = 'button';
@@ -140,7 +149,7 @@ export class PraiseChat {
     this.micBtn = document.createElement('button');
     this.micBtn.className = 'praise-icon-btn';
     this.micBtn.type = 'button';
-    this.micBtn.textContent = '🎤';
+    this.micBtn.innerHTML = MIC_ICON_SVG;
     this.micBtn.title = '语音输入（点我说话）';
     this.micBtn.addEventListener('click', () => this.toggleVoice());
     const SR =
@@ -154,7 +163,7 @@ export class PraiseChat {
     const sendBtn = document.createElement('button');
     sendBtn.className = 'praise-icon-btn send';
     sendBtn.type = 'button';
-    sendBtn.textContent = '➤';
+    sendBtn.innerHTML = SEND_ICON_SVG;
     sendBtn.title = '发送';
     sendBtn.addEventListener('click', () => this.send(this.inputEl?.value ?? ''));
 
