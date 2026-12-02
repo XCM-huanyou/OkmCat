@@ -490,7 +490,6 @@ function syncMenuUI(): void {
   };
   typingRewards.onChanged = (stats) => snackBag.setStats(stats);
   snackBag.setStats(typingRewards.getStats());
-  snackBag.anchorProvider = () => (active3d && engine3d ? engine3d.getMicScreenPos() : null);
   snackBag.onBoundsChanged = (rect) => {
     if (!isTauriRuntime) return;
     void invoke('set_snack_overlay_bounds', {

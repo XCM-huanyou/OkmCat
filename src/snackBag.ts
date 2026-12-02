@@ -13,8 +13,8 @@ const SNACK_CSS = `
 .snack-stats{font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#9db9e8;padding:2px 6px 4px;letter-spacing:.3px;}
 .snack-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:99px;background:linear-gradient(160deg,#ff8fb0,#e5484d);color:#fff;font:700 10.5px/1 "Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 8px rgba(229,72,77,.5),inset 0 1px 0 rgba(255,255,255,.4);pointer-events:none;}
 @keyframes snackPop{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
-.snack-say{position:fixed;left:0;top:0;width:max-content;max-width:190px;padding:7px 12px;border-radius:12px;border-bottom-left-radius:4px;background:rgba(240,247,255,.97);color:#1d3a6b;font:600 12.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(10,25,60,.4);word-break:break-word;animation:snackSay .18s ease;pointer-events:none;}
-@keyframes snackSay{from{transform:translateY(6px);opacity:0;}to{transform:translateY(0);opacity:1;}}
+.snack-say{position:fixed;left:0;top:0;z-index:9993;width:max-content;max-width:190px;padding:7px 12px;border-radius:12px;border-bottom-left-radius:4px;background:rgba(240,247,255,.97);color:#1d3a6b;font:600 12.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(10,25,60,.4);word-break:break-word;pointer-events:none;animation:snackFloatUp 2.4s ease-out forwards;}
+@keyframes snackFloatUp{0%{transform:translate(-50%,-100%);opacity:0;}10%{opacity:1;}65%{transform:translate(-50%,calc(-100% - 22px));opacity:1;}100%{transform:translate(-50%,calc(-100% - 46px));opacity:0;}}
 `;
 
 const FOOD_PHRASES = [
@@ -39,7 +39,6 @@ const POS_KEY = 'okm-snack-bag-pos';
 export class SnackBag {
   public onFeedRequest: ((kind: SnackKind) => void) | null = null;
   public onBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
-  public anchorProvider: (() => { x: number; y: number } | null) | null = null;
 
   private overlay: HTMLDivElement | null = null;
   private bagBtn: HTMLButtonElement | null = null;
@@ -268,30 +267,27 @@ export class SnackBag {
     this.sayEl.textContent = text;
     this.placeSay();
     this.sayEl.style.display = 'block';
+    this.sayEl.style.animation = 'none';
+    void this.sayEl.offsetWidth;
+    this.sayEl.style.animation = '';
     if (this.sayTimer !== null) window.clearTimeout(this.sayTimer);
     this.sayTimer = window.setTimeout(() => {
       if (this.sayEl) this.sayEl.style.display = 'none';
       this.sayTimer = null;
-    }, 3000);
+    }, 2450);
   }
 
   private placeSay(): void {
-    if (!this.sayEl) return;
-    const anchor = this.anchorProvider?.() ?? null;
-    if (anchor) {
-      const w = Math.max(1, window.innerWidth);
-      const x = Math.min(Math.max(8, anchor.x + 14), Math.max(8, w - 200));
-      this.sayEl.style.left = `${Math.round(x)}px`;
-      this.sayEl.style.top = `${Math.round(anchor.y - 6)}px`;
-      this.sayEl.style.transform = 'translateY(-100%)';
-      return;
+    if (!this.sayEl || !this.bagBtn) return;
+    const bagR = this.bagBtn.getBoundingClientRect();
+    let anchorTop = bagR.top;
+    if (this.open && this.panelEl) {
+      anchorTop = this.panelEl.getBoundingClientRect().top;
     }
-    const r = this.bagBtn?.getBoundingClientRect();
-    if (r) {
-      this.sayEl.style.left = `${Math.round(r.left - 8)}px`;
-      this.sayEl.style.top = `${Math.round(r.top - 6)}px`;
-      this.sayEl.style.transform = 'translate(-100%, -100%)';
-    }
+    const w = Math.max(1, window.innerWidth);
+    const cx = Math.min(Math.max(100, bagR.left + bagR.width / 2), Math.max(100, w - 100));
+    this.sayEl.style.left = `${Math.round(cx)}px`;
+    this.sayEl.style.top = `${Math.round(anchorTop - 10)}px`;
   }
 
   private scheduleReportBounds(): void {
