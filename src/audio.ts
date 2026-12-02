@@ -198,7 +198,7 @@ class CatAudio {
     this.hookVoices();
     const synth = window.speechSynthesis;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance('爱你');
+    const u = new SpeechSynthesisUtterance('我在');
     u.lang = 'zh-CN';
     const voice = this.pickVoice();
     u.pitch = this.isChildVoice(voice) ? 1.05 : 1.5;

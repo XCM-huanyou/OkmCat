@@ -134,7 +134,7 @@ fn tool_definitions() -> Value {
         },
         {
             "name": "get_settings",
-            "description": "Read current OkmCat desktop pet settings (active cat, scale, bubbles, petting I-love-you voice, always-on-top, click-through lock, MCP status).",
+            "description": "Read current OkmCat desktop pet settings (active cat, scale, bubbles, petting I'm-here voice, always-on-top, click-through lock, MCP status).",
             "inputSchema": {
                 "type": "object",
                 "properties": {},
