@@ -12,7 +12,7 @@ import { catAudio } from './audio';
 import { performanceMode } from './performanceMode';
 import { getPraiseReply, showPraiseBubble } from './praiseBot';
 import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
-import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
+import { DEFAULT_BUILTIN_CATS, CAT_ICON_SVG, type CatSkinConfig } from './catSkins';
 import {
   getKeyboardLayout,
   resolveKeyByVk,
@@ -317,8 +317,10 @@ function renderBreedPills(): void {
     const btn = document.createElement('button');
     btn.className = 'breed-pill';
     btn.dataset.breed = cat.id;
-    const emoji = cat.emoji ? `${cat.emoji} ` : '🐱 ';
-    btn.textContent = `${emoji}${cat.name}`;
+    btn.innerHTML = CAT_ICON_SVG;
+    const label = document.createElement('span');
+    label.textContent = cat.name;
+    btn.appendChild(label);
     const accent = cat.accentColor || '#3d8bff';
     btn.style.setProperty('--pill-accent', accent);
     btn.classList.toggle('active', cat.id === settings.catBreed);

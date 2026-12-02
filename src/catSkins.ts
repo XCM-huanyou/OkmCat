@@ -9,6 +9,9 @@ export interface CatSpot {
   opacity?: number;
 }
 
+export const CAT_ICON_SVG =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9.5 4 4.5l4.5 2M18.5 9.5 20 4.5l-4.5 2"/><circle cx="12" cy="13.5" r="7"/><path d="M9.5 13h.01M14.5 13h.01"/><path d="M11 15.5q1 1 2 0"/></svg>';
+
 export type CatPattern = 'solid' | 'bicolor' | 'tuxedo' | 'tabby' | 'calico' | 'siamese';
 
 export interface CatSkinConfig {

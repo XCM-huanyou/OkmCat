@@ -1352,3 +1352,29 @@ html.win7-ulw-mode .floating-side-menu {
 .auth-pane.hidden {
   display: none;
 }
+
+.menu-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.menu-tab-btn svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+
+.breed-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.breed-pill svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
