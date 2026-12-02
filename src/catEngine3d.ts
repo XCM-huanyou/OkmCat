@@ -1468,7 +1468,9 @@ export class OkmCatEngine3D {
       : this.sleepAmt > 0.95
         ? 85
         : 55;
-    const sleepMs = Math.max(4, Math.round(targetMs - workMs - this.vsyncMs * 0.35));
+    const sleepMs = this.audioPriority
+      ? Math.max(160, Math.round(targetMs - workMs - this.vsyncMs * 0.35))
+      : Math.max(4, Math.round(targetMs - workMs - this.vsyncMs * 0.35));
 
     this.rafId = null;
     this.isIdlePacing = !busy;
@@ -1575,7 +1577,10 @@ export class OkmCatEngine3D {
   }
 
   public setAudioPriority(on: boolean): void {
+    if (this.audioPriority === on) return;
     this.audioPriority = on;
+    this.renderer.setPixelRatio(on ? 0.5 : Math.min(1.5, window.devicePixelRatio || 1));
+    this.resize();
   }
 
   public onPrivacyTyping(): void {
