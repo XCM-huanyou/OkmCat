@@ -1410,3 +1410,13 @@ html.win7-ulw-mode .floating-side-menu {
   object-fit: cover;
   border-radius: 50%;
 }
+
+.tab-body .kb-pill,
+.tab-body .breed-pill {
+  border-color: transparent;
+}
+
+.tab-body .kb-pill:hover,
+.tab-body .breed-pill:hover {
+  border-color: transparent;
+}
