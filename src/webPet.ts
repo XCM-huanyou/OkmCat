@@ -37,31 +37,91 @@ if (!w.__okmcatMounted) {
   }
 }
 
-// 被用户关闭后, 右下角保留一个小召唤钮, 点击恢复桌宠
+// 被用户关闭后保留一个小召唤钮: 可全页拖动换位(记忆位置), 点击恢复桌宠
 function mountRestoreButton(): void {
   const btn = document.createElement('button');
   btn.type = 'button';
-  btn.title = '召唤 OK猫';
+  btn.title = '召唤 OK猫（可拖动）';
   btn.style.cssText =
-    'position:fixed;right:12px;bottom:12px;z-index:99990;width:44px;height:44px;border-radius:50%;' +
+    'position:fixed;right:12px;bottom:12px;z-index:99990;width:58px;height:58px;border-radius:50%;' +
     'border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.92);font-size:16px;line-height:1;' +
-    'cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:0;overflow:hidden;' +
-    'opacity:.8;transition:opacity .15s,transform .15s;';
+    'cursor:grab;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:0;overflow:hidden;' +
+    'opacity:.85;transition:opacity .15s,transform .15s;touch-action:none;';
   const img = document.createElement('img');
   img.src = '/okmcat/icon.png';
   img.alt = '召唤 OK猫';
   img.draggable = false;
-  img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+  img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
   btn.appendChild(img);
+
+  // 恢复上次拖动位置
+  try {
+    const p = JSON.parse(localStorage.getItem('okmcat_btn_pos') || 'null');
+    if (p && typeof p.left === 'number' && typeof p.top === 'number') {
+      btn.style.left = `${p.left}px`;
+      btn.style.top = `${p.top}px`;
+      btn.style.right = 'auto';
+      btn.style.bottom = 'auto';
+    }
+  } catch { /* ignore */ }
+
+  // 拖动换位(拖动后不触发点击)
+  let dragging = false;
+  let moved = false;
+  let sx = 0;
+  let sy = 0;
+  let sl = 0;
+  let stp = 0;
+  btn.addEventListener('pointerdown', (e) => {
+    dragging = true;
+    moved = false;
+    const r = btn.getBoundingClientRect();
+    sx = e.clientX;
+    sy = e.clientY;
+    sl = r.left;
+    stp = r.top;
+    btn.setPointerCapture(e.pointerId);
+    btn.style.cursor = 'grabbing';
+  });
+  btn.addEventListener('pointermove', (e) => {
+    if (!dragging) return;
+    const dx = e.clientX - sx;
+    const dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    if (!moved) return;
+    btn.style.left = `${Math.max(0, Math.min(window.innerWidth - 58, sl + dx))}px`;
+    btn.style.top = `${Math.max(0, Math.min(window.innerHeight - 58, stp + dy))}px`;
+    btn.style.right = 'auto';
+    btn.style.bottom = 'auto';
+  });
+  const endDrag = (): void => {
+    if (dragging && moved) {
+      localStorage.setItem(
+        'okmcat_btn_pos',
+        JSON.stringify({ left: parseFloat(btn.style.left) || 0, top: parseFloat(btn.style.top) || 0 }),
+      );
+    }
+    dragging = false;
+    btn.style.cursor = 'grab';
+  };
+  btn.addEventListener('pointerup', endDrag);
+  btn.addEventListener('pointercancel', endDrag);
+
   btn.addEventListener('pointerenter', () => {
     btn.style.opacity = '1';
     btn.style.transform = 'scale(1.08)';
   });
   btn.addEventListener('pointerleave', () => {
-    btn.style.opacity = '.8';
+    btn.style.opacity = '.85';
     btn.style.transform = 'scale(1)';
   });
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', (e) => {
+    if (moved) {
+      e.preventDefault();
+      e.stopPropagation();
+      moved = false;
+      return;
+    }
     localStorage.removeItem('okmcat_hidden');
     btn.remove();
     boot();
@@ -239,34 +299,71 @@ function boot(): void {
   // ---- 右键设置菜单 ----
   const menu = document.createElement('div');
   menu.style.cssText =
-    'position:fixed;min-width:200px;max-width:240px;padding:8px;border-radius:12px;' +
-    'background:rgba(24,25,30,.94);border:1px solid rgba(255,255,255,.12);' +
-    'box-shadow:0 12px 32px rgba(0,0,0,.45);color:#f3f4f6;font-size:12.5px;' +
-    'z-index:100000;display:none;backdrop-filter:blur(10px);pointer-events:auto;';
+    'position:fixed;min-width:216px;max-width:252px;padding:10px;border-radius:16px;' +
+    'background:linear-gradient(165deg,rgba(17,26,40,.97),rgba(9,14,23,.97));' +
+    'border:1px solid rgba(66,164,244,.32);' +
+    'box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 0 40px rgba(66,164,244,.05);' +
+    'color:#e8f1fa;font-size:12.5px;z-index:100000;display:none;' +
+    'backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);pointer-events:auto;' +
+    'font-family:ui-sans-serif,system-ui,sans-serif;letter-spacing:.02em;';
   root.appendChild(menu);
 
   const menuRow = (label: string): HTMLDivElement => {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px;';
+    row.style.cssText =
+      'display:flex;align-items:center;justify-content:space-between;gap:10px;' +
+      'padding:8px 4px;border-top:1px solid rgba(140,180,220,.1);margin-top:2px;';
+    if (!menu.firstChild) row.style.borderTop = 'none';
     const span = document.createElement('span');
     span.textContent = label;
-    span.style.cssText = 'opacity:.75;flex-shrink:0;';
+    span.style.cssText =
+      'flex-shrink:0;font-size:11px;font-weight:700;letter-spacing:.14em;' +
+      'color:#7fb8e8;text-transform:uppercase;';
     row.appendChild(span);
     menu.appendChild(row);
     return row;
   };
 
-  const pill = (label: string, onclick: () => void, isActive: () => boolean): HTMLButtonElement => {
+  /* ===== 高级感 SVG 图标 ===== */
+  const svgIcon = (paths: string, size = 13): string =>
+    `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:block">${paths}</svg>`;
+  const ICONS = {
+    cube: svgIcon('<path d="M12 2l8 4.5v11L12 22l-8-4.5v-11z"/><path d="M12 22V12M12 12L4 6.5M12 12l8-5.5"/>'),
+    flat: svgIcon('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M8 14h8"/>'),
+    hpOn: svgIcon('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.6"/><rect x="17" y="14" width="4" height="7" rx="1.6"/>'),
+    hpOff: svgIcon('<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.6"/><rect x="17" y="14" width="4" height="7" rx="1.6"/><path d="M3 3l18 18"/>'),
+    hide: svgIcon('<path d="M3 3l18 18"/><path d="M10.7 5.2A10 10 0 0 1 12 5c7 0 10 7 10 7a17.5 17.5 0 0 1-2.8 3.9M6.7 6.7A16.5 16.5 0 0 0 2 12s3 7 10 7a9.8 9.8 0 0 0 4.3-1"/>'),
+  };
+  const catIcon = (fur: string): string =>
+    `<svg width="14" height="14" viewBox="0 0 24 24" style="display:block"><path fill="${fur}" d="M4 4l3.5 4A8 8 0 0 1 12 7a8 8 0 0 1 4.5 1L20 4v8a8 8 0 0 1-8 8 8 8 0 0 1-8-8z"/><path d="M8.5 13.5q1.2-1.6 2.4 0M13.1 13.5q1.2-1.6 2.4 0" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/></svg>`;
+  const ringIcon = (color: string): string =>
+    `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="3.2" style="display:block"><circle cx="12" cy="12" r="8"/></svg>`;
+  const COLLAR_HEX: Record<string, string> = { none: '', red: '#ff5f6b', blue: '#42a4f4', pink: '#ff7bac', green: '#34c77b' };
+
+  const pill = (label: string, onclick: () => void, isActive: () => boolean, icon?: string): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = label;
+    b.innerHTML = (icon ? `<span style="display:inline-flex;align-items:center">${icon}</span>` : '') + `<span>${label}</span>`;
+    b.style.cssText = 'display:inline-flex;align-items:center;gap:6px;';
     const paint = (): void => {
+      const on = isActive();
       b.style.cssText =
-        'border:1px solid rgba(255,255,255,.16);background:' +
-        (isActive() ? 'rgba(66,164,244,.35)' : 'rgba(255,255,255,.06)') +
-        ';color:#f3f4f6;border-radius:999px;padding:3px 10px;font-size:12px;cursor:pointer;white-space:nowrap;';
+        'display:inline-flex;align-items:center;gap:6px;white-space:nowrap;cursor:pointer;' +
+        'padding:5px 11px;font-size:12px;border-radius:9px;font-family:inherit;letter-spacing:.02em;' +
+        'transition:all .16s;' +
+        (on
+          ? 'background:linear-gradient(90deg,rgba(66,164,244,.85),rgba(47,134,221,.85));border:1px solid rgba(126,200,255,.8);color:#fff;box-shadow:0 4px 14px rgba(44,154,226,.4),inset 0 1px 0 rgba(255,255,255,.25);'
+          : 'background:rgba(255,255,255,.05);border:1px solid rgba(140,180,220,.22);color:#c9d8e8;');
     };
     paint();
+    b.addEventListener('mouseenter', () => {
+      if (!isActive()) {
+        b.style.borderColor = 'rgba(66,164,244,.6)';
+        b.style.color = '#fff';
+        b.style.background = 'rgba(66,164,244,.14)';
+      }
+    });
+    b.addEventListener('mouseleave', () => paint());
     b.addEventListener('click', () => {
       onclick();
       menu.querySelectorAll('button').forEach(() => paint());
@@ -281,8 +378,8 @@ function boot(): void {
     const modeRow = menuRow('渲染模式');
     const modeWrap = document.createElement('div');
     modeWrap.style.cssText = 'display:flex;gap:6px;';
-    modeWrap.appendChild(pill('✨ 3D', () => switchMode('3d'), () => settings.mode === '3d'));
-    modeWrap.appendChild(pill('🎨 2D', () => switchMode('2d'), () => settings.mode === '2d'));
+    modeWrap.appendChild(pill('3D', () => switchMode('3d'), () => settings.mode === '3d', ICONS.cube));
+    modeWrap.appendChild(pill('2D', () => switchMode('2d'), () => settings.mode === '2d', ICONS.flat));
     modeRow.appendChild(modeWrap);
 
     const skinRow = menuRow('外观');
@@ -290,11 +387,11 @@ function boot(): void {
     skinWrap.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;max-width:150px;';
     for (const c of BUILTIN_WEB_CATS) {
       skinWrap.appendChild(
-        pill(`${c.emoji || ''}${c.name}`, () => {
+        pill(c.name, () => {
           settings.skinId = c.id;
           localStorage.setItem('okmcat_skin', c.id);
           applySkin();
-        }, () => settings.skinId === c.id),
+        }, () => settings.skinId === c.id, catIcon(c.furColor || '#8fd6ff')),
       );
     }
     skinRow.appendChild(skinWrap);
@@ -315,7 +412,7 @@ function boot(): void {
           settings.collar = id;
           localStorage.setItem('okmcat_collar', id);
           engine3d?.setCollar(id);
-        }, () => settings.collar === id),
+        }, () => settings.collar === id, COLLAR_HEX[id] ? ringIcon(COLLAR_HEX[id]) : undefined),
       );
     }
     collarRow.appendChild(collarWrap);
@@ -324,18 +421,18 @@ function boot(): void {
     const hpWrap = document.createElement('div');
     hpWrap.style.cssText = 'display:flex;gap:6px;';
     hpWrap.appendChild(
-      pill('🎧 戴上', () => {
+      pill('戴上', () => {
         settings.headphones = true;
         localStorage.setItem('okmcat_hp', '1');
         engine3d?.setHeadphones(true);
-      }, () => settings.headphones),
+      }, () => settings.headphones, ICONS.hpOn),
     );
     hpWrap.appendChild(
       pill('摘下', () => {
         settings.headphones = false;
         localStorage.setItem('okmcat_hp', '0');
         engine3d?.setHeadphones(false);
-      }, () => !settings.headphones),
+      }, () => !settings.headphones, ICONS.hpOff),
     );
     hpRow.appendChild(hpWrap);
 
@@ -375,7 +472,7 @@ function boot(): void {
         active?.stop();
         root.remove();
         mountRestoreButton();
-      }, () => false),
+      }, () => false, ICONS.hide),
     );
     actRow.appendChild(actWrap);
   };
