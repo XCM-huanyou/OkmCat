@@ -1657,6 +1657,18 @@ export class OkmCatEngine3D {
     this.wakeRendering();
   }
 
+  public getMicScreenPos(): { x: number; y: number } | null {
+    const mat = this.headsetOn ? this.headsetGroup.matrixWorld : this.headMount.matrixWorld;
+    const v = this.tmpFxPos.set(-0.19, -0.11, 0.6).applyMatrix4(mat);
+    v.project(this.camera);
+    if (v.z < -1 || v.z > 1) return null;
+    const rect = this.canvas.getBoundingClientRect();
+    return {
+      x: rect.left + (v.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-v.y * 0.5 + 0.5) * rect.height,
+    };
+  }
+
   private spawnHeartsBurst(): void {
     const bx = this.catRoot.position.x;
     const by = this.catRoot.position.y + 2.25;
