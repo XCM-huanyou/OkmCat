@@ -1,26 +1,31 @@
 type Voice = {
   midi: number;
   gain: GainNode;
-  oscs: OscillatorNode[];
-  noise: AudioBufferSourceNode | null;
-  startedAt: number;
+  src: AudioBufferSourceNode | OscillatorNode;
   released: boolean;
 };
 
-const MAX_VOICES = 24;
+const MAX_VOICES = 32;
 const PARTIAL_GAINS = [1, 0.42, 0.2, 0.1, 0.05];
+const SAMPLE_NOTES = [48, 51, 54, 57, 60, 63, 66, 69, 72, 75];
+const BASE_URL = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
 export class PianoAudio {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
+  private comp: DynamicsCompressorNode | null = null;
   private noiseBuf: AudioBuffer | null = null;
   private enabled = false;
   private voices = new Set<Voice>();
+  private samples = new Map<number, AudioBuffer>();
+  private samplesLoading = false;
+  private samplesReady = false;
 
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (enabled) {
       this.ensureCtx();
+      void this.ensureSamples();
     } else {
       for (const v of Array.from(this.voices)) this.stopVoice(v, 0.08);
     }
@@ -43,17 +48,18 @@ export class PianoAudio {
     if (!AC) return false;
     const ctx = new AC();
     const comp = ctx.createDynamicsCompressor();
-    comp.threshold.value = -16;
-    comp.knee.value = 18;
-    comp.ratio.value = 5;
-    comp.attack.value = 0.004;
-    comp.release.value = 0.18;
+    comp.threshold.value = -14;
+    comp.knee.value = 16;
+    comp.ratio.value = 4.5;
+    comp.attack.value = 0.003;
+    comp.release.value = 0.16;
     const master = ctx.createGain();
-    master.gain.value = 0.9;
+    master.gain.value = 0.92;
     master.connect(comp);
     comp.connect(ctx.destination);
     this.ctx = ctx;
     this.master = master;
+    this.comp = comp;
 
     const len = Math.floor(ctx.sampleRate * 0.05);
     const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -68,11 +74,40 @@ export class PianoAudio {
     return true;
   }
 
+  private async ensureSamples(): Promise<void> {
+    if (this.samplesReady || this.samplesLoading || !this.ctx) return;
+    this.samplesLoading = true;
+    const ctx = this.ctx;
+    await Promise.all(
+      SAMPLE_NOTES.map(async (m) => {
+        try {
+          const res = await fetch(`${BASE_URL}piano/${m}.mp3`);
+          if (!res.ok) return;
+          const ab = await res.arrayBuffer();
+          const buf = await ctx.decodeAudioData(ab);
+          this.samples.set(m, buf);
+        } catch {
+        }
+      }),
+    );
+    this.samplesReady = true;
+  }
+
+  private nearestSample(midi: number): number {
+    let best = SAMPLE_NOTES[0];
+    let bestDist = Infinity;
+    for (const s of SAMPLE_NOTES) {
+      const d = Math.abs(s - midi);
+      if (d < bestDist) {
+        bestDist = d;
+        best = s;
+      }
+    }
+    return best;
+  }
+
   public noteOn(midi: number, velocity = 0.85): void {
     if (!this.enabled || !this.ensureCtx() || !this.ctx || !this.master) return;
-    const ctx = this.ctx;
-    const now = ctx.currentTime;
-    const f = 440 * 2 ** ((midi - 69) / 12);
     const vel = Math.max(0.25, Math.min(1, velocity));
 
     while (this.voices.size >= MAX_VOICES) {
@@ -80,6 +115,46 @@ export class PianoAudio {
       if (!oldest) break;
       this.stopVoice(oldest, 0.05);
     }
+
+    const sampleMidi = this.nearestSample(midi);
+    const buf = this.samples.get(sampleMidi);
+    if (buf) {
+      this.playSample(midi, buf, sampleMidi, vel);
+    } else {
+      this.playSynth(midi, vel);
+    }
+  }
+
+  private playSample(midi: number, buf: AudioBuffer, sampleMidi: number, vel: number): void {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.playbackRate.value = 2 ** ((midi - sampleMidi) / 12);
+
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = Math.min(12000, 2600 + vel * 5200);
+    lp.Q.value = 0.3;
+
+    const g = ctx.createGain();
+    const registerBoost = midi < 52 ? 1.06 : midi > 72 ? 0.94 : 1.0;
+    g.gain.setValueAtTime(0.0001, now);
+    g.gain.linearRampToValueAtTime(vel * 0.95 * registerBoost, now + 0.004);
+
+    src.connect(lp);
+    lp.connect(g);
+    g.connect(this.master!);
+    src.start(now);
+    const voice: Voice = { midi, gain: g, src, released: false };
+    this.voices.add(voice);
+    src.onended = () => this.voices.delete(voice);
+  }
+
+  private playSynth(midi: number, vel: number): void {
+    const ctx = this.ctx!;
+    const now = ctx.currentTime;
+    const f = 440 * 2 ** ((midi - 69) / 12);
 
     const out = ctx.createGain();
     const registerBoost = midi < 55 ? 1.12 : midi > 84 ? 0.9 : 1;
@@ -99,15 +174,16 @@ export class PianoAudio {
       pan.pan.value = Math.max(-0.55, Math.min(0.55, (midi - 63) / 34));
       out.connect(filter);
       filter.connect(pan);
-      pan.connect(this.master);
+      pan.connect(this.master!);
     } else {
       out.connect(filter);
-      filter.connect(this.master);
+      filter.connect(this.master!);
     }
 
-    const voice: Voice = { midi, gain: out, oscs: [], noise: null, startedAt: now, released: false };
+    const voice: Voice = { midi, gain: out, src: null as unknown as OscillatorNode, released: false };
     const inharm = 0.00012 + (midi < 55 ? 0.00022 : 0.00006);
     const bright = 0.75 + vel * 0.45;
+    let lastOsc: OscillatorNode | null = null;
     for (let n = 1; n <= PARTIAL_GAINS.length; n++) {
       const osc = ctx.createOscillator();
       osc.type = 'sine';
@@ -119,9 +195,9 @@ export class PianoAudio {
       g.connect(out);
       osc.start(now);
       osc.stop(now + decaySec + 0.15);
-      voice.oscs.push(osc);
+      lastOsc = osc;
     }
-
+    voice.src = lastOsc!;
     if (this.noiseBuf) {
       const noise = ctx.createBufferSource();
       noise.buffer = this.noiseBuf;
@@ -137,11 +213,9 @@ export class PianoAudio {
       nGain.connect(out);
       noise.start(now);
       noise.stop(now + 0.06);
-      voice.noise = noise;
     }
 
     this.voices.add(voice);
-    const lastOsc = voice.oscs[voice.oscs.length - 1];
     if (lastOsc) {
       lastOsc.onended = () => this.voices.delete(voice);
     }
@@ -151,7 +225,7 @@ export class PianoAudio {
     if (!this.ctx) return;
     for (const v of Array.from(this.voices)) {
       if (v.midi === midi && !v.released) {
-        this.stopVoice(v, 0.14);
+        this.stopVoice(v, 0.22);
       }
     }
   }
@@ -168,17 +242,9 @@ export class PianoAudio {
     } catch {
     }
     const stopAt = now + fadeSec + 0.05;
-    for (const osc of v.oscs) {
-      try {
-        osc.stop(stopAt);
-      } catch {
-      }
-    }
-    if (v.noise) {
-      try {
-        v.noise.stop(stopAt);
-      } catch {
-      }
+    try {
+      v.src.stop(stopAt);
+    } catch {
     }
     window.setTimeout(() => this.voices.delete(v), (fadeSec + 0.2) * 1000);
   }
