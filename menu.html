@@ -34,6 +34,12 @@
       <div class="auth-form hidden" id="auth-form">
         <input class="auth-input" id="auth-user" type="text" placeholder="用户名（≥2 字符）" maxlength="16" autocomplete="off" />
         <input class="auth-input" id="auth-pass" type="password" placeholder="密码（≥4 位）" maxlength="32" />
+        <input class="auth-input" id="auth-email" type="email" placeholder="邮箱（注册必填）" maxlength="64" autocomplete="off" />
+        <input class="auth-input" id="auth-phone" type="tel" placeholder="手机号（注册必填，实名核验）" maxlength="11" autocomplete="off" />
+        <div class="auth-code-row">
+          <input class="auth-input" id="auth-code" type="text" placeholder="短信验证码" maxlength="6" autocomplete="off" />
+          <button class="auth-code-btn" id="btn-auth-sms" type="button">获取验证码</button>
+        </div>
         <div class="auth-actions">
           <button class="auth-submit" id="btn-auth-login" type="button">登录</button>
           <button class="auth-submit secondary" id="btn-auth-register" type="button">注册</button>

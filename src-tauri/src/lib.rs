@@ -26,6 +26,8 @@ use config::{
     try_save_settings, AppSettings,
 };
 use serde::{Deserialize, Serialize};
+use std::io::{Read, Write};
+use std::net::TcpStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -768,6 +770,164 @@ fn auth_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(), String>
     config::save_settings(&snapshot);
     let _ = app.emit("okm-settings", snapshot);
     Ok(())
+}
+
+const OKM_AUTH_API: &str = "http://47.106.10.3/wp-content/themes/modown/action/login.php";
+
+fn urlenc(s: &str) -> String {
+    let mut out = String::new();
+    for b in s.as_bytes() {
+        match *b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(*b as char)
+            }
+            _ => out.push_str(&format!("%{:02X}", b)),
+        }
+    }
+    out
+}
+
+fn http_post_form(url: &str, form: &[(&str, &str)]) -> Result<String, String> {
+    let rest = url.strip_prefix("http://").ok_or("仅支持 http 接口")?;
+    let (host, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    let body = form
+        .iter()
+        .map(|(k, v)| format!("{}={}", urlenc(k), urlenc(v)))
+        .collect::<Vec<_>>()
+        .join("&");
+    let mut stream = TcpStream::connect((host, 80))
+        .map_err(|e| format!("无法连接账号服务器：{e}"))?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(12)))
+        .ok();
+    stream
+        .set_write_timeout(Some(Duration::from_secs(12)))
+        .ok();
+    let req = format!(
+        "POST {path} HTTP/1.0\r\nHost: {host}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        body.len()
+    );
+    stream
+        .write_all(req.as_bytes())
+        .map_err(|e| format!("发送请求失败：{e}"))?;
+    let mut buf = Vec::new();
+    stream
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("读取响应失败：{e}"))?;
+    let resp = String::from_utf8_lossy(&buf);
+    let body = resp.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
+    Ok(body)
+}
+
+fn strip_html(s: &str) -> String {
+    let mut out = String::new();
+    let mut in_tag = false;
+    for c in s.chars() {
+        match c {
+            '<' => in_tag = true,
+            '>' => in_tag = false,
+            _ => {
+                if !in_tag {
+                    out.push(c);
+                }
+            }
+        }
+    }
+    let t = out.trim().to_string();
+    if t.is_empty() {
+        "操作失败，请稍后再试".into()
+    } else {
+        t
+    }
+}
+
+fn mark_server_logged_in(app: &AppHandle, user: String) {
+    let state = app.state::<AppState>();
+    let mut s = state.settings.lock().unwrap();
+    s.auth_user = Some(user);
+    s.auth_logged_in = true;
+    let snapshot = s.clone();
+    drop(s);
+    config::save_settings(&snapshot);
+    let _ = app.emit("okm-settings", snapshot);
+}
+
+#[tauri::command]
+async fn server_login(app: AppHandle, user: String, pass: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let body = http_post_form(
+            OKM_AUTH_API,
+            &[
+                ("log", user.as_str()),
+                ("pwd", pass.as_str()),
+                ("cpt", ""),
+                ("action", "mobantu_login"),
+            ],
+        )?;
+        if body.trim() == "1" {
+            mark_server_logged_in(&app, user);
+            Ok(())
+        } else {
+            Err(strip_html(&body))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn server_send_sms(phone: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let body = http_post_form(
+            OKM_AUTH_API,
+            &[("action", "mobantu_captcha_sms"), ("mobile", phone.as_str())],
+        )?;
+        if body.trim() == "1" {
+            Ok(())
+        } else {
+            Err(strip_html(&body))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn server_register(
+    app: AppHandle,
+    name: String,
+    email: String,
+    pass: String,
+    phone: String,
+    code: String,
+    idcard: String,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let body = http_post_form(
+            OKM_AUTH_API,
+            &[
+                ("user_register", name.as_str()),
+                ("user_email", email.as_str()),
+                ("password", pass.as_str()),
+                ("captcha", ""),
+                ("mobile", phone.as_str()),
+                ("phone_code", code.as_str()),
+                ("idcard", idcard.as_str()),
+                ("action", "mobantu_register"),
+            ],
+        )?;
+        if body.trim() == "1" {
+            mark_server_logged_in(&app, name);
+            Ok(())
+        } else {
+            Err(strip_html(&body))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 #[tauri::command]
@@ -2527,6 +2687,9 @@ pub fn run() {
             auth_register,
             auth_login,
             auth_logout,
+            server_login,
+            server_send_sms,
+            server_register,
             save_tail_picker_selection,
             set_dragging,
             start_pet_drag,

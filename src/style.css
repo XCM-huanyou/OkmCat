@@ -1275,3 +1275,37 @@ html.win7-ulw-mode .floating-side-menu {
   pointer-events: none;
   filter: saturate(0.3);
 }
+
+.auth-code-row {
+  display: flex;
+  gap: 6px;
+}
+
+.auth-code-row .auth-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.auth-code-btn {
+  flex: none;
+  border: 1px solid rgba(97, 165, 255, 0.4);
+  background: rgba(61, 139, 255, 0.12);
+  color: #8fb4f2;
+  font-family: inherit;
+  font-size: 11px;
+  padding: 0 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s ease;
+}
+
+.auth-code-btn:hover:not(:disabled) {
+  background: rgba(61, 139, 255, 0.25);
+  color: #eef4ff;
+}
+
+.auth-code-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
