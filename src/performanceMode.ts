@@ -503,20 +503,36 @@ export class PerformanceMode {
 
     ctx.save();
     ctx.beginPath();
-    const r = 14;
+    const r = 16;
     ctx.roundRect(0.5, 0.5, W - 1, H - 1, r);
-    ctx.fillStyle = 'rgba(9, 14, 26, 0.86)';
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
+    bgGrad.addColorStop(0, 'rgba(16, 24, 46, 0.94)');
+    bgGrad.addColorStop(1, 'rgba(7, 11, 22, 0.96)');
+    ctx.fillStyle = bgGrad;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(112, 156, 255, 0.22)';
+    ctx.strokeStyle = 'rgba(97, 165, 255, 0.4)';
     ctx.lineWidth = 1;
+    ctx.shadowColor = 'rgba(61, 139, 255, 0.35)';
+    ctx.shadowBlur = 18;
     ctx.stroke();
+    ctx.shadowBlur = 0;
     ctx.clip();
 
-    ctx.fillStyle = 'rgba(214, 228, 255, 0.92)';
+    const accentGrad = ctx.createLinearGradient(0, 0, W, 0);
+    accentGrad.addColorStop(0, 'rgba(61, 139, 255, 0)');
+    accentGrad.addColorStop(0.5, 'rgba(97, 165, 255, 0.85)');
+    accentGrad.addColorStop(1, 'rgba(61, 139, 255, 0)');
+    ctx.fillStyle = accentGrad;
+    ctx.fillRect(0, 0, W, 1.5);
+
+    ctx.fillStyle = '#dbe8ff';
     ctx.font = '600 12px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(97, 165, 255, 0.5)';
+    ctx.shadowBlur = 8;
     ctx.fillText(this.labels.title, 14, 17);
+    ctx.shadowBlur = 0;
 
     if (this.lastNoteName && now - this.lastNoteAt < 2.4 && !this.recording && !this.playing) {
       const age = now - this.lastNoteAt;
@@ -558,8 +574,10 @@ export class PerformanceMode {
     const bottomLineY = 76;
     const stepY = (step: number) => bottomLineY - (step * lineGap) / 2;
 
-    ctx.strokeStyle = 'rgba(196, 212, 240, 0.55)';
+    ctx.strokeStyle = 'rgba(125, 175, 255, 0.38)';
     ctx.lineWidth = 1;
+    ctx.shadowColor = 'rgba(61, 139, 255, 0.25)';
+    ctx.shadowBlur = 4;
     for (let i = 0; i < 5; i++) {
       const y = stepY(i * 2);
       ctx.beginPath();
@@ -567,6 +585,7 @@ export class PerformanceMode {
       ctx.lineTo(staffRight, y);
       ctx.stroke();
     }
+    ctx.shadowBlur = 0;
 
     this.drawClef(ctx, 18, stepY);
 
@@ -620,16 +639,20 @@ export class PerformanceMode {
       ctx.rotate(-0.32);
       ctx.beginPath();
       ctx.ellipse(0, 0, 4.8, 3.5, 0, 0, Math.PI * 2);
-      ctx.fillStyle = fresh > 0 ? '#8db8ff' : '#e8efff';
+      ctx.fillStyle = fresh > 0 ? '#8fd4ff' : '#d8e9ff';
+      ctx.shadowColor = fresh > 0 ? 'rgba(125, 210, 255, 0.9)' : 'rgba(141, 184, 255, 0.5)';
+      ctx.shadowBlur = fresh > 0 ? 12 : 6;
       ctx.fill();
       ctx.restore();
 
       if (fresh > 0) {
         ctx.save();
-        ctx.globalAlpha = fresh * 0.55;
+        ctx.globalAlpha = fresh * 0.5;
         ctx.beginPath();
-        ctx.ellipse(x, y, 8.5, 6.5, 0, 0, Math.PI * 2);
+        ctx.ellipse(x, y, 9, 7, 0, 0, Math.PI * 2);
         ctx.fillStyle = '#3d8bff';
+        ctx.shadowColor = 'rgba(61, 139, 255, 0.9)';
+        ctx.shadowBlur = 14;
         ctx.fill();
         ctx.restore();
       }
@@ -655,8 +678,14 @@ export class PerformanceMode {
 
     if (this.playing && this.playTotal > 0) {
       const progress = Math.min(1, (now - this.playStart) / this.playTotal);
-      ctx.fillStyle = 'rgba(61, 139, 255, 0.85)';
+      const pGrad = ctx.createLinearGradient(0, 0, W * progress, 0);
+      pGrad.addColorStop(0, 'rgba(61, 139, 255, 0.9)');
+      pGrad.addColorStop(1, 'rgba(143, 212, 255, 0.9)');
+      ctx.fillStyle = pGrad;
+      ctx.shadowColor = 'rgba(61, 139, 255, 0.7)';
+      ctx.shadowBlur = 6;
       ctx.fillRect(1, H - 3.5, (W - 2) * progress, 2.5);
+      ctx.shadowBlur = 0;
     }
 
     ctx.restore();
@@ -667,9 +696,11 @@ export class PerformanceMode {
     const topY = stepY(9);
     const botY = stepY(-4);
     ctx.save();
-    ctx.strokeStyle = 'rgba(226, 236, 255, 0.9)';
+    ctx.strokeStyle = 'rgba(191, 224, 255, 0.95)';
     ctx.lineWidth = 1.8;
     ctx.lineCap = 'round';
+    ctx.shadowColor = 'rgba(97, 165, 255, 0.55)';
+    ctx.shadowBlur = 7;
 
     ctx.beginPath();
     ctx.moveTo(x + 8, topY - 7);
@@ -699,20 +730,48 @@ export class PerformanceMode {
     const blackW = whiteW * 0.62;
     const blackH = height * 0.58;
 
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(pad - 2, top - 2, W - pad * 2 + 4, height + 4, 6);
+    ctx.fillStyle = 'rgba(5, 9, 18, 0.6)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(97, 165, 255, 0.18)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+
     for (let i = 0; i < PIANO_WHITES.length; i++) {
       const midi = PIANO_WHITES[i];
       const x = pad + i * whiteW;
       const flash = Math.max(0, ((this.flashUntil.get(midi) ?? 0) - now) / 0.22);
       ctx.beginPath();
-      ctx.roundRect(x + 0.5, top, whiteW - 1, height, [0, 0, 3, 3]);
-      ctx.fillStyle = flash > 0 ? `rgba(61, 139, 255, ${0.55 + flash * 0.45})` : '#eef3fb';
+      ctx.roundRect(x + 0.5, top, whiteW - 1, height, [0, 0, 4, 4]);
+      const wGrad = ctx.createLinearGradient(0, top, 0, top + height);
+      if (flash > 0) {
+        wGrad.addColorStop(0, `rgba(143, 212, 255, ${0.7 + flash * 0.3})`);
+        wGrad.addColorStop(1, `rgba(61, 139, 255, ${0.7 + flash * 0.3})`);
+      } else {
+        wGrad.addColorStop(0, '#f8fbff');
+        wGrad.addColorStop(0.75, '#e6eefb');
+        wGrad.addColorStop(1, '#cfddf2');
+      }
+      ctx.fillStyle = wGrad;
+      if (flash > 0) {
+        ctx.shadowColor = 'rgba(61, 139, 255, 0.75)';
+        ctx.shadowBlur = 13;
+      }
       ctx.fill();
-      ctx.strokeStyle = 'rgba(30, 42, 66, 0.6)';
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(40, 60, 100, 0.5)';
       ctx.lineWidth = 0.8;
       ctx.stroke();
+      if (flash <= 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.fillRect(x + 1.5, top + 1, whiteW - 3, 1.5);
+      }
       const label = MIDI_TO_VK_LABEL.get(midi);
       if (label) {
-        ctx.fillStyle = flash > 0 ? '#ffffff' : 'rgba(70, 88, 120, 0.85)';
+        ctx.fillStyle = flash > 0 ? '#ffffff' : 'rgba(70, 92, 130, 0.9)';
         ctx.font = '600 7.5px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(label, x + whiteW / 2, top + height - 6);
@@ -725,12 +784,30 @@ export class PerformanceMode {
       const x = pad + (i + 1) * whiteW - blackW / 2;
       const flash = Math.max(0, ((this.flashUntil.get(midi) ?? 0) - now) / 0.22);
       ctx.beginPath();
-      ctx.roundRect(x, top, blackW, blackH, [0, 0, 2.5, 2.5]);
-      ctx.fillStyle = flash > 0 ? `rgba(96, 165, 255, ${0.75 + flash * 0.25})` : '#141d30';
+      ctx.roundRect(x, top, blackW, blackH, [0, 0, 3, 3]);
+      const bGrad = ctx.createLinearGradient(0, top, 0, top + blackH);
+      if (flash > 0) {
+        bGrad.addColorStop(0, '#8fd4ff');
+        bGrad.addColorStop(1, '#3d8bff');
+      } else {
+        bGrad.addColorStop(0, '#3d4f78');
+        bGrad.addColorStop(0.18, '#243453');
+        bGrad.addColorStop(1, '#0d1524');
+      }
+      ctx.fillStyle = bGrad;
+      if (flash > 0) {
+        ctx.shadowColor = 'rgba(96, 165, 255, 0.85)';
+        ctx.shadowBlur = 11;
+      }
       ctx.fill();
+      ctx.shadowBlur = 0;
+      if (flash <= 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.fillRect(x + 1, top + 1, blackW - 2, 3);
+      }
       const label = MIDI_TO_VK_LABEL.get(midi);
       if (label) {
-        ctx.fillStyle = flash > 0 ? '#ffffff' : 'rgba(180, 198, 230, 0.75)';
+        ctx.fillStyle = flash > 0 ? '#ffffff' : 'rgba(170, 195, 235, 0.8)';
         ctx.font = '600 7px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(label, x + blackW / 2, top + blackH - 5);
