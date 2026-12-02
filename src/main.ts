@@ -10,7 +10,7 @@ import {
 } from './catEngine';
 import { catAudio } from './audio';
 import { performanceMode } from './performanceMode';
-import { getPraiseReply, showPraiseBubble } from './praiseBot';
+import { praiseChat } from './praiseChat';
 import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
 import { DEFAULT_BUILTIN_CATS, CAT_ICON_SVG, type CatSkinConfig } from './catSkins';
 import {
@@ -453,6 +453,17 @@ function syncMenuUI(): void {
   performanceMode.onPanelBottomChanged = (px) => {
     engine.setTopReserved(px);
     engine3d?.setTopReserved(px);
+    praiseChat.reposition();
+  };
+  praiseChat.onCatReply = () => {
+    if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
+    else engine.triggerCuriousDemo(2800);
+  };
+  praiseChat.onBoundsChanged = (rect) => {
+    if (!isTauriRuntime) return;
+    void invoke('set_chat_overlay_bounds', {
+      bounds: rect ? { panel: rect } : null,
+    }).catch(() => {});
   };
   performanceMode.setActive(settings.performanceMode === true);
   activateRenderEngine();
@@ -639,11 +650,7 @@ async function confirmTailPicker(): Promise<void> {
 }
 
 function doPraiseMe(): void {
-  const reply = getPraiseReply('求夸');
-  showPraiseBubble(reply.text);
-  catAudio.speakText(reply.text);
-  if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
-  else engine.triggerCuriousDemo(2800);
+  praiseChat.toggle();
 }
 
 async function refreshAuthUI(): Promise<void> {

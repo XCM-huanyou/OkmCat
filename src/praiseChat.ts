@@ -1,0 +1,269 @@
+import { catAudio } from './audio';
+import { getPraiseReply, showPraiseBubble } from './praiseBot';
+import { performanceMode } from './performanceMode';
+
+type SpeechRecognitionLike = {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: ((ev: { error?: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+
+const CHAT_STYLE_ID = 'praise-chat-style';
+const CHAT_CSS = `
+.praise-chat-panel{width:min(92vw,340px);border-radius:16px;background:linear-gradient(170deg,rgba(15,22,40,.96),rgba(8,12,24,.97));border:1px solid rgba(96,148,255,.28);box-shadow:0 20px 60px rgba(0,0,0,.55),0 0 34px rgba(61,139,255,.1),inset 0 1px 0 rgba(160,196,255,.1);overflow:hidden;font-family:"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+.praise-chat-head{display:flex;align-items:center;gap:8px;padding:9px 12px;background:linear-gradient(120deg,rgba(61,139,255,.16),transparent 70%);border-bottom:1px solid rgba(96,148,255,.16);color:#dbe8ff;font-size:13px;font-weight:700;letter-spacing:.3px;}
+.praise-chat-head .dot{width:8px;height:8px;border-radius:50%;background:#3d8bff;box-shadow:0 0 8px rgba(61,139,255,.9);flex:none;}
+.praise-chat-close{margin-left:auto;width:22px;height:22px;border-radius:50%;border:1px solid rgba(112,156,255,.32);background:rgba(20,30,52,.92);color:#cdd9f2;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s;}
+.praise-chat-close:hover{background:rgba(229,72,77,.25);color:#ff9a9e;border-color:rgba(255,154,158,.5);}
+.praise-chat-log{max-height:190px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:10px 12px;scrollbar-width:thin;}
+.praise-chat-log::-webkit-scrollbar{width:4px;}
+.praise-chat-log::-webkit-scrollbar-thumb{background:rgba(61,139,255,.3);border-radius:4px;}
+.praise-msg{display:flex;}
+.praise-msg.me{justify-content:flex-end;}
+.praise-bubble{max-width:84%;padding:6px 11px;border-radius:12px;font-size:12.5px;line-height:1.55;word-break:break-word;}
+.praise-msg.cat .praise-bubble{background:rgba(61,139,255,.13);border:1px solid rgba(97,165,255,.3);color:#dbe8ff;border-top-left-radius:4px;}
+.praise-msg.me .praise-bubble{background:rgba(255,255,255,.09);color:#f2f7ff;border-top-right-radius:4px;}
+.praise-input-row{display:flex;gap:6px;padding:9px 10px;border-top:1px solid rgba(96,148,255,.14);background:rgba(10,16,30,.5);}
+.praise-input{flex:1;min-width:0;background:rgba(120,160,255,.08);border:1px solid rgba(120,160,255,.25);border-radius:999px;padding:7px 13px;color:#eef4ff;font-family:inherit;font-size:12.5px;outline:none;transition:border-color .16s,box-shadow .16s;}
+.praise-input:focus{border-color:rgba(97,165,255,.65);box-shadow:0 0 10px rgba(61,139,255,.2);}
+.praise-icon-btn{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid rgba(112,156,255,.35);background:rgba(20,30,52,.92);color:#cdd9f2;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:all .15s;}
+.praise-icon-btn:hover{background:rgba(61,139,255,.3);color:#fff;}
+.praise-icon-btn.rec{background:#e5484d;border-color:#ff9a9e;color:#fff;animation:praiseRecPulse 1.1s ease-in-out infinite;}
+.praise-icon-btn.send{background:linear-gradient(135deg,#3d8bff,#2b6de0);border-color:rgba(141,190,255,.6);color:#fff;}
+.praise-icon-btn.send:hover{box-shadow:0 0 12px rgba(61,139,255,.5);}
+.praise-icon-btn:disabled{opacity:.4;cursor:default;}
+@keyframes praiseRecPulse{50%{filter:brightness(1.4);}}
+`;
+
+export class PraiseChat {
+  public onCatReply: (() => void) | null = null;
+  public onBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
+
+  private open = false;
+  private overlay: HTMLDivElement | null = null;
+  private panelEl: HTMLDivElement | null = null;
+  private logEl: HTMLDivElement | null = null;
+  private inputEl: HTMLInputElement | null = null;
+  private micBtn: HTMLButtonElement | null = null;
+  private rec: SpeechRecognitionLike | null = null;
+  private recognizing = false;
+
+  public isOpen(): boolean {
+    return this.open;
+  }
+
+  public toggle(): void {
+    this.setOpen(!this.open);
+  }
+
+  public setOpen(open: boolean): void {
+    if (open === this.open) return;
+    this.open = open;
+    if (open) {
+      this.ensureOverlay();
+      this.reposition();
+      if (this.overlay) this.overlay.style.display = 'block';
+      if (this.logEl && this.logEl.children.length === 0) {
+        this.appendMsg('cat', '你好呀！我是 OK猫～想被夸什么？打字告诉我，或点麦克风直接说！');
+      }
+      this.reportBounds();
+      window.setTimeout(() => this.inputEl?.focus(), 80);
+    } else {
+      this.stopVoice();
+      if (this.overlay) this.overlay.style.display = 'none';
+      this.reportBounds();
+    }
+  }
+
+  public reposition(): void {
+    if (!this.overlay) return;
+    const top = performanceMode.getPanelBottom() + (performanceMode.getPanelBottom() > 10 ? 6 : 0);
+    this.overlay.style.top = `${Math.max(10, top)}px`;
+  }
+
+  private ensureOverlay(): void {
+    if (this.overlay) return;
+    if (!document.getElementById(CHAT_STYLE_ID)) {
+      const style = document.createElement('style');
+      style.id = CHAT_STYLE_ID;
+      style.textContent = CHAT_CSS;
+      document.head.appendChild(style);
+    }
+    const wrap = document.createElement('div');
+    wrap.style.cssText =
+      'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:9992;pointer-events:auto;';
+
+    const panel = document.createElement('div');
+    panel.className = 'praise-chat-panel';
+
+    const head = document.createElement('div');
+    head.className = 'praise-chat-head';
+    head.innerHTML = '<span class="dot"></span><span>🌈 夸夸聊天</span>';
+    const closeBtn = document.createElement('button');
+    closeBtn.className = 'praise-chat-close';
+    closeBtn.type = 'button';
+    closeBtn.textContent = '✕';
+    closeBtn.title = '关闭';
+    closeBtn.addEventListener('click', () => this.setOpen(false));
+    head.appendChild(closeBtn);
+
+    this.logEl = document.createElement('div');
+    this.logEl.className = 'praise-chat-log';
+
+    const inputRow = document.createElement('div');
+    inputRow.className = 'praise-input-row';
+    this.inputEl = document.createElement('input');
+    this.inputEl.className = 'praise-input';
+    this.inputEl.type = 'text';
+    this.inputEl.placeholder = '求夸、吐槽、分享好事…';
+    this.inputEl.maxLength = 80;
+    this.inputEl.autocomplete = 'off';
+    this.inputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        this.send(this.inputEl?.value ?? '');
+      }
+    });
+
+    this.micBtn = document.createElement('button');
+    this.micBtn.className = 'praise-icon-btn';
+    this.micBtn.type = 'button';
+    this.micBtn.textContent = '🎤';
+    this.micBtn.title = '语音输入（点我说话）';
+    this.micBtn.addEventListener('click', () => this.toggleVoice());
+    const SR =
+      (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition;
+    if (!SR) {
+      this.micBtn.disabled = true;
+      this.micBtn.title = '当前环境不支持语音输入';
+    }
+
+    const sendBtn = document.createElement('button');
+    sendBtn.className = 'praise-icon-btn send';
+    sendBtn.type = 'button';
+    sendBtn.textContent = '➤';
+    sendBtn.title = '发送';
+    sendBtn.addEventListener('click', () => this.send(this.inputEl?.value ?? ''));
+
+    inputRow.appendChild(this.inputEl);
+    inputRow.appendChild(this.micBtn);
+    inputRow.appendChild(sendBtn);
+
+    panel.appendChild(head);
+    panel.appendChild(this.logEl);
+    panel.appendChild(inputRow);
+    wrap.appendChild(panel);
+    document.body.appendChild(wrap);
+    this.overlay = wrap;
+    this.panelEl = panel;
+  }
+
+  private appendMsg(who: 'me' | 'cat', text: string): void {
+    if (!this.logEl) return;
+    const row = document.createElement('div');
+    row.className = `praise-msg ${who}`;
+    const bubble = document.createElement('span');
+    bubble.className = 'praise-bubble';
+    bubble.textContent = who === 'cat' ? `🐱 ${text}` : text;
+    row.appendChild(bubble);
+    this.logEl.appendChild(row);
+    while (this.logEl.children.length > 40) this.logEl.removeChild(this.logEl.firstChild!);
+    this.logEl.scrollTop = this.logEl.scrollHeight;
+  }
+
+  private send(raw: string): void {
+    const text = raw.trim();
+    if (!text) return;
+    if (this.inputEl) this.inputEl.value = '';
+    this.appendMsg('me', text);
+    const reply = getPraiseReply(text);
+    window.setTimeout(() => {
+      this.appendMsg('cat', reply.text);
+      showPraiseBubble(reply.text);
+      catAudio.speakText(reply.text);
+      this.onCatReply?.();
+    }, 380);
+  }
+
+  private toggleVoice(): void {
+    if (this.recognizing) {
+      this.stopVoice();
+      return;
+    }
+    const SR =
+      (window as unknown as { SpeechRecognition?: new () => SpeechRecognitionLike }).SpeechRecognition ||
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRecognitionLike }).webkitSpeechRecognition;
+    if (!SR) return;
+    try {
+      this.rec = new SR();
+    } catch {
+      return;
+    }
+    const rec = this.rec;
+    rec.lang = 'zh-CN';
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (ev) => {
+      const transcript = ev.results?.[0]?.[0]?.transcript ?? '';
+      if (transcript.trim()) {
+        this.send(transcript);
+      }
+    };
+    rec.onerror = () => {
+      this.stopVoice();
+    };
+    rec.onend = () => {
+      this.recognizing = false;
+      this.micBtn?.classList.remove('rec');
+    };
+    try {
+      rec.start();
+      this.recognizing = true;
+      this.micBtn?.classList.add('rec');
+      if (this.inputEl) this.inputEl.placeholder = '正在聆听，请说话…';
+    } catch {
+      this.stopVoice();
+    }
+  }
+
+  private stopVoice(): void {
+    if (this.rec) {
+      try {
+        this.rec.abort();
+      } catch {
+      }
+      this.rec = null;
+    }
+    this.recognizing = false;
+    this.micBtn?.classList.remove('rec');
+    if (this.inputEl) this.inputEl.placeholder = '求夸、吐槽、分享好事…';
+  }
+
+  private reportBounds(): void {
+    if (!this.onBoundsChanged) return;
+    if (!this.open || !this.panelEl) {
+      this.onBoundsChanged(null);
+      return;
+    }
+    requestAnimationFrame(() => {
+      if (!this.onBoundsChanged) return;
+      if (!this.open || !this.panelEl) {
+        this.onBoundsChanged(null);
+        return;
+      }
+      const r = this.panelEl.getBoundingClientRect();
+      const w = Math.max(1, window.innerWidth);
+      const h = Math.max(1, window.innerHeight);
+      this.onBoundsChanged([r.left / w, r.top / h, r.right / w, r.bottom / h]);
+    });
+  }
+}
+
+export const praiseChat = new PraiseChat();

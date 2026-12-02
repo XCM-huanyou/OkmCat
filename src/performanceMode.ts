@@ -160,6 +160,10 @@ export class PerformanceMode {
     return this.active;
   }
 
+  public getPanelBottom(): number {
+    return this.active && !this.panelHidden ? Math.round(10 + 198 * this.panelScale + 4) : 10;
+  }
+
   public setLabels(labels: Partial<PerformanceLabels>): void {
     this.labels = { ...this.labels, ...labels };
     this.syncControls();
