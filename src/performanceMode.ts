@@ -112,13 +112,24 @@ export function buildMusicSaveUrl(notes: RecordedNote[]): string {
 
 const CTRL_STYLE_ID = 'perf-ctrl-style';
 const CTRL_CSS = `
-.perf-ctrl-btn{width:24px;height:24px;border-radius:50%;border:1px solid rgba(112,156,255,.32);background:rgba(20,30,52,.92);color:#cdd9f2;font:11px/1 "Segoe UI",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;transition:background .15s,border-color .15s,opacity .15s;}
-.perf-ctrl-btn:hover:not(:disabled){background:rgba(45,65,105,.95);}
-.perf-ctrl-btn:disabled{opacity:.32;cursor:default;}
-.perf-ctrl-btn.rec-on{background:#e5484d;border-color:#ff9a9e;color:#fff;animation:perfRecPulse 1.1s ease-in-out infinite;}
-.perf-ctrl-btn.play-on{background:#3d8bff;border-color:#8db8ff;color:#fff;}
-@keyframes perfRecPulse{50%{filter:brightness(1.4);}}
+.perf-ctrl-btn{width:28px;height:28px;border-radius:50%;border:1px solid transparent;background:linear-gradient(160deg,rgba(96,165,255,.24),rgba(61,139,255,.10) 55%,rgba(38,92,190,.20));box-shadow:inset 0 1px 0 rgba(190,220,255,.30),inset 0 -1px 0 rgba(20,60,140,.32),0 2px 8px rgba(15,45,120,.38);color:#d8e8ff;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;transition:all .15s ease;backdrop-filter:blur(6px);}
+.perf-ctrl-btn svg{width:13px;height:13px;display:block;}
+.perf-ctrl-btn:hover:not(:disabled){background:linear-gradient(160deg,rgba(125,190,255,.36),rgba(61,139,255,.17) 55%,rgba(38,92,190,.26));box-shadow:inset 0 1px 0 rgba(205,230,255,.38),0 0 14px rgba(61,139,255,.5);color:#fff;transform:translateY(-1px);}
+.perf-ctrl-btn:disabled{opacity:.35;cursor:default;}
+.perf-ctrl-btn.rec-on{background:linear-gradient(160deg,rgba(255,122,128,.92),rgba(229,72,77,.86));box-shadow:0 0 16px rgba(229,72,77,.6),inset 0 1px 0 rgba(255,255,255,.42);color:#fff;animation:perfRecPulse 1.1s ease-in-out infinite;}
+.perf-ctrl-btn.play-on{background:linear-gradient(160deg,rgba(125,192,255,.92),rgba(61,139,255,.8) 45%,rgba(43,109,224,.88));box-shadow:0 0 16px rgba(61,139,255,.6),inset 0 1px 0 rgba(255,255,255,.42);color:#fff;}
+@keyframes perfRecPulse{50%{filter:brightness(1.35);}}
 `;
+
+const SVG_SAVE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>';
+const SVG_REC = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg>';
+const SVG_PLAY = '<svg viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L19 12z" fill="currentColor"/></svg>';
+const SVG_STOP = '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
+const SVG_CLOSE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+const SVG_PIANO =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 
 export class PerformanceMode {
   public isPrivacy: () => boolean = () => false;
@@ -364,12 +375,12 @@ export class PerformanceMode {
       this.btnSave.disabled = this.recNotes.length === 0;
     }
     if (this.btnRec) {
-      this.btnRec.textContent = this.recording ? '■' : '●';
+      this.btnRec.innerHTML = this.recording ? SVG_STOP : SVG_REC;
       this.btnRec.classList.toggle('rec-on', this.recording);
       this.btnRec.title = this.recording ? this.labels.stop : this.labels.record;
     }
     if (this.btnPlay) {
-      this.btnPlay.textContent = this.playing ? '■' : '▶';
+      this.btnPlay.innerHTML = this.playing ? SVG_STOP : SVG_PLAY;
       this.btnPlay.classList.toggle('play-on', this.playing);
       this.btnPlay.title = this.playing ? this.labels.stop : this.labels.play;
       this.btnPlay.disabled = !this.playing && this.recNotes.length === 0;
@@ -407,25 +418,25 @@ export class PerformanceMode {
     this.btnSave = document.createElement('button');
     this.btnSave.type = 'button';
     this.btnSave.className = 'perf-ctrl-btn';
-    this.btnSave.textContent = '💾';
+    this.btnSave.innerHTML = SVG_SAVE;
     this.btnSave.addEventListener('click', () => this.requestSave());
 
     this.btnRec = document.createElement('button');
     this.btnRec.type = 'button';
     this.btnRec.className = 'perf-ctrl-btn';
-    this.btnRec.textContent = '●';
+    this.btnRec.innerHTML = SVG_REC;
     this.btnRec.addEventListener('click', () => this.toggleRecord());
 
     this.btnPlay = document.createElement('button');
     this.btnPlay.type = 'button';
     this.btnPlay.className = 'perf-ctrl-btn';
-    this.btnPlay.textContent = '▶';
+    this.btnPlay.innerHTML = SVG_PLAY;
     this.btnPlay.addEventListener('click', () => this.togglePlay());
 
     this.btnHide = document.createElement('button');
     this.btnHide.type = 'button';
     this.btnHide.className = 'perf-ctrl-btn';
-    this.btnHide.textContent = '✕';
+    this.btnHide.innerHTML = SVG_CLOSE;
     this.btnHide.addEventListener('click', () => this.setPanelHidden(true));
 
     ctrls.appendChild(this.btnSave);
@@ -437,7 +448,7 @@ export class PerformanceMode {
     this.btnRestore = document.createElement('button');
     this.btnRestore.type = 'button';
     this.btnRestore.className = 'perf-ctrl-btn';
-    this.btnRestore.textContent = '🎹';
+    this.btnRestore.innerHTML = SVG_PIANO;
     this.btnRestore.style.cssText =
       'position:absolute;top:7px;right:10px;display:none;pointer-events:auto;opacity:.88;';
     this.btnRestore.addEventListener('click', () => this.setPanelHidden(false));
