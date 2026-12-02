@@ -61,7 +61,16 @@
         <div class="auth-error hidden" id="auth-error"></div>
       </div>
 
-      <div class="menu-tabs" role="tablist" aria-label="设置分类">
+      <div class="menu-scale-row quick-row">
+        <span class="menu-scale-label">快捷互动</span>
+        <div class="kb-pills">
+          <button class="kb-pill" data-action="praise-me" type="button" title="让 OK猫 夸你一句（语音+气泡）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.7 5.7 1.9-5.7 1.9L12 18.2l-1.9-5.7L4.4 10.6l5.7-1.9z"/><path d="M18.6 15.6l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg> 求夸一下</button>
+          <button class="kb-pill" id="perf-pill" data-action="toggle-performance" type="button" title="开启后打字即弹钢琴：A 排/Q 排为白键，S 排/数字排为黑键，顶部显示滚动乐谱"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> 键盘演奏</button>
+        </div>
+      </div>
+      <div class="auth-lock-notice">🔒 登录后解锁下方全部配置</div>
+
+      <div class="menu-tabs" role="tablist" aria-label="设置分类" data-auth-gated>
         <button class="menu-tab-btn active" data-tab="appearance" type="button" role="tab" aria-selected="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9.5 4 4.5l4.5 2M18.5 9.5 20 4.5l-4.5 2"/><circle cx="12" cy="13.5" r="7"/><path d="M9.5 13h.01M14.5 13h.01"/><path d="M11 15.5q1 1 2 0"/></svg> 外观与互动
         </button>
@@ -70,23 +79,14 @@
         </button>
       </div>
 
-      <div class="tab-body" id="menu-tab-body">
+      <div class="tab-body" id="menu-tab-body" data-auth-gated>
         <div class="tab-panel" data-tab-panel="appearance">
-          <div class="menu-scale-row">
-            <span class="menu-scale-label">快捷互动</span>
-            <div class="kb-pills">
-              <button class="kb-pill" data-action="praise-me" type="button" title="让 OK猫 夸你一句（语音+气泡）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.7 5.7 1.9-5.7 1.9L12 18.2l-1.9-5.7L4.4 10.6l5.7-1.9z"/><path d="M18.6 15.6l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/></svg> 求夸一下</button>
-              <button class="kb-pill" id="perf-pill" data-action="toggle-performance" type="button" title="开启后打字即弹钢琴：A 排/Q 排为白键，S 排/数字排为黑键，顶部显示滚动乐谱"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg> 键盘演奏</button>
-            </div>
-          </div>
-
           <div class="menu-scale-row">
             <span class="menu-scale-label">角色外观（支持 MCP 定制）</span>
             <div class="breed-pills" id="breed-pills"></div>
           </div>
-          <div class="auth-lock-notice">🔒 登录后解锁下方全部配置</div>
 
-          <div class="menu-scale-row" id="render-mode-row" data-auth-gated>
+          <div class="menu-scale-row" id="render-mode-row">
             <span class="menu-scale-label">视觉模式（可选 3D / 2D）</span>
             <div class="kb-pills">
               <button class="kb-pill active" data-rendermode="3d" type="button" title="Three.js 真 3D 体积光影手办"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.5 3.5 7.2v9.6l8.5 4.7 8.5-4.7V7.2z"/><path d="M3.5 7.2 12 11.9l8.5-4.7"/><path d="M12 12v9.5"/></svg> 3D 立体</button>
@@ -94,7 +94,7 @@
             </div>
           </div>
 
-          <div class="menu-scale-row" id="collar-row" data-auth-gated>
+          <div class="menu-scale-row" id="collar-row">
             <span class="menu-scale-label">3D 项圈铃铛</span>
             <div class="collar-pills">
               <button class="kb-pill active" data-collar="none" type="button">无</button>
@@ -105,7 +105,7 @@
             </div>
           </div>
 
-          <div class="menu-scale-row" id="headphone-row" data-auth-gated>
+          <div class="menu-scale-row" id="headphone-row">
             <span class="menu-scale-label">电竞耳机</span>
             <div class="render-mode-pills">
               <button class="kb-pill active" data-headphonemode="off" type="button" title="不戴耳机">关闭</button>
@@ -116,38 +116,38 @@
 
           <div class="menu-sep"></div>
 
-          <button class="menu-item" data-auth-gated data-action="toggle-privacy" title="检测到输入密码时猫猫自动闭眼、大肥鱼双手捂眼并隐藏全部按键">
+          <button class="menu-item" data-action="toggle-privacy" title="检测到输入密码时猫猫自动闭眼、大肥鱼双手捂眼并隐藏全部按键">
             <span>输密码自动闭眼防偷窥</span>
             <span class="menu-check" id="chk-privacy">✓</span>
           </button>
-          <button class="menu-item" data-auth-gated data-action="toggle-bubbles">
+          <button class="menu-item" data-action="toggle-bubbles">
             <span>悬浮按键气泡</span>
             <span class="menu-check" id="chk-bubbles">✓</span>
           </button>
-          <button class="menu-item" data-auth-gated data-action="toggle-lock" id="btn-toggle-lock" title="开启后重启保持锁定，按住 Alt 或在托盘可随时解锁">
+          <button class="menu-item" data-action="toggle-lock" id="btn-toggle-lock" title="开启后重启保持锁定，按住 Alt 或在托盘可随时解锁">
             <span id="lbl-toggle-lock">锁定鼠标穿透（Alt 解锁）</span>
             <span class="menu-check" id="chk-lock"></span>
           </button>
-          <button class="menu-item" data-auth-gated data-action="toggle-sound">
+          <button class="menu-item" data-action="toggle-sound">
             <span>摸头语音·呼噜</span>
             <span class="menu-check" id="chk-sound">✓</span>
           </button>
-          <div class="menu-scale-row" data-auth-gated>
+          <div class="menu-scale-row">
             <span class="menu-scale-label">摸头唤醒台词（猫说什么由你定）</span>
             <input class="phrase-input" id="pet-phrase-input" type="text" maxlength="12" placeholder="我在" autocomplete="off" />
           </div>
-          <button class="menu-item" data-auth-gated data-action="toggle-top">
+          <button class="menu-item" data-action="toggle-top">
             <span>始终置顶显示</span>
             <span class="menu-check" id="chk-top">✓</span>
           </button>
-          <button class="menu-item" data-auth-gated data-action="toggle-autostart">
+          <button class="menu-item" data-action="toggle-autostart">
             <span>开机自动启动</span>
             <span class="menu-check" id="chk-autostart"></span>
           </button>
         </div>
 
         <div class="tab-panel hidden" data-tab-panel="system">
-          <div class="menu-scale-row" data-auth-gated>
+          <div class="menu-scale-row">
             <span class="menu-scale-label">键盘配列与方向</span>
             <div class="kb-pills">
               <button class="kb-pill active" data-kblayout="65" type="button">65% 紧凑</button>
@@ -159,7 +159,7 @@
             </div>
           </div>
 
-          <div class="menu-scale-row" data-auth-gated>
+          <div class="menu-scale-row">
             <div class="scale-header">
               <span class="menu-scale-label">尾巴拍键模式</span>
               <span class="tail-mode-badge" id="tail-mode-badge">智能第三只手</span>
@@ -176,7 +176,7 @@
             </button>
           </div>
 
-          <div class="menu-scale-row" data-auth-gated>
+          <div class="menu-scale-row">
             <div class="scale-header">
               <span class="menu-scale-label">尺寸缩放</span>
               <button class="scale-value-btn" id="scale-value" type="button" title="点击复位 100%">100%</button>
