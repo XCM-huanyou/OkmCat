@@ -760,6 +760,10 @@ function initPlayground(): void {
     engine3d?.triggerSleepDemo();
   });
   performanceMode.isPrivacy = () => engine.privacyMode;
+  performanceMode.onPanelBottomChanged = (px) => {
+    engine.setTopReserved(px);
+    engine3d?.setTopReserved(px);
+  };
   const syncPerfLabels = () => {
     performanceMode.setLabels({
       title: i18n.text['pg.perfPanelTitle'] ?? '🎹 演奏模式',

@@ -450,6 +450,10 @@ function syncMenuUI(): void {
       window.open(url, '_blank', 'noopener');
     }
   };
+  performanceMode.onPanelBottomChanged = (px) => {
+    engine.setTopReserved(px);
+    engine3d?.setTopReserved(px);
+  };
   performanceMode.setActive(settings.performanceMode === true);
   activateRenderEngine();
   if (tailPickerOpen) syncTailPickerSelection();

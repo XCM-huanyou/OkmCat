@@ -239,6 +239,7 @@ export class OkmCatEngine {
   private tailPickerSelection: ReadonlySet<string> | null = null;
   private tailPickerHoverId: string | null = null;
   private renderScale = 1.0;
+  private topReservedPx = 0;
   private embedded = false;
   private catTail = {
     heldVks: new Set<number>(),
@@ -281,6 +282,11 @@ export class OkmCatEngine {
 
   public setRenderScale(scale: number): void {
     this.renderScale = Math.max(0.2, Math.min(1.5, scale));
+    this.wakeRendering();
+  }
+
+  public setTopReserved(px: number): void {
+    this.topReservedPx = Math.max(0, px);
     this.wakeRendering();
   }
 
@@ -361,23 +367,33 @@ export class OkmCatEngine {
   private getViewportTransform(): { offsetX: number; offsetY: number; uniformScale: number } {
     const cw = this.canvas.width;
     const ch = this.canvas.height;
+    const rect = this.canvas.getBoundingClientRect();
+    const dpr = cw / Math.max(1, rect.width);
+    const rawReserved = this.topReservedPx > 0 ? this.topReservedPx + 6 : 0;
+    const reserved =
+      rawReserved > 0 ? Math.max(0, rawReserved - rect.top) * dpr : 0;
     if (this.embedded) {
       const baseFit = Math.min((cw * 0.86) / this.logicalW, (ch * 0.86) / this.logicalH);
       const effectiveMul =
         this.renderScale <= 1.0 ? this.renderScale : 1.0 + (this.renderScale - 1.0) * 0.30;
-      const uniformScale = baseFit * effectiveMul;
+      let uniformScale = baseFit * effectiveMul;
+      if (reserved > 0) {
+        uniformScale = Math.min(uniformScale, (ch - reserved) / this.logicalH);
+      }
       const drawW = this.logicalW * uniformScale;
       const drawH = this.logicalH * uniformScale;
       return {
         offsetX: (cw - drawW) * 0.5,
-        offsetY: (ch - drawH) * 0.52,
+        offsetY: Math.max((ch - drawH) * 0.52, reserved),
         uniformScale,
       };
     }
     const cssW = Math.max(1, window.innerWidth);
-    const dpr = cw / cssW;
     const fitScale = Math.min(cw / this.logicalW, ch / this.logicalH);
-    const uniformScale = Math.min(fitScale, this.renderScale * dpr);
+    let uniformScale = Math.min(fitScale, this.renderScale * dpr);
+    if (reserved > 0) {
+      uniformScale = Math.min(uniformScale, (ch - reserved) / this.logicalH);
+    }
     const drawW = this.logicalW * uniformScale;
     const drawH = this.logicalH * uniformScale;
     return {

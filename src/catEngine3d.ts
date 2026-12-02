@@ -650,6 +650,7 @@ export class OkmCatEngine3D {
   private collarId: CollarColorId = 'none';
   private embedded = false;
   private renderScale = 1.0;
+  private topReservedPx = 0;
   private tailKeyMode: TailKeyMode = 'smart';
   private tailKeyIdSet = new Set<string>(DEFAULT_TAIL_KEY_IDS);
   private bend = { x: 0, z: 0, squash: 0, bellySwell: 0 };
@@ -1562,6 +1563,12 @@ export class OkmCatEngine3D {
 
   public setRenderScale(scale: number): void {
     this.renderScale = clamp(scale, 0.2, 2.0);
+    this.lastCamKey = '';
+  }
+
+  public setTopReserved(px: number): void {
+    this.topReservedPx = Math.max(0, px);
+    this.lastCamKey = '';
   }
 
   public onPrivacyTyping(): void {
@@ -1973,20 +1980,34 @@ export class OkmCatEngine3D {
     const az = (this.sOrbitAz.step(this.orbitAzimuthTarget, dt) * Math.PI) / 180;
     const el = (this.sOrbitEl.step(this.orbitElevTarget, dt) * Math.PI) / 180;
     const is108 = this.desk.getLayoutId() === '108';
-    const camKey = `${az.toFixed(4)}|${el.toFixed(4)}|${is108 ? 1 : 0}|${this.camera.aspect.toFixed(4)}|${this.renderScale.toFixed(3)}`;
+    const camKey = `${az.toFixed(4)}|${el.toFixed(4)}|${is108 ? 1 : 0}|${this.camera.aspect.toFixed(4)}|${this.renderScale.toFixed(3)}|${this.topReservedPx.toFixed(0)}|${Math.round(this.canvas.getBoundingClientRect().top)}`;
     if (camKey !== this.lastCamKey) {
       this.lastCamKey = camKey;
       const baseDist = is108 ? 9.7 : 8.1;
       const reqHalfW = is108 ? 1.98 : 1.56;
       const tanHalfFov = Math.tan((this.camera.fov * Math.PI) / 360);
       const aspectFitDist = reqHalfW / (tanHalfFov * Math.max(0.55, this.camera.aspect));
-      const dist = Math.max(baseDist, aspectFitDist) / Math.max(0.25, this.renderScale);
+      let dist = Math.max(baseDist, aspectFitDist) / Math.max(0.25, this.renderScale);
+      let anchorY = this.camAnchor.y;
+      const canvasTop = this.canvas.getBoundingClientRect().top;
+      const r =
+        this.topReservedPx > 0
+          ? clamp(this.topReservedPx - canvasTop, 0, Math.max(160, this.canvas.clientHeight || window.innerHeight) * 0.55)
+          : 0;
+      if (r > 0) {
+        const h = Math.max(160, this.canvas.clientHeight || window.innerHeight);
+        const headTopY = this.catRoot.position.y + 2.15;
+        const catBottomY = this.catRoot.position.y - 0.15;
+        const fitDist = ((headTopY - catBottomY) * h) / (2 * tanHalfFov * Math.max(60, h - 8 - r));
+        dist = Math.max(dist, fitDist);
+        anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
+      }
       this.camera.position.set(
         this.camAnchor.x + Math.sin(az) * Math.cos(el) * dist,
-        this.camAnchor.y + Math.sin(el) * dist,
+        anchorY + Math.sin(el) * dist,
         this.camAnchor.z + Math.cos(az) * Math.cos(el) * dist,
       );
-      this.camera.lookAt(this.camAnchor);
+      this.camera.lookAt(this.camAnchor.x, anchorY, this.camAnchor.z);
     }
 
     this.strokes = this.strokes.filter((s) => t - s < 1.0);

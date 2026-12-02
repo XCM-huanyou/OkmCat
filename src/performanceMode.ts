@@ -123,6 +123,7 @@ const CTRL_CSS = `
 export class PerformanceMode {
   public isPrivacy: () => boolean = () => false;
   public onControlsBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
+  public onPanelBottomChanged: ((px: number) => void) | null = null;
   public onSaveRequest: ((url: string) => void) | null = null;
 
   private active = false;
@@ -184,6 +185,7 @@ export class PerformanceMode {
       this.stopLoop();
       if (this.overlay) this.overlay.style.display = 'none';
       this.reportControlsBounds();
+      this.reportPanelBottom();
     }
   }
 
@@ -193,6 +195,13 @@ export class PerformanceMode {
     if (this.ctrlsEl) this.ctrlsEl.style.display = hidden ? 'none' : 'flex';
     if (this.btnRestore) this.btnRestore.style.display = hidden ? 'flex' : 'none';
     this.reportControlsBounds();
+    this.reportPanelBottom();
+  }
+
+  private reportPanelBottom(): void {
+    if (!this.onPanelBottomChanged) return;
+    const visible = this.active && !this.panelHidden;
+    this.onPanelBottomChanged(visible ? 214 : 0);
   }
 
   private reportControlsBounds(): void {
