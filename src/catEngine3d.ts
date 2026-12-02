@@ -63,7 +63,7 @@ interface Popup3D {
 
 interface Fx3D {
   sprite: THREE.Sprite;
-  kind: 'bang' | 'dust' | 'z';
+  kind: 'bang' | 'dust' | 'z' | 'heart';
   vel: THREE.Vector3;
   t0: number;
   dur: number;
@@ -192,7 +192,7 @@ function getPopupTexture(text: string): { tex: THREE.CanvasTexture; aspect: numb
   return entry;
 }
 
-function getFxTexture(kind: 'z' | 'anger' | 'bang' | 'dust'): THREE.CanvasTexture {
+function getFxTexture(kind: 'z' | 'anger' | 'bang' | 'dust' | 'heart'): THREE.CanvasTexture {
   const key = `fx:${kind}`;
   const hit = spriteTexCache.get(key);
   if (hit) return hit.tex;
@@ -247,6 +247,24 @@ function getFxTexture(kind: 'z' | 'anger' | 'bang' | 'dust'): THREE.CanvasTextur
     g.strokeStyle = '#1d1d1b';
     g.lineWidth = 7;
     g.stroke();
+  } else if (kind === 'heart') {
+    g.translate(64, 68);
+    g.beginPath();
+    g.moveTo(0, 30);
+    g.bezierCurveTo(-44, -2, -28, -42, 0, -18);
+    g.bezierCurveTo(28, -42, 44, -2, 0, 30);
+    g.closePath();
+    g.fillStyle = '#ff6b9d';
+    g.fill();
+    g.lineJoin = 'round';
+    g.lineWidth = 7;
+    g.strokeStyle = '#b02358';
+    g.stroke();
+    g.beginPath();
+    g.ellipse(-12, -14, 9, 5.5, -0.5, 0, Math.PI * 2);
+    g.fillStyle = 'rgba(255,255,255,0.8)';
+    g.fill();
+    g.setTransform(1, 0, 0, 1, 0, 0);
   } else {
     g.beginPath();
     g.arc(64, 64, 44, 0, Math.PI * 2);
@@ -1632,6 +1650,29 @@ export class OkmCatEngine3D {
     this.sEars.kick(2.2);
   }
 
+  public triggerFeedDemo(): void {
+    this.triggerCuriousDemo(2.4);
+    this.sSquash.kick(0.3);
+    this.spawnHeartsBurst();
+    this.wakeRendering();
+  }
+
+  private spawnHeartsBurst(): void {
+    const bx = this.catRoot.position.x;
+    const by = this.catRoot.position.y + 2.25;
+    const bz = this.catRoot.position.z + 0.22;
+    for (let i = 0; i < 6; i++) {
+      const off = (i - 2.5) * 0.15;
+      this.spawnFx(
+        'heart',
+        new THREE.Vector3(bx + off, by + Math.random() * 0.18, bz),
+        new THREE.Vector3(off * 0.45, 0.5 + Math.random() * 0.28, 0.02),
+        0.15 + Math.random() * 0.09,
+        1.25 + Math.random() * 0.55,
+      );
+    }
+  }
+
   public triggerCrossDemo(): void {
     this.wake();
     this.curiousUntil = -100;
@@ -1954,7 +1995,7 @@ export class OkmCatEngine3D {
     }
   }
 
-  private spawnFx(kind: 'bang' | 'dust' | 'z', pos: THREE.Vector3, vel: THREE.Vector3, size: number, dur: number): void {
+  private spawnFx(kind: 'bang' | 'dust' | 'z' | 'heart', pos: THREE.Vector3, vel: THREE.Vector3, size: number, dur: number): void {
     const mat = new THREE.SpriteMaterial({
       map: getFxTexture(kind),
       transparent: true,
@@ -2524,6 +2565,11 @@ export class OkmCatEngine3D {
         const sc = fx.size * (0.55 + 0.65 * smoothstep(0, 0.4, u));
         fx.sprite.scale.set(sc, sc, 1);
         fx.sprite.material.opacity = 1 - smoothstep(0.35, 1, u);
+      } else if (fx.kind === 'heart') {
+        fx.sprite.position.x = fx.baseX + Math.sin(u * Math.PI * 2.6 + fx.t0 * 7) * 0.055;
+        const sc = fx.size * (0.7 + 0.55 * smoothstep(0, 0.35, u));
+        fx.sprite.scale.set(sc, sc, 1);
+        fx.sprite.material.opacity = smoothstep(0, 0.12, u) * (1 - smoothstep(0.55, 1, u));
       } else {
         fx.vel.multiplyScalar(1 - approach(3.2, dt));
         const sc = fx.size * (0.8 + 0.9 * u);

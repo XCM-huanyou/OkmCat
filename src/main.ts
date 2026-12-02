@@ -12,6 +12,7 @@ import { catAudio } from './audio';
 import { pianoAudio } from './pianoAudio';
 import { performanceMode } from './performanceMode';
 import { praiseChat } from './praiseChat';
+import { snackBag } from './snackBag';
 import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
@@ -469,6 +470,17 @@ function syncMenuUI(): void {
     if (!isTauriRuntime) return;
     void invoke('set_chat_overlay_bounds', {
       bounds: rect ? { panel: rect } : null,
+    }).catch(() => {});
+  };
+  snackBag.onFeed = (_kind, phrase) => {
+    if (active3d && engine3d) engine3d.triggerFeedDemo();
+    else engine.triggerCuriousDemo(2200);
+    catAudio.speakText(phrase);
+  };
+  snackBag.onBoundsChanged = (rect) => {
+    if (!isTauriRuntime) return;
+    void invoke('set_snack_overlay_bounds', {
+      bounds: rect ? { area: rect } : null,
     }).catch(() => {});
   };
   performanceMode.setActive(settings.performanceMode === true);
@@ -1180,6 +1192,7 @@ async function bootstrap(): Promise<void> {
   wireAuthAccountModule(() => void refreshAuthUI());
   void refreshAuthUI();
   pianoAudio.preload();
+  snackBag.mount();
 
   const petPhraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
   petPhraseInput?.addEventListener('change', () => {
