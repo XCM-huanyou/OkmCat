@@ -13,7 +13,7 @@ import { pianoAudio } from './pianoAudio';
 import { performanceMode } from './performanceMode';
 import { praiseChat } from './praiseChat';
 import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
-import { DEFAULT_BUILTIN_CATS, CAT_ICON_SVG, type CatSkinConfig } from './catSkins';
+import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
   getKeyboardLayout,
   resolveKeyByVk,
@@ -322,7 +322,6 @@ function renderBreedPills(): void {
     const btn = document.createElement('button');
     btn.className = 'breed-pill';
     btn.dataset.breed = cat.id;
-    btn.innerHTML = CAT_ICON_SVG;
     const label = document.createElement('span');
     label.textContent = cat.name;
     btn.appendChild(label);
