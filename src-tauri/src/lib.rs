@@ -896,6 +896,28 @@ async fn server_send_sms(phone: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+async fn server_mobile_login(app: AppHandle, mobile: String, code: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let body = http_post_form(
+            OKM_AUTH_API,
+            &[
+                ("mobile", mobile.as_str()),
+                ("captcha", code.as_str()),
+                ("action", "mobantu_mobile_login"),
+            ],
+        )?;
+        if body.trim() == "1" {
+            mark_server_logged_in(&app, mobile);
+            Ok(())
+        } else {
+            Err(strip_html(&body))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn server_register(
     app: AppHandle,
     name: String,
@@ -2690,6 +2712,7 @@ pub fn run() {
             server_login,
             server_send_sms,
             server_register,
+            server_mobile_login,
             save_tail_picker_selection,
             set_dragging,
             start_pet_drag,

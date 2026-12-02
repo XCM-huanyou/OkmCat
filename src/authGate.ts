@@ -31,16 +31,9 @@ export async function serverSendSms(phone: string): Promise<void> {
   await invoke('server_send_sms', { phone });
 }
 
-export async function serverRegister(
-  name: string,
-  email: string,
-  pass: string,
-  phone: string,
-  code: string,
-  idcard = '',
-): Promise<void> {
+export async function serverMobileLogin(mobile: string, code: string): Promise<void> {
   if (!isTauriRuntime) throw new Error('浏览器预览模式不支持账号系统');
-  await invoke('server_register', { name, email, pass, phone, code, idcard });
+  await invoke('server_mobile_login', { mobile, code });
 }
 
 export async function authLogin(user: string, pass: string): Promise<void> {
@@ -62,12 +55,6 @@ export function applyAuthGate(loggedIn: boolean): void {
 export function wireAuthAccountModule(onChanged: () => void): void {
   const btnAuth = document.getElementById('btn-auth');
   const form = document.getElementById('auth-form');
-  const inputUser = document.getElementById('auth-user') as HTMLInputElement | null;
-  const inputPass = document.getElementById('auth-pass') as HTMLInputElement | null;
-  const inputEmail = document.getElementById('auth-email') as HTMLInputElement | null;
-  const inputPhone = document.getElementById('auth-phone') as HTMLInputElement | null;
-  const inputCode = document.getElementById('auth-code') as HTMLInputElement | null;
-  const btnSms = document.getElementById('btn-auth-sms') as HTMLButtonElement | null;
   const errEl = document.getElementById('auth-error');
 
   const showError = (msg: string) => {
@@ -75,67 +62,139 @@ export function wireAuthAccountModule(onChanged: () => void): void {
     errEl.textContent = msg;
     errEl.classList.toggle('hidden', !msg);
   };
-
+  const errText = (err: unknown) =>
+    typeof err === 'string' ? err : err instanceof Error ? err.message : String(err);
   const validPhone = (p: string) => /^1\d{10}$/.test(p);
 
-  const submit = async (kind: 'login' | 'register') => {
+  const finish = () => {
+    if (form) form.classList.add('hidden');
+    showError('');
+    onChanged();
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-auth-tab]').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.authTab;
+      document.querySelectorAll<HTMLButtonElement>('[data-auth-tab]').forEach((t) => {
+        t.classList.toggle('active', t === tab);
+      });
+      document.querySelectorAll<HTMLElement>('[data-auth-pane]').forEach((pane) => {
+        pane.classList.toggle('hidden', pane.dataset.authPane !== target);
+      });
+      showError('');
+    });
+  });
+
+  const wireSmsButton = (btnId: string, phoneInputId: string) => {
+    const btn = document.getElementById(btnId) as HTMLButtonElement | null;
+    const input = document.getElementById(phoneInputId) as HTMLInputElement | null;
+    if (!btn) return;
+    let countdown = 0;
+    let timer: number | null = null;
+    const setBtn = (text: string, disabled: boolean) => {
+      btn.textContent = text;
+      btn.disabled = disabled;
+    };
+    btn.addEventListener('click', () => {
+      const phone = input?.value.trim() ?? '';
+      showError('');
+      if (!validPhone(phone)) {
+        showError('请先填写正确的 11 位手机号');
+        return;
+      }
+      setBtn('发送中…', true);
+      serverSendSms(phone)
+        .then(() => {
+          countdown = 60;
+          setBtn(`${countdown}s 后重发`, true);
+          timer = window.setInterval(() => {
+            countdown -= 1;
+            if (countdown <= 0) {
+              if (timer !== null) window.clearInterval(timer);
+              timer = null;
+              setBtn('获取验证码', false);
+            } else {
+              setBtn(`${countdown}s 后重发`, true);
+            }
+          }, 1000);
+        })
+        .catch((err) => {
+          setBtn('获取验证码', false);
+          showError(errText(err));
+        });
+    });
+  };
+  wireSmsButton('btn-auth-sms', 'auth-phone');
+  wireSmsButton('btn-auth-reg-sms', 'auth-reg-phone');
+
+  const inputUser = document.getElementById('auth-user') as HTMLInputElement | null;
+  const inputPass = document.getElementById('auth-pass') as HTMLInputElement | null;
+  const inputPhone = document.getElementById('auth-phone') as HTMLInputElement | null;
+  const inputCode = document.getElementById('auth-code') as HTMLInputElement | null;
+  const inputRegPhone = document.getElementById('auth-reg-phone') as HTMLInputElement | null;
+  const inputRegCode = document.getElementById('auth-reg-code') as HTMLInputElement | null;
+
+  document.getElementById('btn-auth-login')?.addEventListener('click', () => {
     const user = inputUser?.value.trim() ?? '';
     const pass = inputPass?.value ?? '';
     showError('');
-    try {
-      if (kind === 'register') {
-        const email = inputEmail?.value.trim() ?? '';
-        const phone = inputPhone?.value.trim() ?? '';
-        const code = inputCode?.value.trim() ?? '';
-        if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('请填写正确的邮箱（注册必填）');
-        if (!validPhone(phone)) throw new Error('请填写正确的 11 位手机号');
-        if (!code) throw new Error('请填写短信验证码');
-        await serverRegister(user, email, pass, phone, code);
-      } else {
-        await serverLogin(user, pass);
-      }
-      if (form) form.classList.add('hidden');
-      if (inputPass) inputPass.value = '';
-      onChanged();
-    } catch (err) {
-      showError(typeof err === 'string' ? err : err instanceof Error ? err.message : String(err));
-    }
-  };
-
-  let smsCountdown = 0;
-  let smsTimer: number | null = null;
-  const setSmsBtn = (text: string, disabled: boolean) => {
-    if (!btnSms) return;
-    btnSms.textContent = text;
-    btnSms.disabled = disabled;
-  };
-  btnSms?.addEventListener('click', () => {
-    const phone = inputPhone?.value.trim() ?? '';
-    showError('');
-    if (!validPhone(phone)) {
-      showError('请先填写正确的 11 位手机号');
+    if (!user) {
+      showError('请填写用户名或邮箱');
       return;
     }
-    setSmsBtn('发送中…', true);
-    serverSendSms(phone)
-      .then(() => {
-        smsCountdown = 60;
-        setSmsBtn(`${smsCountdown}s 后重发`, true);
-        smsTimer = window.setInterval(() => {
-          smsCountdown -= 1;
-          if (smsCountdown <= 0) {
-            if (smsTimer !== null) window.clearInterval(smsTimer);
-            smsTimer = null;
-            setSmsBtn('获取验证码', false);
-          } else {
-            setSmsBtn(`${smsCountdown}s 后重发`, true);
-          }
-        }, 1000);
-      })
-      .catch((err) => {
-        setSmsBtn('获取验证码', false);
-        showError(typeof err === 'string' ? err : String(err));
-      });
+    if (!pass) {
+      showError('请填写密码');
+      return;
+    }
+    serverLogin(user, pass).then(finish).catch((err) => showError(errText(err)));
+  });
+  inputPass?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('btn-auth-login')?.click();
+    }
+  });
+
+  document.getElementById('btn-auth-sms-login')?.addEventListener('click', () => {
+    const phone = inputPhone?.value.trim() ?? '';
+    const code = inputCode?.value.trim() ?? '';
+    showError('');
+    if (!validPhone(phone)) {
+      showError('请填写正确的 11 位手机号');
+      return;
+    }
+    if (!code) {
+      showError('请填写短信验证码');
+      return;
+    }
+    serverMobileLogin(phone, code).then(finish).catch((err) => showError(errText(err)));
+  });
+  inputCode?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('btn-auth-sms-login')?.click();
+    }
+  });
+
+  document.getElementById('btn-auth-register')?.addEventListener('click', () => {
+    const phone = inputRegPhone?.value.trim() ?? '';
+    const code = inputRegCode?.value.trim() ?? '';
+    showError('');
+    if (!validPhone(phone)) {
+      showError('请填写正确的 11 位手机号');
+      return;
+    }
+    if (!code) {
+      showError('请填写短信验证码');
+      return;
+    }
+    serverMobileLogin(phone, code).then(finish).catch((err) => showError(errText(err)));
+  });
+  inputRegCode?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      document.getElementById('btn-auth-register')?.click();
+    }
   });
 
   btnAuth?.addEventListener('click', () => {
@@ -146,14 +205,6 @@ export function wireAuthAccountModule(onChanged: () => void): void {
     }
     showError('');
     form?.classList.toggle('hidden');
-  });
-  document.getElementById('btn-auth-login')?.addEventListener('click', () => void submit('login'));
-  document.getElementById('btn-auth-register')?.addEventListener('click', () => void submit('register'));
-  inputPass?.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      void submit('login');
-    }
   });
 }
 
