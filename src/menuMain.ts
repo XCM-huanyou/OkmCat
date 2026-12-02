@@ -567,6 +567,7 @@ async function bootstrap(): Promise<void> {
     switch (target.dataset.action) {
       case 'toggle-performance':
         void applySettingsPatch({ performanceMode: !(settings.performanceMode === true) });
+        closeMenu();
         break;
       case 'praise-me':
         void emit('okm-praise-me');
