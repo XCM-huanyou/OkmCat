@@ -458,6 +458,7 @@ function syncMenuUI(): void {
   };
   performanceMode.onActiveChanged = (on) => {
     engine3d?.setAudioPriority(on);
+    engine.setAudioPriority(on);
   };
   praiseChat.onCatReply = () => {
     if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);

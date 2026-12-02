@@ -5,7 +5,8 @@ type Voice = {
   released: boolean;
 };
 
-const MAX_VOICES = 32;
+const MAX_VOICES = 24;
+const SAMPLE_TAIL_CAP_SEC = 3.6;
 const PARTIAL_GAINS = [1, 0.42, 0.2, 0.1, 0.05];
 const SAMPLE_NOTES = [48, 51, 54, 57, 60, 63, 66, 69, 72, 75];
 const BASE_URL = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
@@ -119,7 +120,7 @@ export class PianoAudio {
     while (this.voices.size >= MAX_VOICES) {
       const oldest = this.voices.values().next().value as Voice | undefined;
       if (!oldest) break;
-      this.stopVoice(oldest, 0.05);
+      this.stopVoice(oldest, 0.08);
     }
 
     const sampleMidi = this.nearestSample(midi);
@@ -136,7 +137,8 @@ export class PianoAudio {
     const now = ctx.currentTime;
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.playbackRate.value = 2 ** ((midi - sampleMidi) / 12);
+    const rate = 2 ** ((midi - sampleMidi) / 12);
+    src.playbackRate.value = rate;
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
@@ -145,8 +147,19 @@ export class PianoAudio {
 
     const g = ctx.createGain();
     const registerBoost = midi < 52 ? 1.06 : midi > 72 ? 0.94 : 1.0;
+    const peak = vel * 0.95 * registerBoost;
     g.gain.setValueAtTime(0.0001, now);
-    g.gain.linearRampToValueAtTime(vel * 0.95 * registerBoost, now + 0.004);
+    g.gain.linearRampToValueAtTime(peak, now + 0.004);
+
+    const naturalDur = buf.duration / rate;
+    if (naturalDur > SAMPLE_TAIL_CAP_SEC) {
+      g.gain.setValueAtTime(peak, now + SAMPLE_TAIL_CAP_SEC - 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0004, now + SAMPLE_TAIL_CAP_SEC);
+      try {
+        src.stop(now + SAMPLE_TAIL_CAP_SEC + 0.05);
+      } catch {
+      }
+    }
 
     src.connect(lp);
     lp.connect(g);
@@ -239,20 +252,19 @@ export class PianoAudio {
   private stopVoice(v: Voice, fadeSec: number): void {
     if (!this.ctx || v.released) return;
     v.released = true;
+    this.voices.delete(v);
     const now = this.ctx.currentTime;
     try {
-      v.gain.gain.cancelScheduledValues(now);
       const current = Math.max(0.0002, v.gain.gain.value);
+      v.gain.gain.cancelScheduledValues(now);
       v.gain.gain.setValueAtTime(current, now);
       v.gain.gain.exponentialRampToValueAtTime(0.0002, now + fadeSec);
     } catch {
     }
-    const stopAt = now + fadeSec + 0.05;
     try {
-      v.src.stop(stopAt);
+      v.src.stop(now + fadeSec + 0.05);
     } catch {
     }
-    window.setTimeout(() => this.voices.delete(v), (fadeSec + 0.2) * 1000);
   }
 }
 

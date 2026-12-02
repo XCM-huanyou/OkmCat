@@ -220,6 +220,7 @@ export class OkmCatEngine {
   private vsyncMs = 16.67;
   private vsyncSamples = 0;
   private gameActive = false;
+  private audioPriority = false;
   private kbCacheCanvas: HTMLCanvasElement | null = null;
   private kbCacheKey = '';
   private lastActivityAt = 0;
@@ -834,6 +835,10 @@ export class OkmCatEngine {
     this.gameActive = Boolean(active);
   }
 
+  public setAudioPriority(on: boolean): void {
+    this.audioPriority = on;
+  }
+
   private readonly renderFrame = (now: number): void => {
     const frameId = this.rafId;
     const workStart = performance.now();
@@ -855,7 +860,7 @@ export class OkmCatEngine {
     if (this.rafId !== frameId) return;
     const active = now - this.lastActivityAt < IDLE_RENDER_AFTER_MS;
 
-    if (active && (this.vsyncSamples < 8 || (!this.gameActive && this.vsyncMs >= 13.5))) {
+    if (active && !this.audioPriority && (this.vsyncSamples < 8 || (!this.gameActive && this.vsyncMs >= 13.5))) {
       this.isIdlePacing = false;
       this.directRafPrevMs = now;
       this.rafId = requestAnimationFrame(this.renderFrame);
@@ -865,9 +870,11 @@ export class OkmCatEngine {
     this.directRafPrevMs = 0;
     const workMs = performance.now() - workStart;
     const targetMs = active
-      ? this.gameActive
-        ? 33.33
-        : 16.67
+      ? this.audioPriority
+        ? 50
+        : this.gameActive
+          ? 33.33
+          : 16.67
       : this.sleepAmount > 0.95
         ? 85
         : Math.max(IDLE_RENDER_PAUSE_MS, 55);

@@ -1461,7 +1461,7 @@ export class OkmCatEngine3D {
     const workMs = performance.now() - workStart;
     const targetMs = busy
       ? this.audioPriority
-        ? 28
+        ? 45
         : this.gameActive
           ? 33.33
           : 16.67

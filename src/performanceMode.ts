@@ -139,6 +139,7 @@ export class PerformanceMode {
   private panelHidden = false;
   private labels: PerformanceLabels = { ...DEFAULT_LABELS };
   private rafId: number | null = null;
+  private lastDrawAt = 0;
   private panelScale = 1;
   private notes: PlayedNote[] = [];
   private flashUntil = new Map<number, number>();
@@ -476,8 +477,10 @@ export class PerformanceMode {
     if (this.rafId !== null) return;
     const tick = () => {
       this.rafId = requestAnimationFrame(tick);
-      this.pumpPlayback(performance.now() / 1000);
-      if (!this.panelHidden) {
+      const now = performance.now() / 1000;
+      this.pumpPlayback(now);
+      if (!this.panelHidden && now - this.lastDrawAt >= 0.033) {
+        this.lastDrawAt = now;
         this.draw();
       }
     };
