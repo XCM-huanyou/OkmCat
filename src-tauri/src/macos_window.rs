@@ -282,7 +282,7 @@ pub fn handle_display_menu(app: &AppHandle, item_id: &str) {
         settings.clone()
     };
     let _ = refresh_menu(app);
-    let _ = app.emit("kuro-settings", updated);
+    let _ = app.emit("okm-settings", updated);
 }
 
 #[cfg(test)]

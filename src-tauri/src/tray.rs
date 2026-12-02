@@ -355,7 +355,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
         let ot = obs_toggle.clone();
         let oh = obs_hide_pet.clone();
         let mt = mcp_toggle.clone();
-        app.listen("kuro-settings", move |ev| {
+        app.listen("okm-settings", move |ev| {
             if let Ok(s) = serde_json::from_str::<AppSettings>(ev.payload()) {
                 let _ = ct.set_checked(s.click_through_locked);
                 let _ = kb.set_checked(s.show_key_bubbles);
@@ -370,7 +370,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
         });
     }
 
-    TrayIconBuilder::with_id("kuro-tray")
+    TrayIconBuilder::with_id("okm-tray")
         .icon(icon)
         .tooltip(default_tray_tooltip())
         .menu(&menu)
@@ -408,7 +408,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                             .store(false, std::sync::atomic::Ordering::SeqCst);
                         crate::input_hook::set_hooks_paused(false);
                         let _ = pause_guard.set_checked(false);
-                        if let Some(tray) = app.tray_by_id("kuro-tray") {
+                        if let Some(tray) = app.tray_by_id("okm-tray") {
                             let _ = tray.set_tooltip(Some(default_tray_tooltip()));
                         }
                         set_pet_visible(app, true);
@@ -420,7 +420,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                                 s.obs_hide_pet = false;
                                 crate::config::save_settings(&s);
                                 let _ = obs_hide_pet.set_checked(false);
-                                let _ = app.emit("kuro-settings", s.clone());
+                                let _ = app.emit("okm-settings", s.clone());
                             }
                         }
                         set_pet_visible(app, next_vis);
@@ -435,7 +435,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         .store(next, std::sync::atomic::Ordering::SeqCst);
                     crate::input_hook::set_hooks_paused(next);
                     let _ = pause_guard.set_checked(next);
-                    if let Some(tray) = app.tray_by_id("kuro-tray") {
+                    if let Some(tray) = app.tray_by_id("okm-tray") {
                         let tip = if next {
                             "OkmCat（已暂停监听 · 反作弊护航中）"
                         } else {
@@ -457,7 +457,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let locked = s.click_through_locked;
                     crate::config::save_settings(&s);
                     let _ = click_through.set_checked(locked);
-                    let _ = app.emit("kuro-settings", s.clone());
+                    let _ = app.emit("okm-settings", s.clone());
                 }
                 "key_bubbles" => {
                     let mut s = state.settings.lock().unwrap();
@@ -465,7 +465,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let enabled = s.show_key_bubbles;
                     crate::config::save_settings(&s);
                     let _ = key_bubbles.set_checked(enabled);
-                    let _ = app.emit("kuro-settings", s.clone());
+                    let _ = app.emit("okm-settings", s.clone());
                 }
                 "privacy_guard" => {
                     let mut s = state.settings.lock().unwrap();
@@ -473,7 +473,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let enabled = s.privacy_password_guard;
                     crate::config::save_settings(&s);
                     let _ = privacy_guard.set_checked(enabled);
-                    let _ = app.emit("kuro-settings", s.clone());
+                    let _ = app.emit("okm-settings", s.clone());
                 }
                 "sound_toggle" => {
                     let mut s = state.settings.lock().unwrap();
@@ -481,7 +481,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let enabled = s.sound_enabled;
                     crate::config::save_settings(&s);
                     let _ = sound_toggle.set_checked(enabled);
-                    let _ = app.emit("kuro-settings", s.clone());
+                    let _ = app.emit("okm-settings", s.clone());
                 }
                 "always_on_top" => {
                     let (on_top, updated) = {
@@ -493,7 +493,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     };
                     let _ = always_on_top.set_checked(on_top);
                     set_pet_always_on_top(app, on_top);
-                    let _ = app.emit("kuro-settings", updated);
+                    let _ = app.emit("okm-settings", updated);
                 }
                 "autostart" => {
                     let mut s = state.settings.lock().unwrap();
@@ -502,7 +502,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         s.autostart = next;
                         crate::config::save_settings(&s);
                         let _ = autostart.set_checked(next);
-                        let _ = app.emit("kuro-settings", s.clone());
+                        let _ = app.emit("okm-settings", s.clone());
                     }
                 }
                 "obs_toggle" => {
@@ -526,7 +526,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                             set_pet_visible(app, true);
                         }
                     }
-                    let _ = app.emit("kuro-settings", updated);
+                    let _ = app.emit("okm-settings", updated);
                 }
                 "obs_hide_pet" => {
                     let (hide_now, port, updated) = {
@@ -548,7 +548,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     if !state.paused_guard.load(std::sync::atomic::Ordering::Relaxed) {
                         set_pet_visible(app, !hide_now);
                     }
-                    let _ = app.emit("kuro-settings", updated);
+                    let _ = app.emit("okm-settings", updated);
                 }
                 "obs_open_browser" => {
                     let (port, enabled_changed, updated) = {
@@ -566,7 +566,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     crate::obs::sync_obs_server(app, true, port);
                     if enabled_changed {
                         let _ = obs_toggle.set_checked(true);
-                        let _ = app.emit("kuro-settings", updated);
+                        let _ = app.emit("okm-settings", updated);
                     }
                     crate::updater::open_url_in_browser(&crate::obs::obs_url(port));
                 }
@@ -579,7 +579,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         .store(enabled, std::sync::atomic::Ordering::Relaxed);
                     crate::config::save_settings(&s);
                     let _ = mcp_toggle.set_checked(enabled);
-                    let _ = app.emit("kuro-settings", s.clone());
+                    let _ = app.emit("okm-settings", s.clone());
                 }
                 "breed_okcat" => apply_breed_and_save(app, "okcat"),
                 "breed_orange" => apply_breed_and_save(app, "orange-tabby"),
@@ -602,7 +602,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                 "tail_off" => apply_tail_key_mode_and_save(app, "off"),
                 "tail_pick_keys" => {
                     set_pet_visible(app, true);
-                    let _ = app.emit("kuro-open-tail-picker", ());
+                    let _ = app.emit("okm-open-tail-picker", ());
                 }
                 "desktop_shortcut" => {
                     let _ = crate::config::create_desktop_shortcut();
@@ -627,7 +627,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let app_clone = app.clone();
                     set_pet_visible(app, true);
                     let _ = app_clone.emit(
-                        "kuro-update-status",
+                        "okm-update-status",
                         crate::updater::UpdateProgressEvent {
                             stage: "checking".to_string(),
                             message: "正在检查新版本...".to_string(),
@@ -642,7 +642,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                                 ("up_to_date", format!("已是最新版本 v{}", info.current_version))
                             };
                             let _ = app_clone.emit(
-                                "kuro-update-status",
+                                "okm-update-status",
                                 crate::updater::UpdateProgressEvent {
                                     stage: stage.to_string(),
                                     message: msg,
@@ -652,7 +652,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                         }
                         Err(err) => {
                             let _ = app_clone.emit(
-                                "kuro-update-status",
+                                "okm-update-status",
                                 crate::updater::UpdateProgressEvent {
                                     stage: "error".to_string(),
                                     message: err,

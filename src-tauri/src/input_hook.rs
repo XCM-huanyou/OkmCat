@@ -83,7 +83,7 @@ static LAST_HOOK_MOUSE_X: AtomicI32 = AtomicI32::new(i32::MIN);
 #[cfg(windows)]
 static LAST_HOOK_MOUSE_Y: AtomicI32 = AtomicI32::new(i32::MIN);
 #[cfg(windows)]
-const WM_KURO_PAUSE_TOGGLE: u32 = 0x8007;
+const WM_OKM_PAUSE_TOGGLE: u32 = 0x8007;
 
 fn is_alt_vk(vk: u32) -> bool {
     matches!(vk, 0x12 | 0xA4 | 0xA5)
@@ -125,7 +125,7 @@ pub fn set_hooks_paused(paused: bool) {
             unsafe {
                 windows_sys::Win32::UI::WindowsAndMessaging::PostThreadMessageW(
                     tid,
-                    WM_KURO_PAUSE_TOGGLE,
+                    WM_OKM_PAUSE_TOGGLE,
                     paused as usize,
                     0,
                 );
@@ -356,7 +356,7 @@ pub fn start_global_hooks(app: AppHandle) {
 
         let emit_input = |app: &AppHandle, ev: InputEvent| {
             crate::obs::broadcast_input(&ev);
-            let _ = app.emit("kuro-input", ev);
+            let _ = app.emit("okm-input", ev);
         };
 
         let release_all_held =
@@ -686,7 +686,12 @@ unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: usize, lparam: isiz
                     let ly = LAST_HOOK_MOUSE_Y.load(Ordering::Relaxed);
                     let now_ms = ms.time;
                     let prev_ms = LAST_HOOK_MOUSE_MS.load(Ordering::Relaxed);
-                    if ((px - lx).abs() > 1 || (py - ly).abs() > 1)
+                    // Widen to i64 before subtracting: lx/ly start at i32::MIN as an
+                    // "uninitialized" sentinel, and i32 subtraction would overflow
+                    // (debug builds panic inside this extern "system" hook, aborting the app).
+                    let dx = (px as i64 - lx as i64).abs();
+                    let dy = (py as i64 - ly as i64).abs();
+                    if (dx > 1 || dy > 1)
                         && (lx == i32::MIN || now_ms.wrapping_sub(prev_ms) >= 24)
                     {
                         LAST_HOOK_MOUSE_X.store(px, Ordering::Relaxed);
@@ -752,7 +757,7 @@ fn run_windows_hook_loop() {
 
         let mut msg: MSG = std::mem::zeroed();
         while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
-            if msg.message == WM_KURO_PAUSE_TOGGLE {
+            if msg.message == WM_OKM_PAUSE_TOGGLE {
                 let pause = msg.wParam != 0;
                 if pause {
                     if !kb_hook.is_null() {

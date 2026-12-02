@@ -1068,7 +1068,7 @@ async function bootstrap(): Promise<void> {
     syncMenuUI();
   }
 
-  await listen<UpdateProgressEvent>('kuro-update-status', (ev) => {
+  await listen<UpdateProgressEvent>('okm-update-status', (ev) => {
     handleUpdateProgressEvent(ev.payload, false);
   });
 
@@ -1141,11 +1141,11 @@ async function bootstrap(): Promise<void> {
     });
   }
 
-  await listen('kuro-praise-me', () => {
+  await listen('okm-praise-me', () => {
     doPraiseMe();
   });
 
-  await listen<AppSettings>('kuro-settings', (ev) => {
+  await listen<AppSettings>('okm-settings', (ev) => {
     const prevLock = lastKnownLockState;
     settings = ev.payload;
     lastKnownLockState = settings.clickThroughLocked;
@@ -1172,11 +1172,11 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  await listen('kuro-open-tail-picker', () => {
+  await listen('okm-open-tail-picker', () => {
     void openTailPicker();
   });
 
-  await listen<number>('kuro-scale-preview', (ev) => {
+  await listen<number>('okm-scale-preview', (ev) => {
     if (typeof ev.payload === 'number' && Number.isFinite(ev.payload)) {
       engine.setRenderScale(Math.max(0.2, Math.min(1.5, ev.payload)));
     }
@@ -1209,12 +1209,12 @@ async function bootstrap(): Promise<void> {
     if (preset) applyTailPreset(preset);
   });
 
-  await listen<InputEvent>('kuro-input', (ev) => dispatchInputEvent(ev.payload));
+  await listen<InputEvent>('okm-input', (ev) => dispatchInputEvent(ev.payload));
   if (!isTauriRuntime) {
     registerBrowserInputFallback();
   }
 
-  await listen<boolean>('kuro-privacy', (ev) => {
+  await listen<boolean>('okm-privacy', (ev) => {
     privacyActive = Boolean(ev.payload);
     engine.setPrivacyMode(privacyActive);
     engine3d?.setPrivacyMode(privacyActive);
@@ -1230,7 +1230,7 @@ async function bootstrap(): Promise<void> {
   } catch {
   }
 
-  await listen<{ active?: boolean; gameName?: string | null }>('kuro-game-active', (ev) => {
+  await listen<{ active?: boolean; gameName?: string | null }>('okm-game-active', (ev) => {
     gameActive = Boolean(ev.payload?.active);
     const wearNow = shouldWearHeadphonesNow();
     engine.setGameActive(gameActive);
@@ -1240,7 +1240,7 @@ async function bootstrap(): Promise<void> {
   });
 
   let lastPetHover = false;
-  await listen<WindowCursorInfo>('kuro-cursor', (ev) => {
+  await listen<WindowCursorInfo>('okm-cursor', (ev) => {
     const c = ev.payload;
     altOverride = Boolean(c.altOverride);
     if (active3d && engine3d) engine3d.onWindowCursor(c.relX, c.relY, c.overCat);
@@ -1513,13 +1513,13 @@ async function bootstrap(): Promise<void> {
       };
       syncWin7OverlayFn = syncWin7Overlay;
 
-      await listen<{ x: number; y: number }>('kuro-win7-contextmenu', (ev) => {
+      await listen<{ x: number; y: number }>('okm-win7-contextmenu', (ev) => {
         openContextMenu(ev.payload.x, ev.payload.y);
       });
-      await listen('kuro-win7-close-menu', () => {
+      await listen('okm-win7-close-menu', () => {
         closeContextMenu();
       });
-      await listen<boolean>('kuro-win7-visibility', (ev) => {
+      await listen<boolean>('okm-win7-visibility', (ev) => {
         win7Visible = Boolean(ev.payload);
         if (win7Visible) {
           lastFrameKey = '';

@@ -193,7 +193,7 @@ pub fn set_pet_visible(app: &AppHandle, visible: bool) {
     if win_needs_win7_ulw() {
         win7_layered::set_visible(visible);
         if !visible {
-            let _ = app.emit("kuro-win7-close-menu", ());
+            let _ = app.emit("okm-win7-close-menu", ());
             win7_layered::set_overlay_active(false);
             if let Some(win) = app.get_webview_window("main") {
                 let _ = win.set_position(PhysicalPosition::new(
@@ -204,7 +204,7 @@ pub fn set_pet_visible(app: &AppHandle, visible: bool) {
         } else if on_top {
             win7_layered::reassert_topmost();
         }
-        let _ = app.emit("kuro-win7-visibility", visible);
+        let _ = app.emit("okm-win7-visibility", visible);
         return;
     }
 
@@ -397,7 +397,7 @@ fn update_settings(app: AppHandle, state: State<'_, AppState>, mut patch: AppSet
         *s = patch.clone();
         save_settings(&s);
     }
-    let _ = app.emit("kuro-settings", patch.clone());
+    let _ = app.emit("okm-settings", patch.clone());
     if size_changed {
         reposition_context_menu_if_open(&app);
     }
@@ -626,7 +626,7 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
     let _ = menu_win.set_always_on_top(true);
     let _ = menu_win.show();
     let _ = menu_win.set_focus();
-    let _ = app.emit("kuro-menu-opened", ());
+    let _ = app.emit("okm-menu-opened", ());
     Ok(())
 }
 
@@ -644,13 +644,13 @@ fn close_context_menu(app: AppHandle) {
 fn open_tail_picker_from_menu(app: AppHandle) {
     close_context_menu(app.clone());
     set_pet_visible(&app, true);
-    let _ = app.emit("kuro-open-tail-picker", ());
+    let _ = app.emit("okm-open-tail-picker", ());
 }
 
 #[tauri::command]
 fn preview_scale(app: AppHandle, scale: f64) {
     let clamped = scale.clamp(0.20, 1.50);
-    let _ = app.emit("kuro-scale-preview", clamped);
+    let _ = app.emit("okm-scale-preview", clamped);
 }
 
 #[tauri::command]
@@ -689,7 +689,7 @@ fn save_tail_picker_selection(
         *settings = updated.clone();
         updated
     };
-    let _ = app.emit("kuro-settings", updated.clone());
+    let _ = app.emit("okm-settings", updated.clone());
     Ok(updated)
 }
 
@@ -899,7 +899,7 @@ fn save_window_pos(app: AppHandle) {
         };
         if let Some(settings) = unpinned {
             let _ = macos_window::refresh_menu(&handle);
-            let _ = handle.emit("kuro-settings", settings);
+            let _ = handle.emit("okm-settings", settings);
         }
     });
 }
@@ -947,7 +947,7 @@ pub fn apply_breed_and_save(app: &AppHandle, breed: &str) {
         save_settings(&s);
         s.clone()
     };
-    let _ = app.emit("kuro-settings", updated);
+    let _ = app.emit("okm-settings", updated);
 }
 
 pub fn reload_and_emit_all(app: &AppHandle) {
@@ -1001,7 +1001,7 @@ pub fn reload_and_emit_all(app: &AppHandle) {
     }
 
     let _ = app.emit("okm-cats", cats);
-    let _ = app.emit("kuro-settings", disk_settings);
+    let _ = app.emit("okm-settings", disk_settings);
 }
 
 fn file_mtime(path: &std::path::Path) -> Option<SystemTime> {
@@ -1045,7 +1045,7 @@ pub fn apply_scale_and_save(app: &AppHandle, scale: f64) {
         save_settings(&s);
         s.clone()
     };
-    let _ = app.emit("kuro-settings", updated);
+    let _ = app.emit("okm-settings", updated);
 }
 
 pub fn apply_keyboard_layout_and_save(app: &AppHandle, layout: &str) {
@@ -1065,7 +1065,7 @@ pub fn apply_keyboard_layout_and_save(app: &AppHandle, layout: &str) {
         save_settings(&s);
         s.clone()
     };
-    let _ = app.emit("kuro-settings", updated);
+    let _ = app.emit("okm-settings", updated);
 }
 
 pub fn apply_keyboard_orientation_and_save(app: &AppHandle, orientation: &str) {
@@ -1077,7 +1077,7 @@ pub fn apply_keyboard_orientation_and_save(app: &AppHandle, orientation: &str) {
         save_settings(&s);
         s.clone()
     };
-    let _ = app.emit("kuro-settings", updated);
+    let _ = app.emit("okm-settings", updated);
 }
 
 pub fn apply_tail_key_mode_and_save(app: &AppHandle, mode: &str) {
@@ -1089,7 +1089,7 @@ pub fn apply_tail_key_mode_and_save(app: &AppHandle, mode: &str) {
         save_settings(&s);
         s.clone()
     };
-    let _ = app.emit("kuro-settings", updated);
+    let _ = app.emit("okm-settings", updated);
 }
 
 #[cfg(target_os = "macos")]
@@ -1927,7 +1927,7 @@ fn start_hit_test_loop(
                 last_effective_locked = effective_locked;
                 last_cursor_emit = Instant::now();
                 let _ = app.emit(
-                    "kuro-cursor",
+                    "okm-cursor",
                     WindowCursorInfo {
                         rel_x: pet_rx,
                         rel_y: pet_ry,
@@ -2356,17 +2356,17 @@ pub fn run() {
                 reload_and_emit_all(&http_handle);
             });
 
-            handle.listen("kuro-settings", |ev| {
+            handle.listen("okm-settings", |ev| {
                 obs::broadcast_raw("settings", ev.payload());
             });
             handle.listen("okm-cats", |ev| {
                 obs::broadcast_raw("cats", ev.payload());
             });
-            handle.listen("kuro-privacy", |ev| {
+            handle.listen("okm-privacy", |ev| {
                 let active = ev.payload().trim() == "true";
                 obs::set_privacy_active(active);
             });
-            handle.listen("kuro-game-active", |ev| {
+            handle.listen("okm-game-active", |ev| {
                 let raw = ev.payload();
                 let active = serde_json::from_str::<serde_json::Value>(raw)
                     .ok()
@@ -2386,25 +2386,25 @@ pub fn run() {
                     let keys: &[u32] = &[0x46, 0x53, 0x41, 0x45, 0x20, 0xA0, 0x4B];
                     for &vk in keys {
                         let _ = demo_handle.emit(
-                            "kuro-input",
+                            "okm-input",
                             serde_json::json!({ "kind": "keyDown", "vk": vk, "scan": 0, "repeat": false }),
                         );
                         std::thread::sleep(Duration::from_millis(100));
                         let _ = demo_handle.emit(
-                            "kuro-input",
+                            "okm-input",
                             serde_json::json!({ "kind": "keyUp", "vk": vk, "scan": 0 }),
                         );
                     }
                     let _ = demo_handle.emit(
-                        "kuro-input",
+                        "okm-input",
                         serde_json::json!({ "kind": "mouseMove", "x": 400, "y": 400, "nx": 0.25, "ny": 0.4 }),
                     );
                     let _ = demo_handle.emit(
-                        "kuro-input",
+                        "okm-input",
                         serde_json::json!({ "kind": "mouseDown", "button": "left" }),
                     );
                     let _ = demo_handle.emit(
-                        "kuro-input",
+                        "okm-input",
                         serde_json::json!({ "kind": "keyDown", "vk": 0x4B, "scan": 0, "repeat": false }),
                     );
                 });

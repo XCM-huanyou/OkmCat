@@ -390,7 +390,7 @@ pub fn start_game_detection_watcher(
                     clear_streak = 0;
                     GAME_ACTIVE.store(false, Ordering::Relaxed);
                     let _ = app.emit(
-                        "kuro-game-active",
+                        "okm-game-active",
                         GameActivePayload {
                             active: false,
                             game_name: None,
@@ -414,7 +414,7 @@ pub fn start_game_detection_watcher(
                     active_name = Some(game_name.clone());
                     GAME_ACTIVE.store(true, Ordering::Relaxed);
                     let _ = app.emit(
-                        "kuro-game-active",
+                        "okm-game-active",
                         GameActivePayload {
                             active: true,
                             game_name: Some(game_name),
@@ -429,7 +429,7 @@ pub fn start_game_detection_watcher(
                     clear_streak = 0;
                     GAME_ACTIVE.store(false, Ordering::Relaxed);
                     let _ = app.emit(
-                        "kuro-game-active",
+                        "okm-game-active",
                         GameActivePayload {
                             active: false,
                             game_name: None,

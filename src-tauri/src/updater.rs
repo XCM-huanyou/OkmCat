@@ -697,7 +697,7 @@ pub fn check_latest_update() -> Result<UpdateInfo, String> {
 
 fn emit_progress(app: &AppHandle, stage: &str, message: impl Into<String>, info: Option<UpdateInfo>) {
     let _ = app.emit(
-        "kuro-update-status",
+        "okm-update-status",
         UpdateProgressEvent {
             stage: stage.to_string(),
             message: message.into(),

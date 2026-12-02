@@ -469,7 +469,7 @@ unsafe extern "system" fn ulw_wnd_proc(
             }
             let app_opt = hub().app.lock().unwrap().clone();
             if let Some(ref app) = app_opt {
-                let _ = app.emit("kuro-win7-close-menu", ());
+                let _ = app.emit("okm-win7-close-menu", ());
                 app.state::<AppState>()
                     .dragging
                     .store(true, Ordering::Relaxed);
@@ -511,7 +511,7 @@ unsafe extern "system" fn ulw_wnd_proc(
                     .unwrap_or(1.0)
                     .max(0.5);
                 let _ = app.emit(
-                    "kuro-win7-contextmenu",
+                    "okm-win7-contextmenu",
                     serde_json::json!({
                         "x": px / sf,
                         "y": py / sf,

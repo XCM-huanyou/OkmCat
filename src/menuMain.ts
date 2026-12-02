@@ -540,7 +540,7 @@ async function bootstrap(): Promise<void> {
         void applySettingsPatch({ performanceMode: !(settings.performanceMode === true) });
         break;
       case 'praise-me':
-        void emit('kuro-praise-me');
+        void emit('okm-praise-me');
         closeMenu();
         break;
       case 'toggle-privacy':
@@ -604,7 +604,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  await listen<AppSettings>('kuro-settings', (ev) => {
+  await listen<AppSettings>('okm-settings', (ev) => {
     settings = ev.payload;
     syncUI();
   });
@@ -616,7 +616,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  await listen<UpdateProgressEvent>('kuro-update-status', (ev) => {
+  await listen<UpdateProgressEvent>('okm-update-status', (ev) => {
     if (ev.payload.info) {
       cachedUpdateInfo = ev.payload.info;
     }
@@ -632,7 +632,7 @@ async function bootstrap(): Promise<void> {
     }
   });
 
-  await listen('kuro-menu-opened', async () => {
+  await listen('okm-menu-opened', async () => {
     try {
       const [latestSettings, latestCats, cachedUpd] = await Promise.all([
         invoke<AppSettings>('get_settings'),

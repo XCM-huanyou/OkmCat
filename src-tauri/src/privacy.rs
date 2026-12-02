@@ -31,7 +31,7 @@ pub fn start_password_privacy_watcher(
                     active = false;
                     clear_streak = 0;
                     input_hook::set_password_privacy_active(false);
-                    let _ = app.emit("kuro-privacy", false);
+                    let _ = app.emit("okm-privacy", false);
                 }
                 continue;
             }
@@ -48,7 +48,7 @@ pub fn start_password_privacy_watcher(
                 if !active {
                     active = true;
                     input_hook::set_password_privacy_active(true);
-                    let _ = app.emit("kuro-privacy", true);
+                    let _ = app.emit("okm-privacy", true);
                 }
             } else if active {
                 clear_streak = clear_streak.saturating_add(1);
@@ -56,7 +56,7 @@ pub fn start_password_privacy_watcher(
                     active = false;
                     clear_streak = 0;
                     input_hook::set_password_privacy_active(false);
-                    let _ = app.emit("kuro-privacy", false);
+                    let _ = app.emit("okm-privacy", false);
                 }
             }
         }
