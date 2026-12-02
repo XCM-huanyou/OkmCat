@@ -2013,6 +2013,26 @@ export class OkmCatEngine3D {
         const fitDist = ((headTopY - catBottomY) * h) / (2 * tanHalfFov * Math.max(60, h - 8 - r));
         dist = Math.max(dist, fitDist);
         anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
+        const bottomLimit = -0.93;
+        const headPt = new THREE.Vector3(this.camAnchor.x, headTopY, this.camAnchor.z);
+        const kbPt = new THREE.Vector3(0.24, 0, 1.62);
+        for (let i = 0; i < 4; i++) {
+          this.camera.position.set(
+            this.camAnchor.x + Math.sin(az) * Math.cos(el) * dist,
+            anchorY + Math.sin(el) * dist,
+            this.camAnchor.z + Math.cos(az) * Math.cos(el) * dist,
+          );
+          this.camera.lookAt(this.camAnchor.x, anchorY, this.camAnchor.z);
+          this.camera.updateMatrixWorld();
+          const kbNdcY = kbPt.clone().project(this.camera).y;
+          if (kbNdcY >= bottomLimit) break;
+          const headNdcY = headPt.clone().project(this.camera).y;
+          const need = (headNdcY - kbNdcY) / Math.max(0.05, headNdcY - bottomLimit);
+          dist *= clamp(need, 1.02, 1.6);
+          anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
+          if (need <= 1.001) break;
+        }
+        anchorY = headTopY - ((h / 2 - r) * 2 * dist * tanHalfFov) / h;
       }
       this.camera.position.set(
         this.camAnchor.x + Math.sin(az) * Math.cos(el) * dist,
