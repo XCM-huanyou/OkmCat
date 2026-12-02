@@ -2,13 +2,16 @@ type SnackKind = 'food' | 'candy';
 
 const SNACK_STYLE_ID = 'snack-bag-style';
 const SNACK_CSS = `
-.snack-bag-btn{width:46px;height:46px;border-radius:14px;border:1px solid transparent;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;padding:0;user-select:none;touch-action:none;background:linear-gradient(160deg,rgba(96,165,255,.26),rgba(61,139,255,.12) 55%,rgba(38,92,190,.22));box-shadow:inset 0 1px 0 rgba(190,220,255,.32),inset 0 -1px 0 rgba(20,60,140,.3),0 4px 14px rgba(15,45,120,.4);backdrop-filter:blur(6px);transition:box-shadow .15s ease,transform .15s ease;}
+.snack-bag-btn{position:relative;width:46px;height:46px;border-radius:14px;border:1px solid transparent;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;padding:0;user-select:none;touch-action:none;background:linear-gradient(160deg,rgba(96,165,255,.26),rgba(61,139,255,.12) 55%,rgba(38,92,190,.22));box-shadow:inset 0 1px 0 rgba(190,220,255,.32),inset 0 -1px 0 rgba(20,60,140,.3),0 4px 14px rgba(15,45,120,.4);backdrop-filter:blur(6px);transition:box-shadow .15s ease,transform .15s ease;}
 .snack-bag-btn:hover{box-shadow:inset 0 1px 0 rgba(205,230,255,.4),0 0 16px rgba(61,139,255,.5);transform:translateY(-1px);}
 .snack-bag-btn.dragging{cursor:grabbing;transform:scale(1.06);box-shadow:0 8px 22px rgba(15,45,120,.5),0 0 18px rgba(61,139,255,.45);}
 .snack-bag-panel{position:absolute;bottom:54px;right:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:linear-gradient(170deg,rgba(15,22,40,.96),rgba(8,12,24,.97));border:1px solid rgba(96,148,255,.3);box-shadow:0 14px 40px rgba(0,0,0,.5),0 0 24px rgba(61,139,255,.12);transform-origin:bottom right;animation:snackPop .16s ease;}
 .snack-item{display:flex;align-items:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:7px 12px;cursor:pointer;font:600 12.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#dbe8ff;background:linear-gradient(160deg,rgba(96,165,255,.16),rgba(61,139,255,.07) 55%,rgba(38,92,190,.12));box-shadow:inset 0 1px 0 rgba(190,220,255,.18);transition:all .14s ease;white-space:nowrap;}
 .snack-item:hover{background:linear-gradient(160deg,rgba(125,190,255,.3),rgba(61,139,255,.14) 55%,rgba(38,92,190,.2));box-shadow:inset 0 1px 0 rgba(205,230,255,.3),0 0 12px rgba(61,139,255,.4);color:#fff;}
 .snack-item .snack-emoji{font-size:17px;line-height:1;}
+.snack-count{margin-left:auto;font-size:11px;font-weight:700;color:#8fb4f2;background:rgba(61,139,255,.14);border-radius:99px;padding:1px 7px;}
+.snack-stats{font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#9db9e8;padding:2px 6px 4px;letter-spacing:.3px;}
+.snack-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:99px;background:linear-gradient(160deg,#ff8fb0,#e5484d);color:#fff;font:700 10.5px/1 "Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 8px rgba(229,72,77,.5),inset 0 1px 0 rgba(255,255,255,.4);pointer-events:none;}
 @keyframes snackPop{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
 .snack-say{position:absolute;bottom:56px;right:40px;width:max-content;max-width:190px;padding:7px 12px;border-radius:12px;border-bottom-right-radius:4px;background:rgba(240,247,255,.97);color:#1d3a6b;font:600 12.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(10,25,60,.4);word-break:break-word;animation:snackSay .18s ease;pointer-events:none;}
 @keyframes snackSay{from{transform:translateY(6px);opacity:0;}to{transform:translateY(0);opacity:1;}}
@@ -26,15 +29,24 @@ const CANDY_PHRASES = [
   '哇，是棒棒糖！我最喜欢了！',
 ];
 
+export function randomFeedPhrase(kind: SnackKind): string {
+  const pool = kind === 'food' ? FOOD_PHRASES : CANDY_PHRASES;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
 const POS_KEY = 'okm-snack-bag-pos';
 
 export class SnackBag {
-  public onFeed: ((kind: SnackKind, phrase: string) => void) | null = null;
+  public onFeedRequest: ((kind: SnackKind) => void) | null = null;
   public onBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
 
   private overlay: HTMLDivElement | null = null;
   private bagBtn: HTMLButtonElement | null = null;
+  private badgeEl: HTMLSpanElement | null = null;
   private panelEl: HTMLDivElement | null = null;
+  private statsEl: HTMLDivElement | null = null;
+  private itemCountEls: Partial<Record<SnackKind, HTMLSpanElement>> = {};
+  private stats = { today: 0, candy: 0, food: 0 };
   private sayEl: HTMLDivElement | null = null;
   private sayTimer: number | null = null;
   private open = false;
@@ -65,6 +77,12 @@ export class SnackBag {
     btn.title = '小吃袋：点我打开，喂猫吃东西～（可拖动）';
     btn.style.pointerEvents = 'auto';
     this.bindDrag(btn);
+
+    const badge = document.createElement('span');
+    badge.className = 'snack-badge';
+    badge.style.display = 'none';
+    btn.appendChild(badge);
+    this.badgeEl = badge;
 
     wrap.appendChild(btn);
     document.body.appendChild(wrap);
@@ -176,6 +194,12 @@ export class SnackBag {
     const panel = document.createElement('div');
     panel.className = 'snack-bag-panel';
     panel.style.pointerEvents = 'auto';
+
+    const stats = document.createElement('div');
+    stats.className = 'snack-stats';
+    panel.appendChild(stats);
+    this.statsEl = stats;
+
     const items: Array<{ kind: SnackKind; emoji: string; label: string }> = [
       { kind: 'food', emoji: '🍚', label: '喂猫粮' },
       { kind: 'candy', emoji: '🍭', label: '棒棒糖' },
@@ -184,19 +208,52 @@ export class SnackBag {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'snack-item';
-      b.innerHTML = `<span class="snack-emoji">${it.emoji}</span><span>${it.label}</span>`;
+      const emoji = document.createElement('span');
+      emoji.className = 'snack-emoji';
+      emoji.textContent = it.emoji;
+      const label = document.createElement('span');
+      label.textContent = it.label;
+      const count = document.createElement('span');
+      count.className = 'snack-count';
+      b.appendChild(emoji);
+      b.appendChild(label);
+      b.appendChild(count);
       b.addEventListener('click', () => this.feed(it.kind));
       panel.appendChild(b);
+      this.itemCountEls[it.kind] = count;
     }
     this.overlay.appendChild(panel);
     this.panelEl = panel;
+    this.renderStats();
+  }
+
+  public setStats(stats: { today: number; candy: number; food: number }): void {
+    this.stats = stats;
+    this.renderStats();
+    this.reportBounds();
+  }
+
+  public say(text: string): void {
+    this.showSay(text);
+  }
+
+  private renderStats(): void {
+    const total = this.stats.candy + this.stats.food;
+    if (this.badgeEl) {
+      this.badgeEl.textContent = String(total);
+      this.badgeEl.style.display = total > 0 ? 'flex' : 'none';
+    }
+    if (this.statsEl) {
+      this.statsEl.textContent = `今日打字 ${this.stats.today} 字`;
+    }
+    const foodEl = this.itemCountEls.food;
+    if (foodEl) foodEl.textContent = `×${this.stats.food}`;
+    const candyEl = this.itemCountEls.candy;
+    if (candyEl) candyEl.textContent = `×${this.stats.candy}`;
   }
 
   private feed(kind: SnackKind): void {
-    const pool = kind === 'food' ? FOOD_PHRASES : CANDY_PHRASES;
-    const phrase = pool[Math.floor(Math.random() * pool.length)];
-    this.showSay(phrase);
-    this.onFeed?.(kind, phrase);
+    this.onFeedRequest?.(kind);
   }
 
   private showSay(text: string): void {

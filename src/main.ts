@@ -12,7 +12,8 @@ import { catAudio } from './audio';
 import { pianoAudio } from './pianoAudio';
 import { performanceMode } from './performanceMode';
 import { praiseChat } from './praiseChat';
-import { snackBag } from './snackBag';
+import { snackBag, randomFeedPhrase } from './snackBag';
+import { typingRewards, type RewardEvent } from './typingRewards';
 import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
@@ -472,11 +473,23 @@ function syncMenuUI(): void {
       bounds: rect ? { panel: rect } : null,
     }).catch(() => {});
   };
-  snackBag.onFeed = (_kind, phrase) => {
+  snackBag.onFeedRequest = (kind) => {
+    if (!typingRewards.consume(kind)) {
+      snackBag.say(
+        kind === 'candy'
+          ? '棒棒糖吃完啦…打 50 个字就能再赚一颗！'
+          : '猫粮见底啦…打 100 个字就能再赚一碗！',
+      );
+      return;
+    }
+    const phrase = randomFeedPhrase(kind);
+    snackBag.say(phrase);
     if (active3d && engine3d) engine3d.triggerFeedDemo();
     else engine.triggerCuriousDemo(2200);
     catAudio.speakText(phrase);
   };
+  typingRewards.onChanged = (stats) => snackBag.setStats(stats);
+  snackBag.setStats(typingRewards.getStats());
   snackBag.onBoundsChanged = (rect) => {
     if (!isTauriRuntime) return;
     void invoke('set_snack_overlay_bounds', {
@@ -919,9 +932,65 @@ async function triggerManualUpdateCheck(): Promise<void> {
   }
 }
 
+function isTypingVk(vk: number): boolean {
+  return (
+    (vk >= 0x41 && vk <= 0x5a) ||
+    (vk >= 0x30 && vk <= 0x39) ||
+    (vk >= 0x60 && vk <= 0x69) ||
+    vk === 0x20 ||
+    vk === 0x0d ||
+    (vk >= 0xba && vk <= 0xc0) ||
+    (vk >= 0xdb && vk <= 0xdf) ||
+    vk === 0xe2
+  );
+}
+
+function handleTypingRewardEvents(events: RewardEvent[]): void {
+  if (events.length === 0) return;
+  const hungry = events.find((e) => e.kind === 'hungry');
+  const tired = events.find((e) => e.kind === 'tired');
+  const earnCandy = events.some((e) => e.kind === 'earnCandy');
+  const earnFood = events.some((e) => e.kind === 'earnFood');
+
+  if (hungry && hungry.kind === 'hungry') {
+    if (hungry.ate) {
+      const phrase = '打了好久字，肚子咕咕叫…吃碗猫粮回血！';
+      snackBag.say(phrase);
+      if (active3d && engine3d) engine3d.triggerFeedDemo();
+      else engine.triggerCuriousDemo(2200);
+      catAudio.speakText(phrase);
+    } else {
+      snackBag.say('肚子饿了…想吃猫粮，袋子却空了（打 100 个字赚一碗）');
+    }
+    return;
+  }
+  if (tired && tired.kind === 'tired') {
+    if (tired.ate) {
+      const phrase = '打了好多字有点累…吃颗棒棒糖提提神！';
+      snackBag.say(phrase);
+      if (active3d && engine3d) engine3d.triggerFeedDemo();
+      else engine.triggerCuriousDemo(2200);
+      catAudio.speakText(phrase);
+    } else {
+      snackBag.say('好累…想吃棒棒糖，袋子却空了（打 50 个字赚一颗）');
+    }
+    return;
+  }
+  if (earnCandy && earnFood) {
+    snackBag.say('+1 🍭 +1 🍚 打字赚的零食进袋啦！');
+  } else if (earnCandy) {
+    snackBag.say('+1 🍭 打字赚了颗棒棒糖！');
+  } else if (earnFood) {
+    snackBag.say('+1 🍚 打字赚了一碗猫粮！');
+  }
+}
+
 function dispatchInputEvent(p: InputEvent): void {
   switch (p.kind) {
     case 'keyDown':
+      if (!p.repeat && !privacyActive && isTypingVk(p.vk)) {
+        handleTypingRewardEvents(typingRewards.onChar());
+      }
       if (tailPickerOpen) {
         if (!p.repeat) {
           const spec = resolveKeyByVk(p.vk, settings.keyboardLayout);
