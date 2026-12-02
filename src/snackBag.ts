@@ -10,7 +10,7 @@ const SNACK_CSS = `
 .snack-item:hover{background:linear-gradient(160deg,rgba(125,190,255,.3),rgba(61,139,255,.14) 55%,rgba(38,92,190,.2));box-shadow:inset 0 1px 0 rgba(205,230,255,.3),0 0 12px rgba(61,139,255,.4);color:#fff;}
 .snack-item .snack-emoji{font-size:17px;line-height:1;}
 @keyframes snackPop{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
-.snack-say{position:absolute;bottom:56px;right:40px;max-width:190px;padding:7px 12px;border-radius:12px;border-bottom-right-radius:4px;background:rgba(240,247,255,.97);color:#1d3a6b;font:600 12.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(10,25,60,.4);word-break:break-word;animation:snackSay .18s ease;pointer-events:none;}
+.snack-say{position:absolute;bottom:56px;right:40px;width:max-content;max-width:190px;padding:7px 12px;border-radius:12px;border-bottom-right-radius:4px;background:rgba(240,247,255,.97);color:#1d3a6b;font:600 12.5px/1.5 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;box-shadow:0 8px 24px rgba(10,25,60,.4);word-break:break-word;animation:snackSay .18s ease;pointer-events:none;}
 @keyframes snackSay{from{transform:translateY(6px);opacity:0;}to{transform:translateY(0);opacity:1;}}
 `;
 
