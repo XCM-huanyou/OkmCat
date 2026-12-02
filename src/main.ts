@@ -433,6 +433,13 @@ function syncMenuUI(): void {
       bounds: rect ? { controls: rect } : null,
     }).catch(() => {});
   };
+  performanceMode.onSaveRequest = (url) => {
+    if (isTauriRuntime) {
+      void invoke('open_release_page', { url }).catch(() => {});
+    } else {
+      window.open(url, '_blank', 'noopener');
+    }
+  };
   performanceMode.setActive(settings.performanceMode === true);
   activateRenderEngine();
   if (tailPickerOpen) syncTailPickerSelection();

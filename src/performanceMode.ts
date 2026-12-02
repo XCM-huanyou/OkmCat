@@ -14,6 +14,7 @@ type RecordedNote = {
 
 type PerformanceLabels = {
   title: string;
+  save: string;
   record: string;
   play: string;
   stop: string;
@@ -23,6 +24,7 @@ type PerformanceLabels = {
 
 const DEFAULT_LABELS: PerformanceLabels = {
   title: '🎹 演奏模式',
+  save: '保存演奏',
   record: '录制演奏',
   play: '播放演奏',
   stop: '停止',
@@ -71,6 +73,43 @@ const SCROLL_SPEED = 96;
 const NOTE_TTL = 7.2;
 const MAX_REC_NOTES = 300;
 
+// 官网个人中心（WordPress 插件 okmcat-music 对接用）
+export const MUSIC_SITE_URL = 'http://47.106.10.3';
+export const MUSIC_PAGE_PATH = '/user/?action=music';
+
+const PAYLOAD_VERSION = 1;
+const TICK_MS = 10;
+const MAX_TICK = 65535;
+
+/**
+ * 把录制的音符打包成紧凑二进制并做 base64url 编码，用于放在
+ * 官网 URL 的 okmcat 参数里（经过登录跳转也不会丢）。
+ * 格式: u8 版本, u8 保留, u16 音符数, 然后每音符 u8 midi + u16 at(10ms) + u16 dur(10ms)，小端。
+ */
+export function encodePerformancePayload(notes: RecordedNote[]): string {
+  const buf = new Uint8Array(4 + notes.length * 6);
+  const view = new DataView(buf.buffer);
+  view.setUint8(0, PAYLOAD_VERSION);
+  view.setUint8(1, 0);
+  view.setUint16(2, notes.length, true);
+  let off = 4;
+  for (const n of notes) {
+    const at = Math.max(0, Math.min(MAX_TICK, Math.round(n.at * 1000 / TICK_MS)));
+    const dur = Math.max(1, Math.min(MAX_TICK, Math.round(n.dur * 1000 / TICK_MS)));
+    view.setUint8(off, Math.max(0, Math.min(127, Math.round(n.midi))));
+    view.setUint16(off + 1, at, true);
+    view.setUint16(off + 3, dur, true);
+    off += 6;
+  }
+  let bin = '';
+  for (const b of buf) bin += String.fromCharCode(b);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+export function buildMusicSaveUrl(notes: RecordedNote[]): string {
+  return `${MUSIC_SITE_URL}${MUSIC_PAGE_PATH}&okmcat=${encodePerformancePayload(notes)}`;
+}
+
 const CTRL_STYLE_ID = 'perf-ctrl-style';
 const CTRL_CSS = `
 .perf-ctrl-btn{width:24px;height:24px;border-radius:50%;border:1px solid rgba(112,156,255,.32);background:rgba(20,30,52,.92);color:#cdd9f2;font:11px/1 "Segoe UI",sans-serif;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;pointer-events:auto;transition:background .15s,border-color .15s,opacity .15s;}
@@ -84,11 +123,13 @@ const CTRL_CSS = `
 export class PerformanceMode {
   public isPrivacy: () => boolean = () => false;
   public onControlsBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
+  public onSaveRequest: ((url: string) => void) | null = null;
 
   private active = false;
   private overlay: HTMLDivElement | null = null;
   private canvas: HTMLCanvasElement | null = null;
   private ctrlsEl: HTMLDivElement | null = null;
+  private btnSave: HTMLButtonElement | null = null;
   private btnRec: HTMLButtonElement | null = null;
   private btnPlay: HTMLButtonElement | null = null;
   private btnHide: HTMLButtonElement | null = null;
@@ -215,8 +256,13 @@ export class PerformanceMode {
     this.lastNoteAt = performance.now() / 1000;
   }
 
-  private toggleRecord(): void {
-    if (this.recording) {
+  private requestSave(): void {
+    if (this.recording) this.stopRecording();
+    if (this.recNotes.length === 0) return;
+    this.onSaveRequest?.(buildMusicSaveUrl(this.recNotes));
+  }
+
+  private toggleRecord(): void {    if (this.recording) {
       this.stopRecording();
     } else {
       this.startRecording();
@@ -296,6 +342,10 @@ export class PerformanceMode {
   }
 
   private syncControls(): void {
+    if (this.btnSave) {
+      this.btnSave.title = this.labels.save;
+      this.btnSave.disabled = this.recNotes.length === 0;
+    }
     if (this.btnRec) {
       this.btnRec.textContent = this.recording ? '■' : '●';
       this.btnRec.classList.toggle('rec-on', this.recording);
@@ -337,6 +387,12 @@ export class PerformanceMode {
     ctrls.style.cssText = 'position:absolute;top:7px;right:10px;display:flex;gap:6px;pointer-events:none;';
     this.ctrlsEl = ctrls;
 
+    this.btnSave = document.createElement('button');
+    this.btnSave.type = 'button';
+    this.btnSave.className = 'perf-ctrl-btn';
+    this.btnSave.textContent = '💾';
+    this.btnSave.addEventListener('click', () => this.requestSave());
+
     this.btnRec = document.createElement('button');
     this.btnRec.type = 'button';
     this.btnRec.className = 'perf-ctrl-btn';
@@ -355,6 +411,7 @@ export class PerformanceMode {
     this.btnHide.textContent = '✕';
     this.btnHide.addEventListener('click', () => this.setPanelHidden(true));
 
+    ctrls.appendChild(this.btnSave);
     ctrls.appendChild(this.btnRec);
     ctrls.appendChild(this.btnPlay);
     ctrls.appendChild(this.btnHide);
