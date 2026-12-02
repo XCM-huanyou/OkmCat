@@ -124,6 +124,7 @@ export class PerformanceMode {
   public isPrivacy: () => boolean = () => false;
   public onControlsBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
   public onPanelBottomChanged: ((px: number) => void) | null = null;
+  public onActiveChanged: ((on: boolean) => void) | null = null;
   public onSaveRequest: ((url: string) => void) | null = null;
 
   private active = false;
@@ -173,6 +174,7 @@ export class PerformanceMode {
     if (on === this.active) return;
     this.active = on;
     pianoAudio.setEnabled(on);
+    this.onActiveChanged?.(on);
     if (on) {
       this.ensureOverlay();
       if (this.overlay) this.overlay.style.display = 'block';

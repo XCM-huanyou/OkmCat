@@ -651,6 +651,7 @@ export class OkmCatEngine3D {
   private embedded = false;
   private renderScale = 1.0;
   private topReservedPx = 0;
+  private audioPriority = false;
   private tailKeyMode: TailKeyMode = 'smart';
   private tailKeyIdSet = new Set<string>(DEFAULT_TAIL_KEY_IDS);
   private bend = { x: 0, z: 0, squash: 0, bellySwell: 0 };
@@ -1449,7 +1450,7 @@ export class OkmCatEngine3D {
       Math.abs(this.sOrbitAz.v) > 0.05 ||
       Math.abs(this.sOrbitEl.v) > 0.05;
 
-    if (busy && (this.vsyncSamples < 8 || (!this.gameActive && this.vsyncMs >= 13.5))) {
+    if (busy && !this.audioPriority && (this.vsyncSamples < 8 || (!this.gameActive && this.vsyncMs >= 13.5))) {
       this.isIdlePacing = false;
       this.directRafPrevMs = nowMs;
       this.rafId = requestAnimationFrame(this.renderFrame);
@@ -1459,9 +1460,11 @@ export class OkmCatEngine3D {
     this.directRafPrevMs = 0;
     const workMs = performance.now() - workStart;
     const targetMs = busy
-      ? this.gameActive
-        ? 33.33
-        : 16.67
+      ? this.audioPriority
+        ? 28
+        : this.gameActive
+          ? 33.33
+          : 16.67
       : this.sleepAmt > 0.95
         ? 85
         : 55;
@@ -1569,6 +1572,10 @@ export class OkmCatEngine3D {
   public setTopReserved(px: number): void {
     this.topReservedPx = Math.max(0, px);
     this.lastCamKey = '';
+  }
+
+  public setAudioPriority(on: boolean): void {
+    this.audioPriority = on;
   }
 
   public onPrivacyTyping(): void {

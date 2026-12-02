@@ -46,7 +46,7 @@ export class PianoAudio {
       window.AudioContext ||
       (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!AC) return false;
-    const ctx = new AC();
+    const ctx = new AC({ latencyHint: 'interactive' });
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.knee.value = 16;
@@ -91,6 +91,12 @@ export class PianoAudio {
       }),
     );
     this.samplesReady = true;
+  }
+
+  public preload(): void {
+    if (this.ensureCtx()) {
+      void this.ensureSamples();
+    }
   }
 
   private nearestSample(midi: number): number {

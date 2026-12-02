@@ -9,6 +9,7 @@ import {
   type TailKeyMode,
 } from './catEngine';
 import { catAudio } from './audio';
+import { pianoAudio } from './pianoAudio';
 import { performanceMode } from './performanceMode';
 import { praiseChat } from './praiseChat';
 import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
@@ -454,6 +455,9 @@ function syncMenuUI(): void {
     engine.setTopReserved(px);
     engine3d?.setTopReserved(px);
     praiseChat.reposition();
+  };
+  performanceMode.onActiveChanged = (on) => {
+    engine3d?.setAudioPriority(on);
   };
   praiseChat.onCatReply = () => {
     if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
@@ -1173,6 +1177,7 @@ async function bootstrap(): Promise<void> {
 
   wireAuthAccountModule(() => void refreshAuthUI());
   void refreshAuthUI();
+  pianoAudio.preload();
 
   const petPhraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
   petPhraseInput?.addEventListener('change', () => {
