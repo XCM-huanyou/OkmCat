@@ -138,6 +138,7 @@ export class PerformanceMode {
   private panelHidden = false;
   private labels: PerformanceLabels = { ...DEFAULT_LABELS };
   private rafId: number | null = null;
+  private panelScale = 1;
   private notes: PlayedNote[] = [];
   private flashUntil = new Map<number, number>();
   private heldMidi = new Map<number, number>();
@@ -201,7 +202,7 @@ export class PerformanceMode {
   private reportPanelBottom(): void {
     if (!this.onPanelBottomChanged) return;
     const visible = this.active && !this.panelHidden;
-    this.onPanelBottomChanged(visible ? 214 : 0);
+    this.onPanelBottomChanged(visible ? Math.round(10 + 198 * this.panelScale + 4) : 0);
   }
 
   private reportControlsBounds(): void {
@@ -447,14 +448,22 @@ export class PerformanceMode {
   }
 
   private fitCanvas(): void {
-    if (!this.canvas) return;
-    const cssW = Math.round(Math.min(window.innerWidth * 0.94, 620));
-    const cssH = 198;
+    if (!this.canvas || !this.overlay) return;
+    const layoutW = Math.round(Math.min(Math.max(window.innerWidth * 0.94, 300), 620));
+    const layoutH = 198;
     const dpr = Math.max(1, window.devicePixelRatio || 1);
-    this.canvas.style.width = `${cssW}px`;
-    this.canvas.style.height = `${cssH}px`;
-    this.canvas.width = Math.round(cssW * dpr);
-    this.canvas.height = Math.round(cssH * dpr);
+    this.canvas.style.width = `${layoutW}px`;
+    this.canvas.style.height = `${layoutH}px`;
+    this.canvas.width = Math.round(layoutW * dpr);
+    this.canvas.height = Math.round(layoutH * dpr);
+    this.panelScale = Math.min(
+      1,
+      (window.innerWidth * 0.96) / layoutW,
+      (window.innerHeight * 0.92) / layoutH,
+    );
+    this.overlay.style.transform = `translateX(-50%) scale(${this.panelScale})`;
+    this.overlay.style.transformOrigin = 'top center';
+    this.reportPanelBottom();
   }
 
   private startLoop(): void {
