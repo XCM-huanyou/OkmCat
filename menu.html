@@ -59,6 +59,34 @@
       </div>
       <div class="auth-lock-notice">🔒 登录后解锁下方全部配置</div>
 
+      <div class="menu-scale-row" data-auth-gated>
+        <span class="menu-scale-label">摸头唤醒台词（猫说什么由你定）</span>
+        <input class="phrase-input" id="pet-phrase-input" type="text" maxlength="12" placeholder="我在" autocomplete="off" />
+      </div>
+
+      <div class="menu-scale-row" data-auth-gated>
+        <div class="scale-header">
+          <span class="menu-scale-label">尺寸缩放</span>
+          <button class="scale-value-btn" id="scale-value" type="button" title="点击复位 100%">100%</button>
+        </div>
+        <div class="scale-slider-wrap">
+          <input
+            type="range"
+            id="scale-slider"
+            class="scale-slider"
+            min="20"
+            max="150"
+            step="1"
+            value="100"
+          />
+          <div class="scale-ticks">
+            <span>20%</span>
+            <span class="scale-tick-mid">100%</span>
+            <span>150%</span>
+          </div>
+        </div>
+      </div>
+
       <div class="menu-tabs" role="tablist" aria-label="设置分类" data-auth-gated>
         <button class="menu-tab-btn active" data-tab="appearance" type="button" role="tab" aria-selected="true">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 9.5 4 4.5l4.5 2M18.5 9.5 20 4.5l-4.5 2"/><circle cx="12" cy="13.5" r="7"/><path d="M9.5 13h.01M14.5 13h.01"/><path d="M11 15.5q1 1 2 0"/></svg> 外观与互动
@@ -121,10 +149,6 @@
             <span>摸头语音·呼噜</span>
             <span class="menu-check" id="chk-sound">✓</span>
           </button>
-          <div class="menu-scale-row">
-            <span class="menu-scale-label">摸头唤醒台词（猫说什么由你定）</span>
-            <input class="phrase-input" id="pet-phrase-input" type="text" maxlength="12" placeholder="我在" autocomplete="off" />
-          </div>
           <button class="menu-item" data-action="toggle-top">
             <span>始终置顶显示</span>
             <span class="menu-check" id="chk-top">✓</span>
@@ -163,29 +187,6 @@
               <span>🐾 在键盘上点选尾巴按键</span>
               <span class="menu-hint" id="tail-keys-count">4 键</span>
             </button>
-          </div>
-
-          <div class="menu-scale-row">
-            <div class="scale-header">
-              <span class="menu-scale-label">尺寸缩放</span>
-              <button class="scale-value-btn" id="scale-value" type="button" title="点击复位 100%">100%</button>
-            </div>
-            <div class="scale-slider-wrap">
-              <input
-                type="range"
-                id="scale-slider"
-                class="scale-slider"
-                min="20"
-                max="150"
-                step="1"
-                value="100"
-              />
-              <div class="scale-ticks">
-                <span>20%</span>
-                <span class="scale-tick-mid">100%</span>
-                <span>150%</span>
-              </div>
-            </div>
           </div>
 
           <div class="menu-sep"></div>
