@@ -60,6 +60,10 @@ pub fn default_headphone_mode() -> String {
     "on".to_string()
 }
 
+fn default_pet_phrase() -> String {
+    "我在".to_string()
+}
+
 pub fn normalize_headphone_mode(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "auto" => "auto".to_string(),
@@ -185,6 +189,8 @@ pub struct AppSettings {
     pub headphone_mode: String,
     #[serde(default)]
     pub performance_mode: bool,
+    #[serde(default = "default_pet_phrase")]
+    pub pet_phrase: String,
     #[serde(default)]
     pub auth_user: Option<String>,
     #[serde(default)]
@@ -223,6 +229,7 @@ impl Default for AppSettings {
             collar_color: default_collar_color(),
             headphone_mode: default_headphone_mode(),
             performance_mode: false,
+            pet_phrase: default_pet_phrase(),
             auth_user: None,
             auth_pass_hash: None,
             auth_logged_in: false,

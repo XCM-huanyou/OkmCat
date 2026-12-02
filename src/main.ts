@@ -70,6 +70,7 @@ interface AppSettings {
   collarColor?: CollarColorId;
   headphoneMode?: HeadphoneMode;
   performanceMode?: boolean;
+  petPhrase?: string;
 }
 
 type InputEvent =
@@ -175,6 +176,7 @@ let settings: AppSettings = {
   collarColor: 'red',
   headphoneMode: 'on',
   performanceMode: false,
+  petPhrase: '我在',
 };
 
 let catList: CatSkinConfig[] = [...DEFAULT_BUILTIN_CATS];
@@ -429,6 +431,11 @@ function syncMenuUI(): void {
     engine.setRenderScale(settings.scale);
   }
   catAudio.setEnabled(settings.soundEnabled);
+  catAudio.setPetPhrase(settings.petPhrase ?? '我在');
+  const phraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
+  if (phraseInput && document.activeElement !== phraseInput) {
+    phraseInput.value = settings.petPhrase ?? '我在';
+  }
   performanceMode.isPrivacy = () => privacyActive;
   performanceMode.onControlsBoundsChanged = (rect) => {
     if (!isTauriRuntime) return;
@@ -1155,6 +1162,18 @@ async function bootstrap(): Promise<void> {
 
   wireAuthAccountModule(() => void refreshAuthUI());
   void refreshAuthUI();
+
+  const petPhraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
+  petPhraseInput?.addEventListener('change', () => {
+    const v = (petPhraseInput.value.trim() || '我在').slice(0, 12);
+    void applySettingsPatch({ petPhrase: v });
+  });
+  petPhraseInput?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      petPhraseInput.blur();
+    }
+  });
 
   await listen<AppSettings>('okm-settings', (ev) => {
     const prevLock = lastKnownLockState;

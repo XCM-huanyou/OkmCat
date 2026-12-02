@@ -144,9 +144,13 @@
         <span class="menu-check" id="chk-lock"></span>
       </button>
       <button class="menu-item" data-auth-gated data-action="toggle-sound">
-        <span>摸头说我在·呼噜</span>
+        <span>摸头语音·呼噜</span>
         <span class="menu-check" id="chk-sound">✓</span>
       </button>
+      <div class="menu-scale-row" data-auth-gated>
+        <span class="menu-scale-label">摸头唤醒台词（猫说什么由你定）</span>
+        <input class="phrase-input" id="pet-phrase-input" type="text" maxlength="12" placeholder="我在" autocomplete="off" />
+      </div>
       <button class="menu-item" data-auth-gated data-action="toggle-top">
         <span>始终置顶显示</span>
         <span class="menu-check" id="chk-top">✓</span>

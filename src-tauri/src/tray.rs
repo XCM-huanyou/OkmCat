@@ -75,7 +75,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     let sound_toggle = CheckMenuItem::with_id(
         app,
         "sound_toggle",
-        "摸头说我在·呼噜",
+        "摸头语音·呼噜",
         true,
         initial.sound_enabled,
         None::<&str>,

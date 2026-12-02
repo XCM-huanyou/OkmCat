@@ -193,16 +193,23 @@ class CatAudio {
     return !!v && /xiaoyou|yunxia|child|kid|junior|少儿|儿童|童/i.test(v.name);
   }
 
+  private petPhrase = '我在';
+
+  public setPetPhrase(phrase: string): void {
+    const p = phrase.trim();
+    this.petPhrase = p || '我在';
+  }
+
   private speakLove(): void {
     if (!('speechSynthesis' in window)) return;
     this.hookVoices();
     const synth = window.speechSynthesis;
     synth.cancel();
-    const u = new SpeechSynthesisUtterance('我在');
+    const u = new SpeechSynthesisUtterance(this.petPhrase);
     u.lang = 'zh-CN';
     const voice = this.pickVoice();
     u.pitch = this.isChildVoice(voice) ? 1.05 : 1.5;
-    u.rate = 0.65;
+    u.rate = this.petPhrase.length <= 3 ? 0.65 : 0.85;
     u.volume = 1;
     if (voice) u.voice = voice;
     synth.speak(u);
