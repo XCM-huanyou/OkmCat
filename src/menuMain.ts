@@ -254,6 +254,17 @@ function syncUI(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-collar]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.collar === collarColor);
   });
+  const COLLAR_ACCENT: Record<string, string> = {
+    none: '#a9c3f0',
+    red: '#ff8a94',
+    blue: '#6cb4ff',
+    pink: '#ffa8cf',
+    green: '#7fe3a0',
+  };
+  document.documentElement.style.setProperty(
+    '--menu-accent',
+    COLLAR_ACCENT[collarColor] ?? COLLAR_ACCENT.none,
+  );
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
     collarRowEl.classList.toggle('hidden', renderMode === '2d');

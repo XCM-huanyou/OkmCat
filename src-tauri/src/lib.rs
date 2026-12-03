@@ -528,6 +528,46 @@ fn reposition_context_menu_if_open(app: &AppHandle) {
 }
 
 #[cfg(windows)]
+#[cfg(windows)]
+fn win_apply_menu_blur(win: &tauri::WebviewWindow) {
+    use std::ffi::c_void;
+    #[repr(C)]
+    struct AccentPolicy {
+        accent_state: u32,
+        accent_flags: u32,
+        gradient_color: u32,
+        animation_id: u32,
+    }
+    #[repr(C)]
+    struct WindowCompositionAttribData {
+        attrib: u32,
+        pv_data: *mut c_void,
+        cb_data: u32,
+    }
+    extern "system" {
+        fn SetWindowCompositionAttribute(hwnd: *mut c_void, data: *mut WindowCompositionAttribData) -> i32;
+    }
+    const WCA_ACCENT_POLICY: u32 = 19;
+    const ACCENT_ENABLE_ACRYLICBLURBEHIND: u32 = 4;
+    let Ok(hwnd) = win.hwnd() else {
+        return;
+    };
+    let mut accent = AccentPolicy {
+        accent_state: ACCENT_ENABLE_ACRYLICBLURBEHIND,
+        accent_flags: 2,
+        gradient_color: 0x5928_1c10,
+        animation_id: 0,
+    };
+    let mut data = WindowCompositionAttribData {
+        attrib: WCA_ACCENT_POLICY,
+        pv_data: &mut accent as *mut _ as *mut c_void,
+        cb_data: std::mem::size_of::<AccentPolicy>() as u32,
+    };
+    unsafe {
+        SetWindowCompositionAttribute(hwnd.0 as *mut c_void, &mut data);
+    }
+}
+
 fn win_is_menu_still_focused(menu_win: &tauri::WebviewWindow) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsChild};
     let Ok(raw_hwnd) = menu_win.hwnd() else {
@@ -600,6 +640,8 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
                     return Err(err.to_string());
                 }
             };
+            #[cfg(windows)]
+            win_apply_menu_blur(&created);
 
             let app_ev = app.clone();
             created.on_window_event(move |event| match event {
