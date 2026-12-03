@@ -2,9 +2,9 @@ type SnackKind = 'food' | 'candy';
 
 const SNACK_STYLE_ID = 'snack-bag-style';
 const SNACK_CSS = `
-.snack-bag-btn{position:relative;width:46px;height:46px;border-radius:14px;border:1px solid transparent;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;padding:0;user-select:none;touch-action:none;background:linear-gradient(160deg,rgba(96,165,255,.26),rgba(61,139,255,.12) 55%,rgba(38,92,190,.22));box-shadow:inset 0 1px 0 rgba(190,220,255,.32),inset 0 -1px 0 rgba(20,60,140,.3),0 4px 14px rgba(15,45,120,.4);backdrop-filter:blur(6px);transition:box-shadow .15s ease,transform .15s ease;}
-.snack-bag-btn:hover{box-shadow:inset 0 1px 0 rgba(205,230,255,.4),0 0 16px rgba(61,139,255,.5);transform:translateY(-1px);}
-.snack-bag-btn.dragging{cursor:grabbing;transform:scale(1.06);box-shadow:0 8px 22px rgba(15,45,120,.5),0 0 18px rgba(61,139,255,.45);}
+.snack-bag-btn{position:relative;width:46px;height:46px;border-radius:14px;border:none;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;padding:0;user-select:none;touch-action:none;background:transparent;box-shadow:none;transition:transform .15s ease,filter .15s ease;}
+.snack-bag-btn:hover{transform:translateY(-2px) scale(1.08);filter:drop-shadow(0 0 6px rgba(61,139,255,.5));}
+.snack-bag-btn.dragging{cursor:grabbing;transform:scale(1.06);}
 .snack-bag-panel{position:absolute;bottom:54px;right:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:linear-gradient(160deg,rgba(96,165,255,.16),rgba(24,38,70,.26) 55%,rgba(12,20,42,.32));border:1px solid rgba(160,200,255,.26);box-shadow:inset 0 1px 0 rgba(190,220,255,.22),0 14px 40px rgba(0,0,0,.38),0 0 24px rgba(61,139,255,.10);backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);transform-origin:bottom right;animation:snackPop .16s ease;}
 .snack-item{display:flex;align-items:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:7px 12px;cursor:pointer;font:600 12.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:#1d3a6b;text-shadow:0 1px 2px rgba(255,255,255,.35);background:linear-gradient(160deg,rgba(96,165,255,.16),rgba(61,139,255,.07) 55%,rgba(38,92,190,.12));box-shadow:inset 0 1px 0 rgba(190,220,255,.18);transition:all .14s ease;white-space:nowrap;}
 .snack-item:hover{background:linear-gradient(160deg,rgba(125,190,255,.3),rgba(61,139,255,.14) 55%,rgba(38,92,190,.2));box-shadow:inset 0 1px 0 rgba(205,230,255,.3),0 0 12px rgba(61,139,255,.4);color:#10294f;}
@@ -34,7 +34,7 @@ export function randomFeedPhrase(kind: SnackKind): string {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-const POS_KEY = 'okm-snack-bag-pos';
+const POS_KEY = 'okm-snack-bag-pos-v2';
 
 export class SnackBag {
   public onFeedRequest: ((kind: SnackKind) => void) | null = null;
@@ -120,8 +120,8 @@ export class SnackBag {
     const h = Math.max(1, window.innerHeight);
     let { x, y } = this.pos;
     if (x < 0 || y < 0) {
-      x = w * 0.72;
-      y = h * 0.34;
+      x = w - 62;
+      y = h - 62;
     }
     x = Math.min(Math.max(4, x), Math.max(4, w - 50));
     y = Math.min(Math.max(4, y), Math.max(4, h - 50));
