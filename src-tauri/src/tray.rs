@@ -137,16 +137,18 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     )?;
 
     let breed_okcat = MenuItem::with_id(app, "breed_okcat", "💙 OK蓝猫", true, None::<&str>)?;
-    let breed_orange = MenuItem::with_id(app, "breed_orange", "大橘猫（虎斑）", true, None::<&str>)?;
-    let breed_calico = MenuItem::with_id(app, "breed_calico", "三花猫", true, None::<&str>)?;
-    let breed_tuxedo = MenuItem::with_id(app, "breed_tuxedo", "奶牛猫", true, None::<&str>)?;
-    let breed_siamese = MenuItem::with_id(app, "breed_siamese", "暹罗猫", true, None::<&str>)?;
+    let breed_okwhite = MenuItem::with_id(app, "breed_okwhite", "🤍 OK白猫", true, None::<&str>)?;
+    let breed_orange = MenuItem::with_id(app, "breed_orange", "🧡 OK大橘", true, None::<&str>)?;
+    let breed_calico = MenuItem::with_id(app, "breed_calico", "🌸 OK三花", true, None::<&str>)?;
+    let breed_tuxedo = MenuItem::with_id(app, "breed_tuxedo", "🖤 OK奶牛", true, None::<&str>)?;
+    let breed_siamese = MenuItem::with_id(app, "breed_siamese", "💙 OK暹罗", true, None::<&str>)?;
     let breed_menu = Submenu::with_items(
         app,
         "角色外观",
         true,
         &[
             &breed_okcat,
+            &breed_okwhite,
             &breed_orange,
             &breed_calico,
             &breed_tuxedo,
@@ -582,6 +584,7 @@ pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
                     let _ = app.emit("okm-settings", s.clone());
                 }
                 "breed_okcat" => apply_breed_and_save(app, "okcat"),
+                "breed_okwhite" => apply_breed_and_save(app, "okwhite"),
                 "breed_orange" => apply_breed_and_save(app, "orange-tabby"),
                 "breed_calico" => apply_breed_and_save(app, "calico"),
                 "breed_tuxedo" => apply_breed_and_save(app, "tuxedo"),

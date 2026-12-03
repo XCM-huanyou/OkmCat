@@ -66,6 +66,7 @@ export interface FurPalette3D {
   eyeCatchlight: boolean;
   glintScale?: number;
   closedHappyEyes?: boolean;
+  showBrows?: boolean;
   isDarkFur: boolean;
   lightContour: string | null;
   accent: string;
@@ -192,6 +193,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         lid: '#6b3b15',
         squintLine: '#6b3b15',
         eyeCatchlight: true,
+        showBrows: true,
         isDarkFur: false,
         lightContour: '#a65c20',
         accent,
@@ -231,6 +233,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         lid: '#403632',
         squintLine: '#403632',
         eyeCatchlight: true,
+        showBrows: true,
         isDarkFur: false,
         lightContour: '#7c7067',
         accent,
@@ -270,6 +273,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         lid: '#c8f052',
         squintLine: '#c8f052',
         eyeCatchlight: true,
+        showBrows: true,
         isDarkFur: true,
         lightContour: null,
         accent,
@@ -309,6 +313,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         lid: '#2c2019',
         squintLine: '#2c2019',
         eyeCatchlight: true,
+        showBrows: true,
         isDarkFur: false,
         lightContour: '#6d5848',
         accent,
@@ -397,6 +402,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         lid: skin.squintColor || '#282c36',
         squintLine: skin.squintColor || '#282c36',
         eyeCatchlight: skin.eyeCatchlight !== false,
+        showBrows: Boolean(skin.showBrows),
         isDarkFur: isDark,
         lightContour: isDark ? null : skin.outlineColor || '#6b5e54',
         accent,

@@ -1528,7 +1528,7 @@ export class OkmCatEngine3D {
       e.mat.uniforms.uIs3D.value = this.renderStyle === '3d' ? 1.0 : 0.0;
       e.mat.uniforms.uLimbalAmt.value = p.isDarkFur ? 0.22 : 0.56;
       e.mat.uniforms.uGlintScale.value = p.glintScale ?? 1.0;
-      e.brow.visible = Boolean(p.closedHappyEyes);
+      e.brow.visible = Boolean(p.closedHappyEyes) || Boolean(p.showBrows);
     }
   }
 

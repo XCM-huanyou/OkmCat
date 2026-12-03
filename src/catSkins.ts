@@ -55,6 +55,7 @@ export interface CatSkinConfig {
   blushColor?: string;
   whiskerColor?: string;
   closedHappyEyes?: boolean;
+  showBrows?: boolean;
 
   armColor?: string;
   pawColor?: string;
@@ -102,6 +103,7 @@ export interface ResolvedSkin {
   blushColor: string | null;
   whiskerColor: string;
   closedHappyEyes: boolean;
+  showBrows: boolean;
   armColor: string;
   pawColor: string;
   pawOutlineColor: string | null;
@@ -176,6 +178,7 @@ export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
     whiskerColor:
       raw.whiskerColor || (darkBase ? 'rgba(210, 214, 220, 0.56)' : 'rgba(84, 76, 70, 0.56)'),
     closedHappyEyes: Boolean(raw.closedHappyEyes),
+    showBrows: Boolean(raw.showBrows),
     armColor,
     pawColor,
     pawOutlineColor:

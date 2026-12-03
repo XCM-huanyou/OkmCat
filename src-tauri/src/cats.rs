@@ -96,6 +96,8 @@ pub struct CatSkinConfig {
     pub whisker_color: Option<String>,
     #[serde(default)]
     pub closed_happy_eyes: Option<bool>,
+    #[serde(default)]
+    pub show_brows: Option<bool>,
 
     #[serde(default)]
     pub arm_color: Option<String>,
@@ -182,6 +184,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             blush_color: Some("rgba(126, 190, 255, 0.55)".to_string()),
             whisker_color: Some("rgba(23, 43, 77, 0.65)".to_string()),
             closed_happy_eyes: Some(true),
+            show_brows: None,
             arm_color: Some("#42a4f4".to_string()),
             paw_color: Some("#42a4f4".to_string()),
             paw_outline_color: Some("#2a6fb8".to_string()),
@@ -257,6 +260,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             blush_color: Some("rgba(244, 150, 170, 0.55)".to_string()),
             whisker_color: Some("rgba(110, 122, 140, 0.62)".to_string()),
             closed_happy_eyes: Some(true),
+            show_brows: Some(true),
             arm_color: Some("#f2f5f9".to_string()),
             paw_color: Some("#f2f5f9".to_string()),
             paw_outline_color: Some("#b6c1cf".to_string()),
@@ -298,7 +302,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "orange-tabby".to_string(),
-            name: "大橘猫".to_string(),
+            name: "OK大橘".to_string(),
             emoji: Some("🍊".to_string()),
             builtin: true,
             fur_color: "#f2a452".to_string(),
@@ -332,6 +336,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             blush_color: Some("#f596a2".to_string()),
             whisker_color: Some("rgba(107, 67, 34, 0.56)".to_string()),
             closed_happy_eyes: Some(true),
+            show_brows: Some(true),
             arm_color: Some("#f2a452".to_string()),
             paw_color: Some("#fdf6e8".to_string()),
             paw_outline_color: Some("#6b4322".to_string()),
@@ -373,7 +378,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "calico".to_string(),
-            name: "三花猫".to_string(),
+            name: "OK三花".to_string(),
             emoji: Some("🌸".to_string()),
             builtin: true,
             fur_color: "#fcfaf5".to_string(),
@@ -407,6 +412,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             blush_color: Some("#f498a8".to_string()),
             whisker_color: Some("rgba(86, 76, 70, 0.56)".to_string()),
             closed_happy_eyes: Some(true),
+            show_brows: Some(true),
             arm_color: Some("#fcfaf5".to_string()),
             paw_color: Some("#fcfaf5".to_string()),
             paw_outline_color: Some("#4f4640".to_string()),
@@ -448,7 +454,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "tuxedo".to_string(),
-            name: "奶牛猫".to_string(),
+            name: "OK奶牛".to_string(),
             emoji: Some("🐄".to_string()),
             builtin: true,
             fur_color: "#1d1f24".to_string(),
@@ -482,6 +488,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             blush_color: Some("#f492a6".to_string()),
             whisker_color: Some("rgba(214, 218, 224, 0.62)".to_string()),
             closed_happy_eyes: Some(true),
+            show_brows: Some(true),
             arm_color: Some("#1d1f24".to_string()),
             paw_color: Some("#faf9f5".to_string()),
             paw_outline_color: Some("#2c2f38".to_string()),
@@ -523,7 +530,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "siamese".to_string(),
-            name: "暹罗猫".to_string(),
+            name: "OK暹罗".to_string(),
             emoji: Some("🤎".to_string()),
             builtin: true,
             fur_color: "#f3eadb".to_string(),
@@ -557,6 +564,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
             blush_color: Some("#e89aa6".to_string()),
             whisker_color: Some("rgba(98, 82, 70, 0.58)".to_string()),
             closed_happy_eyes: Some(true),
+            show_brows: Some(true),
             arm_color: Some("#5a4638".to_string()),
             paw_color: Some("#3c2c22".to_string()),
             paw_outline_color: Some("#2c2018".to_string()),
