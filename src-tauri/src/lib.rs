@@ -528,7 +528,6 @@ fn reposition_context_menu_if_open(app: &AppHandle) {
 }
 
 #[cfg(windows)]
-#[cfg(windows)]
 fn win_apply_menu_blur(win: &tauri::WebviewWindow) {
     use std::ffi::c_void;
     #[repr(C)]
@@ -580,6 +579,7 @@ fn win_apply_menu_blur(win: &tauri::WebviewWindow) {
     }
 }
 
+#[cfg(windows)]
 fn win_is_menu_still_focused(menu_win: &tauri::WebviewWindow) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsChild};
     let Ok(raw_hwnd) = menu_win.hwnd() else {
