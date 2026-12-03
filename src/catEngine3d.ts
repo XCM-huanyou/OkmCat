@@ -2296,15 +2296,22 @@ export class OkmCatEngine3D {
     } else if (this.tailTap.reach > 0.1) {
       targetShift = 0.08 * this.tailTap.reach;
     }
+    if (this.yarnVisible) {
+      targetShift = clamp((this.yarnPos.x - this.catChaseX) * 0.24, -0.26, 0.26);
+    }
 
     const targetHunch = typingActive
       ? 0.09 + 0.08 * this.excite
-      : curious * 0.07 + (petActive ? -0.05 : 0);
-    const targetSquash =
+      : curious * 0.07 + (petActive ? -0.05 : 0) + (this.yarnVisible ? 0.11 : 0);
+    let targetSquash =
       this.sleepAmt * 0.20 +
       (petActive ? 0.06 : 0) -
       curious * 0.04 +
       Math.sin(t * 2.0) * 0.014;
+    if (this.hopT0 >= 0) {
+      const hopU = clamp((t - this.hopT0) / this.hopDur, 0, 1);
+      targetSquash -= Math.sin(hopU * Math.PI) * 0.07;
+    }
 
     this.bend.x = this.sShift.step(targetShift, dt);
     this.bend.z = this.sHunch.step(targetHunch, dt);
@@ -2329,6 +2336,13 @@ export class OkmCatEngine3D {
       targetYaw = this.petX * 0.16;
       targetPitch = -0.10;
       targetRoll = Math.sin(this.rub) * 0.14;
+    } else if (this.yarnVisible) {
+      const yawToBall = clamp((this.yarnPos.x - this.catChaseX) * 0.5, -0.5, 0.5);
+      targetYaw = yawToBall;
+      targetPitch = 0.06;
+      targetRoll = yawToBall * 0.35;
+      targetGazeX = clamp((this.yarnPos.x - this.catChaseX) * 1.2, -1, 1);
+      targetGazeY = -0.5;
     } else if (lookCursor && (curiousNow || t - this.lastKey > 0.65)) {
       targetYaw = gx * (0.20 + curious * 0.14);
       targetPitch = -0.04 - gy * 0.14;
