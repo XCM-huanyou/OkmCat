@@ -75,7 +75,7 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
   },
   {
     id: 'orange-tabby',
-    name: 'OK大橘',
+    name: '大橘',
     emoji: '🍊',
     builtin: true,
     furColor: '#f2a452',
@@ -116,7 +116,7 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
   },
   {
     id: 'calico',
-    name: 'OK三花',
+    name: '三花',
     emoji: '🌸',
     builtin: true,
     furColor: '#fcfaf5',
@@ -157,7 +157,7 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
   },
   {
     id: 'tuxedo',
-    name: 'OK奶牛',
+    name: '奶牛',
     emoji: '🐄',
     builtin: true,
     furColor: '#1d1f24',
@@ -193,7 +193,7 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
   },
   {
     id: 'siamese',
-    name: 'OK暹罗',
+    name: '暹罗',
     emoji: '🤎',
     builtin: true,
     furColor: '#f3eadb',

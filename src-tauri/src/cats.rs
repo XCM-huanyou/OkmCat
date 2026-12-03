@@ -302,7 +302,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "orange-tabby".to_string(),
-            name: "OK大橘".to_string(),
+            name: "大橘".to_string(),
             emoji: Some("🍊".to_string()),
             builtin: true,
             fur_color: "#f2a452".to_string(),
@@ -378,7 +378,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "calico".to_string(),
-            name: "OK三花".to_string(),
+            name: "三花".to_string(),
             emoji: Some("🌸".to_string()),
             builtin: true,
             fur_color: "#fcfaf5".to_string(),
@@ -454,7 +454,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "tuxedo".to_string(),
-            name: "OK奶牛".to_string(),
+            name: "奶牛".to_string(),
             emoji: Some("🐄".to_string()),
             builtin: true,
             fur_color: "#1d1f24".to_string(),
@@ -499,7 +499,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
         },
         CatSkinConfig {
             id: "siamese".to_string(),
-            name: "OK暹罗".to_string(),
+            name: "暹罗".to_string(),
             emoji: Some("🤎".to_string()),
             builtin: true,
             fur_color: "#f3eadb".to_string(),

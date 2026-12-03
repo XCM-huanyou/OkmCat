@@ -308,10 +308,10 @@ export const OKMCAT_I18N: Record<Locale, OkmCatI18nBundle> = {
     skins: {
       okcat: 'OK蓝猫',
       okwhite: 'OK白猫',
-      'orange-tabby': 'OK大橘',
-      calico: 'OK三花',
-      tuxedo: 'OK奶牛',
-      siamese: 'OK暹罗',
+      'orange-tabby': '大橘',
+      calico: '三花',
+      tuxedo: '奶牛',
+      siamese: '暹罗',
     },
     tailModeShort: {
       smart: '尾巴：智能',
@@ -588,10 +588,10 @@ export const OKMCAT_I18N: Record<Locale, OkmCatI18nBundle> = {
     skins: {
       okcat: 'OK Blue Cat',
       okwhite: 'OK White Cat',
-      'orange-tabby': 'OK Ginger',
-      calico: 'OK Calico',
-      tuxedo: 'OK Tuxedo',
-      siamese: 'OK Siamese',
+      'orange-tabby': 'Ginger',
+      calico: 'Calico',
+      tuxedo: 'Tuxedo',
+      siamese: 'Siamese',
     },
     tailModeShort: {
       smart: 'Tail: Smart',
@@ -868,10 +868,10 @@ export const OKMCAT_I18N: Record<Locale, OkmCatI18nBundle> = {
     skins: {
       okcat: 'OKブルー猫',
       okwhite: 'OK白猫',
-      'orange-tabby': 'OK茶トラ',
-      calico: 'OK三毛',
-      tuxedo: 'OKハチワレ',
-      siamese: 'OKシャム',
+      'orange-tabby': '茶トラ',
+      calico: '三毛猫',
+      tuxedo: 'ハチワレ',
+      siamese: 'シャム猫',
     },
     tailModeShort: {
       smart: 'しっぽ：スマート',
