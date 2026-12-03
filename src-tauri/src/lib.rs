@@ -789,6 +789,7 @@ fn auth_login(
 fn auth_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let mut s = state.settings.lock().unwrap();
     s.auth_logged_in = false;
+    s.auth_cookie = None;
     let snapshot = s.clone();
     drop(s);
     config::save_settings(&snapshot);
@@ -812,6 +813,14 @@ fn urlenc(s: &str) -> String {
 }
 
 fn http_post_form(url: &str, form: &[(&str, &str)]) -> Result<String, String> {
+    http_post_form_full(url, form, None).map(|(_, body)| body)
+}
+
+fn http_post_form_full(
+    url: &str,
+    form: &[(&str, &str)],
+    cookie: Option<&str>,
+) -> Result<(Vec<String>, String), String> {
     let rest = url.strip_prefix("http://").ok_or("仅支持 http 接口")?;
     let (host, path) = match rest.find('/') {
         Some(i) => (&rest[..i], &rest[i..]),
@@ -830,8 +839,12 @@ fn http_post_form(url: &str, form: &[(&str, &str)]) -> Result<String, String> {
     stream
         .set_write_timeout(Some(Duration::from_secs(12)))
         .ok();
+    let cookie_header = match cookie {
+        Some(c) if !c.is_empty() => format!("Cookie: {c}\r\n"),
+        _ => String::new(),
+    };
     let req = format!(
-        "POST {path} HTTP/1.0\r\nHost: {host}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+        "POST {path} HTTP/1.0\r\nHost: {host}\r\nContent-Type: application/x-www-form-urlencoded\r\nContent-Length: {}\r\n{cookie_header}Connection: close\r\n\r\n{body}",
         body.len()
     );
     stream
@@ -842,8 +855,53 @@ fn http_post_form(url: &str, form: &[(&str, &str)]) -> Result<String, String> {
         .read_to_end(&mut buf)
         .map_err(|e| format!("读取响应失败：{e}"))?;
     let resp = String::from_utf8_lossy(&buf);
+    let mut set_cookies: Vec<String> = Vec::new();
+    let head = resp.split("\r\n\r\n").next().unwrap_or("");
+    for line in head.lines() {
+        let lower = line.to_ascii_lowercase();
+        if let Some(rest) = lower.strip_prefix("set-cookie:") {
+            let raw = line[line.len() - rest.len()..].trim();
+            let pair = raw.split(';').next().unwrap_or("").trim();
+            if !pair.is_empty() {
+                set_cookies.push(pair.to_string());
+            }
+        }
+    }
     let body = resp.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
-    Ok(body)
+    Ok((set_cookies, body))
+}
+
+fn merge_cookies(existing: Option<&str>, new_pairs: &[String]) -> Option<String> {
+    let mut map: Vec<(String, String)> = Vec::new();
+    if let Some(cur) = existing {
+        for part in cur.split(';') {
+            let p = part.trim();
+            if let Some(eq) = p.find('=') {
+                map.push((p[..eq].trim().to_string(), p[eq + 1..].trim().to_string()));
+            }
+        }
+    }
+    for pair in new_pairs {
+        if let Some(eq) = pair.find('=') {
+            let name = pair[..eq].trim().to_string();
+            let value = pair[eq + 1..].trim().to_string();
+            if let Some(slot) = map.iter_mut().find(|(n, _)| *n == name) {
+                slot.1 = value;
+            } else {
+                map.push((name, value));
+            }
+        }
+    }
+    if map.is_empty() {
+        None
+    } else {
+        Some(
+            map.iter()
+                .map(|(n, v)| format!("{n}={v}"))
+                .collect::<Vec<_>>()
+                .join("; "),
+        )
+    }
 }
 
 fn strip_html(s: &str) -> String {
@@ -868,11 +926,91 @@ fn strip_html(s: &str) -> String {
     }
 }
 
-fn mark_server_logged_in(app: &AppHandle, user: String) {
+const OKM_STAT_API: &str = "http://47.106.10.3/okmcat/api.php?action=stat";
+
+fn json_msg(body: &str) -> String {
+    if let Some(i) = body.find("\"msg\"") {
+        let rest = &body[i + 5..];
+        if let Some(q1) = rest.find('"') {
+            let rest2 = &rest[q1 + 1..];
+            if let Some(q2) = rest2.find('"') {
+                let msg = &rest2[..q2];
+                if !msg.is_empty() {
+                    return msg.to_string();
+                }
+            }
+        }
+    }
+    "上报失败，请稍后再试".into()
+}
+
+#[tauri::command]
+async fn report_stats(
+    app: AppHandle,
+    typed: u64,
+    songs: u64,
+    candy: u64,
+    food: u64,
+    fed: u64,
+    fed_candy: u64,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let cookie = {
+            let state = app.state::<AppState>();
+            let s = state.settings.lock().unwrap();
+            if !s.auth_logged_in {
+                return Err("未登录".to_string());
+            }
+            s.auth_cookie.clone().ok_or_else(|| "登录状态已过期".to_string())?
+        };
+        let typed_s = typed.to_string();
+        let songs_s = songs.to_string();
+        let candy_s = candy.to_string();
+        let food_s = food.to_string();
+        let fed_s = fed.to_string();
+        let fed_candy_s = fed_candy.to_string();
+        let ts_s = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs().to_string())
+            .unwrap_or_default();
+        let (set_cookies, body) = http_post_form_full(
+            OKM_STAT_API,
+            &[
+                ("typed", typed_s.as_str()),
+                ("songs", songs_s.as_str()),
+                ("candy", candy_s.as_str()),
+                ("food", food_s.as_str()),
+                ("fed", fed_s.as_str()),
+                ("fed_candy", fed_candy_s.as_str()),
+                ("ts", ts_s.as_str()),
+            ],
+            Some(&cookie),
+        )?;
+        if !set_cookies.is_empty() {
+            let merged = merge_cookies(Some(&cookie), &set_cookies);
+            let state = app.state::<AppState>();
+            let mut s = state.settings.lock().unwrap();
+            s.auth_cookie = merged;
+            let snapshot = s.clone();
+            drop(s);
+            config::save_settings(&snapshot);
+        }
+        if body.contains("\"ok\":true") {
+            Ok(())
+        } else {
+            Err(json_msg(&body))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+fn mark_server_logged_in(app: &AppHandle, user: String, cookie: Option<String>) {
     let state = app.state::<AppState>();
     let mut s = state.settings.lock().unwrap();
     s.auth_user = Some(user);
     s.auth_logged_in = true;
+    s.auth_cookie = cookie;
     let snapshot = s.clone();
     drop(s);
     config::save_settings(&snapshot);
@@ -882,7 +1020,7 @@ fn mark_server_logged_in(app: &AppHandle, user: String) {
 #[tauri::command]
 async fn server_login(app: AppHandle, user: String, pass: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let body = http_post_form(
+        let (set_cookies, body) = http_post_form_full(
             OKM_AUTH_API,
             &[
                 ("log", user.as_str()),
@@ -890,9 +1028,11 @@ async fn server_login(app: AppHandle, user: String, pass: String) -> Result<(), 
                 ("cpt", ""),
                 ("action", "mobantu_login"),
             ],
+            None,
         )?;
         if body.trim() == "1" {
-            mark_server_logged_in(&app, user);
+            let cookie = merge_cookies(None, &set_cookies);
+            mark_server_logged_in(&app, user, cookie);
             Ok(())
         } else {
             Err(strip_html(&body))
@@ -922,16 +1062,18 @@ async fn server_send_sms(phone: String) -> Result<(), String> {
 #[tauri::command]
 async fn server_mobile_login(app: AppHandle, mobile: String, code: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let body = http_post_form(
+        let (set_cookies, body) = http_post_form_full(
             OKM_AUTH_API,
             &[
                 ("mobile", mobile.as_str()),
                 ("captcha", code.as_str()),
                 ("action", "mobantu_mobile_login"),
             ],
+            None,
         )?;
         if body.trim() == "1" {
-            mark_server_logged_in(&app, mobile);
+            let cookie = merge_cookies(None, &set_cookies);
+            mark_server_logged_in(&app, mobile, cookie);
             Ok(())
         } else {
             Err(strip_html(&body))
@@ -952,7 +1094,7 @@ async fn server_register(
     idcard: String,
 ) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
-        let body = http_post_form(
+        let (set_cookies, body) = http_post_form_full(
             OKM_AUTH_API,
             &[
                 ("user_register", name.as_str()),
@@ -964,9 +1106,11 @@ async fn server_register(
                 ("idcard", idcard.as_str()),
                 ("action", "mobantu_register"),
             ],
+            None,
         )?;
         if body.trim() == "1" {
-            mark_server_logged_in(&app, name);
+            let cookie = merge_cookies(None, &set_cookies);
+            mark_server_logged_in(&app, name, cookie);
             Ok(())
         } else {
             Err(strip_html(&body))
@@ -2760,6 +2904,7 @@ pub fn run() {
             auth_login,
             auth_logout,
             server_login,
+            report_stats,
             server_send_sms,
             server_register,
             server_mobile_login,

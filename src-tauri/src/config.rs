@@ -197,6 +197,8 @@ pub struct AppSettings {
     pub auth_pass_hash: Option<String>,
     #[serde(default)]
     pub auth_logged_in: bool,
+    #[serde(default)]
+    pub auth_cookie: Option<String>,
 }
 
 impl Default for AppSettings {
@@ -233,6 +235,7 @@ impl Default for AppSettings {
             auth_user: None,
             auth_pass_hash: None,
             auth_logged_in: false,
+            auth_cookie: None,
         }
     }
 }

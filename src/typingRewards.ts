@@ -21,6 +21,12 @@ type PersistState = {
   accFood: number;
   accTired: number;
   accHungry: number;
+  totalTyped: number;
+  songsPlayed: number;
+  candyEarned: number;
+  foodEarned: number;
+  fedFood: number;
+  fedCandy: number;
 };
 
 const STORE_KEY = 'okm-typing-rewards';
@@ -45,6 +51,12 @@ function freshState(): PersistState {
     accFood: 0,
     accTired: 0,
     accHungry: 0,
+    totalTyped: 0,
+    songsPlayed: 0,
+    candyEarned: 0,
+    foodEarned: 0,
+    fedFood: 0,
+    fedCandy: 0,
   };
 }
 
@@ -67,6 +79,7 @@ export class TypingRewards {
     this.rolloverIfNeeded();
     const s = this.state;
     s.today += 1;
+    s.totalTyped += 1;
     s.accCandy += 1;
     s.accFood += 1;
     s.accTired += 1;
@@ -76,11 +89,13 @@ export class TypingRewards {
     if (s.accCandy >= CANDY_EARN_AT) {
       s.accCandy -= CANDY_EARN_AT;
       s.candy = Math.min(STOCK_CAP, s.candy + 1);
+      s.candyEarned += 1;
       events.push({ kind: 'earnCandy' });
     }
     if (s.accFood >= FOOD_EARN_AT) {
       s.accFood -= FOOD_EARN_AT;
       s.food = Math.min(STOCK_CAP, s.food + 1);
+      s.foodEarned += 1;
       events.push({ kind: 'earnFood' });
     }
     if (s.accTired >= TIRED_AT) {
@@ -115,6 +130,36 @@ export class TypingRewards {
     return true;
   }
 
+  public noteFeed(kind: SnackKind2): void {
+    if (kind === 'candy') this.state.fedCandy += 1;
+    else this.state.fedFood += 1;
+    this.scheduleSave();
+  }
+
+  public noteSongPlayed(): void {
+    this.state.songsPlayed += 1;
+    this.scheduleSave();
+  }
+
+  public getLifetimeStats(): {
+    typed: number;
+    songs: number;
+    candy: number;
+    food: number;
+    fed: number;
+    fedCandy: number;
+  } {
+    const s = this.state;
+    return {
+      typed: s.totalTyped,
+      songs: s.songsPlayed,
+      candy: s.candyEarned,
+      food: s.foodEarned,
+      fed: s.fedFood,
+      fedCandy: s.fedCandy,
+    };
+  }
+
   private rolloverIfNeeded(): void {
     const t = todayStr();
     if (this.state.day !== t) {
@@ -147,7 +192,21 @@ export class TypingRewards {
       const p = JSON.parse(raw) as Partial<PersistState>;
       const s = freshState();
       if (typeof p.day === 'string') s.day = p.day;
-      for (const k of ['today', 'candy', 'food', 'accCandy', 'accFood', 'accTired', 'accHungry'] as const) {
+      for (const k of [
+        'today',
+        'candy',
+        'food',
+        'accCandy',
+        'accFood',
+        'accTired',
+        'accHungry',
+        'totalTyped',
+        'songsPlayed',
+        'candyEarned',
+        'foodEarned',
+        'fedFood',
+        'fedCandy',
+      ] as const) {
         const v = p[k];
         if (typeof v === 'number' && Number.isFinite(v) && v >= 0) s[k] = Math.floor(v);
       }

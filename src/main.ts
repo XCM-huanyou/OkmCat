@@ -14,6 +14,7 @@ import { performanceMode } from './performanceMode';
 import { praiseChat } from './praiseChat';
 import { snackBag, randomFeedPhrase } from './snackBag';
 import { typingRewards, type RewardEvent } from './typingRewards';
+import { statReporter } from './statReporter';
 import { applyAuthGate, getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import {
@@ -475,6 +476,7 @@ function syncMenuUI(): void {
   };
   snackBag.onFeedRequest = (kind) => {
     catAudio.muteLoveFor(6000);
+    statReporter.activity();
     if (!typingRewards.consume(kind)) {
       snackBag.say(
         kind === 'candy'
@@ -483,6 +485,7 @@ function syncMenuUI(): void {
       );
       return;
     }
+    typingRewards.noteFeed(kind);
     const phrase = randomFeedPhrase(kind);
     snackBag.say(phrase);
     if (active3d && engine3d) engine3d.triggerFeedDemo();
@@ -491,7 +494,14 @@ function syncMenuUI(): void {
   };
   typingRewards.onChanged = (stats) => snackBag.setStats(stats);
   snackBag.setStats(typingRewards.getStats());
-  snackBag.onOpenChanged = (open) => catAudio.setLoveMuted(open);
+  snackBag.onOpenChanged = (open) => {
+    catAudio.setLoveMuted(open);
+    statReporter.markDirty();
+  };
+  performanceMode.onPlaybackStart = () => {
+    typingRewards.noteSongPlayed();
+    statReporter.activity();
+  };
   snackBag.onBoundsChanged = (rect) => {
     if (!isTauriRuntime) return;
     void invoke('set_snack_overlay_bounds', {
@@ -991,6 +1001,7 @@ function dispatchInputEvent(p: InputEvent): void {
   switch (p.kind) {
     case 'keyDown':
       if (!p.repeat && !privacyActive && isTypingVk(p.vk)) {
+        statReporter.activity();
         handleTypingRewardEvents(typingRewards.onChar());
       }
       if (tailPickerOpen) {
@@ -1264,6 +1275,7 @@ async function bootstrap(): Promise<void> {
   void refreshAuthUI();
   pianoAudio.preload();
   snackBag.mount();
+  statReporter.start();
 
   const petPhraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
   petPhraseInput?.addEventListener('change', () => {

@@ -137,6 +137,7 @@ export class PerformanceMode {
   public onPanelBottomChanged: ((px: number) => void) | null = null;
   public onActiveChanged: ((on: boolean) => void) | null = null;
   public onSaveRequest: ((url: string) => void) | null = null;
+  public onPlaybackStart: (() => void) | null = null;
 
   private active = false;
   private overlay: HTMLDivElement | null = null;
@@ -337,6 +338,7 @@ export class PerformanceMode {
     this.playTotal = this.recNotes.reduce((acc, n) => Math.max(acc, n.at + n.dur), 0);
     this.notes = [];
     this.syncControls();
+    this.onPlaybackStart?.();
   }
 
   private stopPlayback(): void {
