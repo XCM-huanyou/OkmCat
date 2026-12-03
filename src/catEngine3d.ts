@@ -1131,8 +1131,8 @@ export class OkmCatEngine3D {
   }
 
   private buildYarnBall(): void {
-    const ballMat = new THREE.MeshStandardMaterial({ color: '#e8738f', roughness: 0.92, metalness: 0 });
-    const ringMat = new THREE.MeshStandardMaterial({ color: '#c14e6d', roughness: 0.9, metalness: 0 });
+    const ballMat = new THREE.MeshBasicMaterial({ color: '#e8738f' });
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#c14e6d' });
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), ballMat);
     this.yarnBallMesh = ball;
     const ringGeo = new THREE.TorusGeometry(0.116, 0.012, 8, 28);
