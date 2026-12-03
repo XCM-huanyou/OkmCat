@@ -163,11 +163,15 @@ export class PerformanceMode {
   private recStart = 0;
   private recNotes: RecordedNote[] = [];
   private recActive = new Map<number, number>();
+  private autoNotes: RecordedNote[] = [];
+  private autoActive = new Map<number, number>();
+  private autoStart = 0;
 
   private playing = false;
   private playStart = 0;
   private playIdx = 0;
   private playTotal = 0;
+  private playSource: RecordedNote[] = [];
   private playRinging: Array<{ midi: number; offAt: number }> = [];
 
   public isActive(): boolean {
@@ -198,6 +202,8 @@ export class PerformanceMode {
     } else {
       this.stopPlayback();
       this.stopRecording();
+      this.autoNotes = [];
+      this.autoActive.clear();
       for (const midi of Array.from(this.heldMidi.values())) pianoAudio.noteOff(midi);
       this.heldMidi.clear();
       this.notes = [];
@@ -259,6 +265,17 @@ export class PerformanceMode {
       if (this.recNotes.length + this.recActive.size >= MAX_REC_NOTES) {
         this.stopRecording();
       }
+    } else {
+      const now = performance.now() / 1000;
+      if (this.autoNotes.length === 0 && this.autoActive.size === 0) {
+        this.autoStart = now;
+      }
+      if (this.autoNotes.length + this.autoActive.size >= MAX_REC_NOTES) {
+        this.autoNotes = [];
+        this.autoActive.clear();
+        this.autoStart = now;
+      }
+      this.autoActive.set(midi, now - this.autoStart);
     }
     return true;
   }
@@ -272,6 +289,12 @@ export class PerformanceMode {
       const dur = Math.max(0.07, performance.now() / 1000 - this.recStart - at);
       this.recNotes.push({ midi, at, dur });
       this.recActive.delete(midi);
+    } else if (!this.recording && this.autoActive.has(midi)) {
+      const at = this.autoActive.get(midi)!;
+      const dur = Math.max(0.07, performance.now() / 1000 - this.autoStart - at);
+      this.autoNotes.push({ midi, at, dur });
+      this.autoActive.delete(midi);
+      this.syncControls();
     }
     if (![...this.heldMidi.values()].includes(midi)) {
       pianoAudio.noteOff(midi);
@@ -285,10 +308,19 @@ export class PerformanceMode {
     this.lastNoteAt = performance.now() / 1000;
   }
 
+  private sourceNotes(): RecordedNote[] {
+    if (this.recNotes.length > 0) return this.recNotes;
+    if (this.autoNotes.length === 0) return this.autoNotes;
+    const sorted = [...this.autoNotes].sort((a, b) => a.at - b.at);
+    const lead = Math.max(0, sorted[0].at - 0.3);
+    return sorted.map((n) => ({ midi: n.midi, at: n.at - lead, dur: n.dur }));
+  }
+
   private requestSave(): void {
     if (this.recording) this.stopRecording();
-    if (this.recNotes.length === 0) return;
-    this.onSaveRequest?.(buildMusicSaveUrl(this.recNotes));
+    const notes = this.sourceNotes();
+    if (notes.length === 0) return;
+    this.onSaveRequest?.(buildMusicSaveUrl(notes));
   }
 
   private toggleRecord(): void {    if (this.recording) {
@@ -323,19 +355,21 @@ export class PerformanceMode {
   private togglePlay(): void {
     if (this.playing) {
       this.stopPlayback();
-    } else if (this.recNotes.length > 0) {
+    } else if (this.sourceNotes().length > 0) {
       this.startPlayback();
     }
   }
 
   private startPlayback(): void {
     if (this.recording) this.stopRecording();
-    if (this.recNotes.length === 0) return;
+    const notes = this.sourceNotes();
+    if (notes.length === 0) return;
     this.playing = true;
     this.playStart = performance.now() / 1000;
     this.playIdx = 0;
     this.playRinging = [];
-    this.playTotal = this.recNotes.reduce((acc, n) => Math.max(acc, n.at + n.dur), 0);
+    this.playTotal = notes.reduce((acc, n) => Math.max(acc, n.at + n.dur), 0);
+    this.playSource = notes;
     this.notes = [];
     this.syncControls();
     this.onPlaybackStart?.();
@@ -352,8 +386,8 @@ export class PerformanceMode {
   private pumpPlayback(now: number): void {
     if (!this.playing) return;
     const elapsed = now - this.playStart;
-    while (this.playIdx < this.recNotes.length && this.recNotes[this.playIdx].at <= elapsed) {
-      const n = this.recNotes[this.playIdx];
+    while (this.playIdx < this.playSource.length && this.playSource[this.playIdx].at <= elapsed) {
+      const n = this.playSource[this.playIdx];
       this.playIdx += 1;
       pianoAudio.noteOn(n.midi, 0.85);
       this.flashUntil.set(n.midi, now + 0.22);
@@ -366,15 +400,16 @@ export class PerformanceMode {
         this.playRinging.splice(i, 1);
       }
     }
-    if (this.playIdx >= this.recNotes.length && this.playRinging.length === 0) {
+    if (this.playIdx >= this.playSource.length && this.playRinging.length === 0) {
       this.stopPlayback();
     }
   }
 
   private syncControls(): void {
+    const hasNotes = this.recNotes.length > 0 || this.autoNotes.length > 0;
     if (this.btnSave) {
       this.btnSave.title = this.labels.save;
-      this.btnSave.disabled = this.recNotes.length === 0;
+      this.btnSave.disabled = !hasNotes;
     }
     if (this.btnRec) {
       this.btnRec.innerHTML = this.recording ? SVG_STOP : SVG_REC;
@@ -385,7 +420,7 @@ export class PerformanceMode {
       this.btnPlay.innerHTML = this.playing ? SVG_STOP : SVG_PLAY;
       this.btnPlay.classList.toggle('play-on', this.playing);
       this.btnPlay.title = this.playing ? this.labels.stop : this.labels.play;
-      this.btnPlay.disabled = !this.playing && this.recNotes.length === 0;
+      this.btnPlay.disabled = !this.playing && !hasNotes;
     }
     if (this.btnHide) {
       this.btnHide.title = this.labels.hide;
