@@ -72,7 +72,7 @@ interface Fx3D {
 }
 
 interface IdleAct3D {
-  kind: 'tilt' | 'ear' | 'slowBlink' | 'look' | 'tail';
+  kind: 'tilt' | 'ear' | 'slowBlink' | 'look' | 'tail' | 'yarn';
   t0: number;
   dur: number;
   side: -1 | 1;
@@ -676,6 +676,14 @@ export class OkmCatEngine3D {
   private headRot = { pitch: -0.04, yaw: 0, roll: 0 };
 
   private paws: { L: PawTrack3D; R: PawTrack3D };
+  private readonly yarnGroup = new THREE.Group();
+  private yarnBallMesh: THREE.Mesh | null = null;
+  private yarnVisible = false;
+  private readonly yarnPos = new THREE.Vector3(0.78, 0.115, 0.62);
+  private yarnVel = 0;
+  private yarnSpin = 0;
+  private yarnBatT0 = -100;
+  private nextYarnBat = 0;
   private tailTap = {
     keyId: null as string | null,
     t0: -100,
@@ -1110,6 +1118,7 @@ export class OkmCatEngine3D {
       };
     };
     this.paws = { L: mkTrack(-1), R: mkTrack(1) };
+    this.buildYarnBall();
 
     this.angerSprite = new THREE.Sprite(
       new THREE.SpriteMaterial({ map: getFxTexture('anger'), depthTest: false, transparent: true }),
@@ -1119,6 +1128,32 @@ export class OkmCatEngine3D {
     this.scene.add(this.angerSprite);
 
     this.resize();
+  }
+
+  private buildYarnBall(): void {
+    const ballMat = new THREE.MeshStandardMaterial({ color: '#e8738f', roughness: 0.92, metalness: 0 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: '#c14e6d', roughness: 0.9, metalness: 0 });
+    const ball = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), ballMat);
+    this.yarnBallMesh = ball;
+    const ringGeo = new THREE.TorusGeometry(0.116, 0.012, 8, 28);
+    const r1 = new THREE.Mesh(ringGeo, ringMat);
+    r1.rotation.set(Math.PI / 2.2, 0.4, 0);
+    const r2 = new THREE.Mesh(ringGeo, ringMat);
+    r2.rotation.set(0.5, Math.PI / 2.4, 0.7);
+    const r3 = new THREE.Mesh(ringGeo, ringMat);
+    r3.rotation.set(1.2, 0.3, Math.PI / 2.1);
+    ball.add(r1, r2, r3);
+    this.yarnGroup.add(ball);
+    const stringCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.02, -0.1, 0.02),
+      new THREE.Vector3(0.16, -0.105, 0.1),
+      new THREE.Vector3(0.3, -0.108, 0.02),
+      new THREE.Vector3(0.42, -0.11, 0.12),
+    ]);
+    const stringMesh = new THREE.Mesh(new THREE.TubeGeometry(stringCurve, 20, 0.012, 6, false), ringMat);
+    this.yarnGroup.add(stringMesh);
+    this.yarnGroup.visible = false;
+    this.scene.add(this.yarnGroup);
   }
 
   private buildGamingHeadset(): void {
@@ -2155,7 +2190,7 @@ export class OkmCatEngine3D {
       !this.isCross &&
       !curiousNow
     ) {
-      const kinds: IdleAct3D['kind'][] = ['tilt', 'tilt', 'ear', 'slowBlink', 'look', 'tail'];
+      const kinds: IdleAct3D['kind'][] = ['tilt', 'tilt', 'ear', 'slowBlink', 'look', 'tail', 'yarn'];
       const kind = kinds[Math.floor(Math.random() * kinds.length)];
       const durMap: Record<IdleAct3D['kind'], number> = {
         tilt: 1.9,
@@ -2163,6 +2198,7 @@ export class OkmCatEngine3D {
         slowBlink: 1.45,
         look: 2.1,
         tail: 1.1,
+        yarn: 5.6,
       };
       this.idleAct = { kind, t0: t, dur: durMap[kind], side: Math.random() < 0.5 ? -1 : 1 };
       this.nextIdleAct = t + 3.8 + Math.random() * 4.5;
@@ -2170,6 +2206,50 @@ export class OkmCatEngine3D {
     const act = this.idleAct;
     const actU = act ? clamp((t - act.t0) / act.dur, 0, 1) : 0;
     const actEnv = act ? smoothstep(0, 0.25, actU) * (1 - smoothstep(0.7, 1, actU)) : 0;
+
+    if (act?.kind === 'yarn' && (this.asleep || this.privacyMode || t - this.lastKey <= 1.0)) {
+      this.idleAct = null;
+    }
+    const yarnPlaying =
+      this.idleAct?.kind === 'yarn' && !this.asleep && !this.privacyMode && t - this.lastKey > 1.0;
+    if (yarnPlaying) {
+      if (!this.yarnVisible) {
+        this.yarnVisible = true;
+        this.yarnGroup.visible = true;
+        this.yarnPos.set(0.78, 0.115, 0.62);
+        this.yarnVel = 0;
+        this.yarnSpin = 0;
+        this.yarnBatT0 = -100;
+        this.nextYarnBat = t + 0.5;
+      }
+      if (t >= this.nextYarnBat) {
+        this.yarnBatT0 = t;
+        this.nextYarnBat = t + 0.78 + Math.random() * 0.5;
+        this.yarnVel += 0.34 + Math.random() * 0.18;
+        this.sSquash.kick(0.1);
+      }
+    } else if (this.yarnVisible) {
+      this.yarnVisible = false;
+      this.yarnGroup.visible = false;
+    }
+    if (this.yarnVisible) {
+      this.yarnPos.x += this.yarnVel * dt;
+      if (this.yarnPos.x > 1.18) {
+        this.yarnPos.x = 1.18;
+        this.yarnVel = -Math.abs(this.yarnVel) * 0.45;
+      } else if (this.yarnPos.x < 0.58) {
+        this.yarnPos.x = 0.58;
+        this.yarnVel = Math.abs(this.yarnVel) * 0.45;
+      }
+      this.yarnVel *= Math.max(0, 1 - 2.6 * dt);
+      this.yarnSpin -= (this.yarnVel / 0.115) * dt;
+      this.yarnGroup.position.copy(this.yarnPos);
+      if (this.yarnBallMesh) {
+        this.yarnBallMesh.rotation.z = this.yarnSpin;
+        this.yarnBallMesh.rotation.y += dt * 0.6;
+      }
+      this.yarnGroup.rotation.z = Math.sin(t * 5.2) * Math.min(0.05, Math.abs(this.yarnVel) * 0.12);
+    }
 
     const deskHopY = this.sDeskHop.step(0, dt);
     this.desk.update(dt, this.leftMouseDown, this.rightMouseDown, deskHopY, this.privacyClose);
@@ -2454,6 +2534,22 @@ export class OkmCatEngine3D {
           paw.spring.v.set(0, 0, 0);
         } else {
           const hover = this.tmpV2.set(kt.x, kt.y + 0.14, kt.z - 0.05);
+          paw.pos.copy(paw.spring.step(hover, dt));
+        }
+        paw.last.copy(paw.pos);
+        return;
+      }
+      if (!isLeft && this.yarnVisible && !this.asleep && !this.privacyMode) {
+        const ballTop = this.tmpV1.set(this.yarnPos.x - 0.06, this.yarnPos.y + 0.1, this.yarnPos.z);
+        const batU = clamp((t - this.yarnBatT0) / 0.42, 0, 1);
+        if (batU < 1) {
+          this.tmpV2.set(ballTop.x - 0.12, ballTop.y + 0.24, ballTop.z - 0.14);
+          paw.pos.lerpVectors(this.tmpV2, ballTop, smoothstep(0, 1, batU));
+          paw.pos.y += Math.sin(batU * Math.PI) * 0.08;
+          paw.spring.x.copy(paw.pos);
+          paw.spring.v.set(0, 0, 0);
+        } else {
+          const hover = this.tmpV2.set(ballTop.x - 0.08, ballTop.y + 0.22, ballTop.z - 0.12);
           paw.pos.copy(paw.spring.step(hover, dt));
         }
         paw.last.copy(paw.pos);
