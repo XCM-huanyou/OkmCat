@@ -18,3 +18,7 @@ android/app/src/main/assets/web/
 *.keystore
 *.apk
 *.aab
+website/public/releases/**/*.dmg
+website/public/releases/**/*.deb
+website/public/releases/**/*.AppImage
+website/public/releases/**/*.tar.gz
