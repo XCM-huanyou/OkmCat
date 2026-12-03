@@ -544,27 +544,39 @@ fn win_apply_menu_blur(win: &tauri::WebviewWindow) {
         pv_data: *mut c_void,
         cb_data: u32,
     }
+    type SetWcaFn = unsafe extern "system" fn(*mut c_void, *mut WindowCompositionAttribData) -> i32;
+    #[link(name = "kernel32")]
     extern "system" {
-        fn SetWindowCompositionAttribute(hwnd: *mut c_void, data: *mut WindowCompositionAttribData) -> i32;
+        fn GetModuleHandleA(name: *const u8) -> *mut c_void;
+        fn GetProcAddress(module: *mut c_void, name: *const u8) -> *mut c_void;
     }
     const WCA_ACCENT_POLICY: u32 = 19;
     const ACCENT_ENABLE_ACRYLICBLURBEHIND: u32 = 4;
     let Ok(hwnd) = win.hwnd() else {
         return;
     };
-    let mut accent = AccentPolicy {
-        accent_state: ACCENT_ENABLE_ACRYLICBLURBEHIND,
-        accent_flags: 2,
-        gradient_color: 0x5928_1c10,
-        animation_id: 0,
-    };
-    let mut data = WindowCompositionAttribData {
-        attrib: WCA_ACCENT_POLICY,
-        pv_data: &mut accent as *mut _ as *mut c_void,
-        cb_data: std::mem::size_of::<AccentPolicy>() as u32,
-    };
     unsafe {
-        SetWindowCompositionAttribute(hwnd.0 as *mut c_void, &mut data);
+        let user32 = GetModuleHandleA(b"user32.dll\0".as_ptr());
+        if user32.is_null() {
+            return;
+        }
+        let proc = GetProcAddress(user32, b"SetWindowCompositionAttribute\0".as_ptr());
+        if proc.is_null() {
+            return;
+        }
+        let set_wca: SetWcaFn = std::mem::transmute(proc);
+        let mut accent = AccentPolicy {
+            accent_state: ACCENT_ENABLE_ACRYLICBLURBEHIND,
+            accent_flags: 2,
+            gradient_color: 0x5928_1c10,
+            animation_id: 0,
+        };
+        let mut data = WindowCompositionAttribData {
+            attrib: WCA_ACCENT_POLICY,
+            pv_data: &mut accent as *mut _ as *mut c_void,
+            cb_data: std::mem::size_of::<AccentPolicy>() as u32,
+        };
+        set_wca(hwnd.0 as *mut c_void, &mut data);
     }
 }
 
