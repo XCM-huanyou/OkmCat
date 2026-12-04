@@ -752,6 +752,7 @@ export class OkmCatEngine3D {
   private curiousUntil = -100;
   private idleAct: IdleAct3D | null = null;
   private nextIdleAct = 4.5;
+  private yarnPlayedThisIdle = false;
 
   private readonly tmpV1 = new THREE.Vector3();
   private readonly tmpV2 = new THREE.Vector3();
@@ -2130,7 +2131,13 @@ export class OkmCatEngine3D {
 
     const sleepAfterSec = this.embedded ? 18 : 28;
     const idleSec = t - this.lastInput;
-    if (!this.asleep && !this.privacyMode && !this.petting && idleSec > sleepAfterSec) {
+    if (
+      !this.asleep &&
+      !this.privacyMode &&
+      !this.petting &&
+      idleSec > sleepAfterSec &&
+      this.idleAct?.kind !== 'yarn'
+    ) {
       this.asleep = true;
       this.isCross = false;
       this.idleAct = null;
@@ -2183,6 +2190,7 @@ export class OkmCatEngine3D {
     const cross = clamp(this.sCross.step(this.isCross ? 1 : 0, dt), 0, 1);
 
     if (this.idleAct && t > this.idleAct.t0 + this.idleAct.dur) this.idleAct = null;
+    if (idleSec < 1.5) this.yarnPlayedThisIdle = false;
     if (
       !this.idleAct &&
       t >= this.nextIdleAct &&
@@ -2193,8 +2201,15 @@ export class OkmCatEngine3D {
       !this.isCross &&
       !curiousNow
     ) {
-      const kinds: IdleAct3D['kind'][] = ['tilt', 'tilt', 'ear', 'slowBlink', 'look', 'tail', 'yarn'];
-      const kind = kinds[Math.floor(Math.random() * kinds.length)];
+      let kind: IdleAct3D['kind'];
+      if (!this.yarnPlayedThisIdle && idleSec > 5) {
+        kind = 'yarn';
+        this.yarnPlayedThisIdle = true;
+      } else {
+        const kinds: IdleAct3D['kind'][] = ['tilt', 'tilt', 'ear', 'slowBlink', 'look', 'tail', 'yarn'];
+        kind = kinds[Math.floor(Math.random() * kinds.length)];
+        if (kind === 'yarn') this.yarnPlayedThisIdle = true;
+      }
       const durMap: Record<IdleAct3D['kind'], number> = {
         tilt: 1.9,
         ear: 0.46,
