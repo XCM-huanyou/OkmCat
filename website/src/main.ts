@@ -308,8 +308,8 @@ function initPlayground(): void {
   let webgl3dBlocked = false;
   let active3d = false;
   let preferredRenderMode: '3d' | '2d' = '3d';
-  let currentCollar: CollarColorId = 'none';
-  let headphonesOn = false;
+  let currentCollar: CollarColorId = 'red';
+  let headphonesOn = true;
   let orbitMode = false;
   let orbitDragging = false;
   let lastOrbitX = 0;
@@ -334,6 +334,13 @@ function initPlayground(): void {
   const webCollarRow = document.getElementById('web-collar-row');
   const btnWebHeadphones = document.getElementById('btn-web-headphones');
   const btnWebOrbit = document.getElementById('btn-web-orbit');
+
+  // 首次进入默认装扮: 戴上耳机 + 红色毛线项圈(同步按钮高亮与2D引擎状态)
+  engine.setHeadphones(headphonesOn);
+  btnWebHeadphones?.classList.toggle('active', headphonesOn);
+  document.querySelectorAll<HTMLButtonElement>('[data-web-collar]').forEach((b) => {
+    b.classList.toggle('active', b.dataset.webCollar === currentCollar);
+  });
 
   const getActiveSkin = () => BUILTIN_WEB_CATS.find((c) => c.id === currentSkinId) ?? BUILTIN_WEB_CATS[0];
 
