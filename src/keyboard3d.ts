@@ -774,9 +774,20 @@ export class KeyboardAndMouse3D {
     this.bodyWash.set(tintHex).lerp(new THREE.Color('#ffffff'), 0.72);
     if (this.styleIs3d) this.mouseBodyMat.color.copy(this.bodyWash);
     const deep = new THREE.Color(deepHex);
-    this.chassisBase = '#' + new THREE.Color('#122549').lerp(deep, 0.35).multiplyScalar(0.9).getHexString();
-    this.chassisBezel = '#' + new THREE.Color('#1c3a6e').lerp(deep, 0.5).multiplyScalar(0.92).getHexString();
-    this.chassisPlate = '#' + new THREE.Color('#0d1a33').lerp(deep, 0.3).multiplyScalar(0.9).getHexString();
+    const deepLum = 0.299 * deep.r + 0.587 * deep.g + 0.114 * deep.b;
+    if (deepLum < 0.3) {
+      this.chassisBase = '#' + deep.clone().multiplyScalar(0.85).getHexString();
+      this.chassisBezel = '#' + deep.clone().multiplyScalar(1.3).getHexString();
+      this.chassisPlate = '#' + deep.clone().multiplyScalar(0.6).getHexString();
+      this.sideColorBase.set(tintHex).lerp(new THREE.Color('#ffffff'), 0.55);
+      this.sideColorMod.set(tintHex).lerp(new THREE.Color('#ffffff'), 0.3);
+    } else {
+      this.chassisBase = '#' + new THREE.Color('#122549').lerp(deep, 0.35).multiplyScalar(0.9).getHexString();
+      this.chassisBezel = '#' + new THREE.Color('#1c3a6e').lerp(deep, 0.5).multiplyScalar(0.92).getHexString();
+      this.chassisPlate = '#' + new THREE.Color('#0d1a33').lerp(deep, 0.3).multiplyScalar(0.9).getHexString();
+      this.sideColorBase.set('#a9c4e6');
+      this.sideColorMod.set('#93b2da');
+    }
     this.themeRev += 1;
     this.rebuildBoard(this.layoutId, this.orientation);
   }
