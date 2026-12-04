@@ -58,8 +58,8 @@ function mountRestoreButton(): void {
   try {
     const p = JSON.parse(localStorage.getItem('okmcat_btn_pos') || 'null');
     if (p && typeof p.left === 'number' && typeof p.top === 'number') {
-      btn.style.left = `${p.left}px`;
-      btn.style.top = `${p.top}px`;
+      btn.style.left = `${Math.max(0, Math.min(window.innerWidth - 58, p.left))}px`;
+      btn.style.top = `${Math.max(0, Math.min(window.innerHeight - 58, p.top))}px`;
       btn.style.right = 'auto';
       btn.style.bottom = 'auto';
     }
@@ -198,11 +198,23 @@ function boot(): void {
   let loading3d: Promise<void> | null = null;
   let active: EngineLike | null = null;
 
+  let menuAccent = '#42a4f4';
+  const KB_BODY_THEME: Record<string, { deep: string; tint: string }> = {
+    tuxedo: { deep: '#23262c', tint: '#7d838f' },
+    siamese: { deep: '#4a382c', tint: '#f3eadb' },
+  };
   const applySkin = (): void => {
-    engine2d?.setCatAppearance(skin().id, skin());
-    engine3d?.setCatSkin(skin());
+    const c = skin();
+    engine2d?.setCatAppearance(c.id, c);
+    engine3d?.setCatSkin(c);
     engine3d?.setCollar(settings.collar);
     engine3d?.setHeadphones(settings.headphones);
+    // 键盘机身颜色跟随所选猫(与桌面端一致的推导)
+    const kbBody = KB_BODY_THEME[c.id];
+    const kbDeep = kbBody?.deep || c.accentSideColor || c.accentColor || '#1b62b8';
+    const kbTint = kbBody?.tint || c.accentColor || '#2f8de8';
+    engine3d?.setKeyboardTheme(kbDeep, kbTint);
+    menuAccent = c.accentColor || '#42a4f4';
   };
   const applyScale = (): void => {
     active?.setRenderScale(settings.scale);
@@ -266,6 +278,7 @@ function boot(): void {
     active = null;
     settings.mode = mode;
     localStorage.setItem('okmcat_mode', mode);
+    saveCfg();
     if (mode === '3d') {
       canvas.style.display = 'none';
       canvas3d.style.display = 'block';
@@ -285,12 +298,14 @@ function boot(): void {
     start2d();
   }
 
-  // 恢复上次拖拽位置
+  // 恢复上次拖拽位置(钳制在当前视口内, 防止窗口变小后猫被丢到屏幕外)
   try {
     const pos = JSON.parse(localStorage.getItem('okmcat_pos') || 'null');
     if (pos && typeof pos.right === 'number' && typeof pos.bottom === 'number') {
-      root.style.right = `${pos.right}px`;
-      root.style.bottom = `${pos.bottom}px`;
+      const maxR = Math.max(0, window.innerWidth - 90);
+      const maxB = Math.max(0, window.innerHeight - 90);
+      root.style.right = `${Math.max(0, Math.min(maxR, pos.right))}px`;
+      root.style.bottom = `${Math.max(0, Math.min(maxB, pos.bottom))}px`;
     }
   } catch {
     /* ignore */
@@ -339,6 +354,38 @@ function boot(): void {
   const ringIcon = (color: string): string =>
     `<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="3.2" style="display:block"><circle cx="12" cy="12" r="8"/></svg>`;
   const COLLAR_HEX: Record<string, string> = { none: '', red: '#ff5f6b', blue: '#42a4f4', pink: '#ff7bac', green: '#34c77b' };
+  const FEED_ICONS = {
+    candy: svgIcon('<circle cx="9" cy="9" r="5.5"/><path d="M13 13l8 8M6.5 6.5l5 5"/>'),
+    bowl: svgIcon('<path d="M4 12h16a8 8 0 0 1-16 0z"/><path d="M9 12c0-2 1.3-3.5 3-3.5S15 10 15 12M12 8.5V6"/>'),
+  };
+  const petToast = (text: string): void => {
+    let el = root.querySelector('.okm-pet-toast') as HTMLDivElement | null;
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'okm-pet-toast';
+      el.style.cssText =
+        'position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:100001;' +
+        'padding:8px 20px;border-radius:999px;font-size:13px;pointer-events:none;' +
+        'background:rgba(15,23,34,.95);border:1px solid rgba(66,164,244,.5);color:#eaf4ff;' +
+        'box-shadow:0 10px 30px rgba(0,0,0,.4);transition:opacity .3s;';
+      (document.body || document.documentElement).appendChild(el);
+    }
+    el.textContent = text;
+    el.style.opacity = '1';
+    window.clearTimeout((el as unknown as { _t?: number })._t);
+    (el as unknown as { _t?: number })._t = window.setTimeout(() => { if (el) el.style.opacity = '0'; }, 2200);
+  };
+  const doFeed = (kind: 'candy' | 'food', msg: string): void => {
+    if (!w.okmcatLoggedIn) { loginMask.style.display = 'flex'; return; }
+    if (!okmNonce) { petToast('登录状态获取中，请稍候再试'); return; }
+    const body = `action=stat&k=${kind}&n=1&nonce=${encodeURIComponent(okmNonce)}`;
+    fetch('/okmcat/api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body })
+      .then((r) => r.json())
+      .then((d) => { if (d && d.ok) petToast(msg); })
+      .catch(() => {});
+    active?.onMouseDown('left');
+    window.setTimeout(() => active?.onMouseUp('left'), 160);
+  };
 
   const pill = (label: string, onclick: () => void, isActive: () => boolean, icon?: string): HTMLButtonElement => {
     const b = document.createElement('button');
@@ -352,7 +399,7 @@ function boot(): void {
         'padding:5px 11px;font-size:12px;border-radius:9px;font-family:inherit;letter-spacing:.02em;' +
         'transition:all .16s;' +
         (on
-          ? 'background:linear-gradient(90deg,rgba(66,164,244,.85),rgba(47,134,221,.85));border:1px solid rgba(126,200,255,.8);color:#fff;box-shadow:0 4px 14px rgba(44,154,226,.4),inset 0 1px 0 rgba(255,255,255,.25);'
+          ? `background:linear-gradient(90deg,${menuAccent}d9,${menuAccent}a8);border:1px solid ${menuAccent};color:#fff;box-shadow:0 4px 14px ${menuAccent}66,inset 0 1px 0 rgba(255,255,255,.25);`
           : 'background:rgba(255,255,255,.05);border:1px solid rgba(140,180,220,.22);color:#c9d8e8;');
     };
     paint();
@@ -391,7 +438,8 @@ function boot(): void {
           settings.skinId = c.id;
           localStorage.setItem('okmcat_skin', c.id);
           applySkin();
-        }, () => settings.skinId === c.id, catIcon(c.furColor || '#8fd6ff')),
+          saveCfg();
+        }, () => settings.skinId === c.id),
       );
     }
     skinRow.appendChild(skinWrap);
@@ -412,6 +460,7 @@ function boot(): void {
           settings.collar = id;
           localStorage.setItem('okmcat_collar', id);
           engine3d?.setCollar(id);
+          saveCfg();
         }, () => settings.collar === id, COLLAR_HEX[id] ? ringIcon(COLLAR_HEX[id]) : undefined),
       );
     }
@@ -425,6 +474,7 @@ function boot(): void {
         settings.headphones = true;
         localStorage.setItem('okmcat_hp', '1');
         engine3d?.setHeadphones(true);
+        saveCfg();
       }, () => settings.headphones, ICONS.hpOn),
     );
     hpWrap.appendChild(
@@ -432,9 +482,17 @@ function boot(): void {
         settings.headphones = false;
         localStorage.setItem('okmcat_hp', '0');
         engine3d?.setHeadphones(false);
+        saveCfg();
       }, () => !settings.headphones, ICONS.hpOff),
     );
     hpRow.appendChild(hpWrap);
+
+    const feedRow = menuRow('喂食');
+    const feedWrap = document.createElement('div');
+    feedWrap.style.cssText = 'display:flex;gap:6px;';
+    feedWrap.appendChild(pill('棒棒糖', () => doFeed('candy', '🍭 棒棒糖 +1，猫咪超开心！'), () => false, FEED_ICONS.candy));
+    feedWrap.appendChild(pill('猫粮', () => doFeed('food', '🍚 猫粮 +1，干饭猫上线！'), () => false, FEED_ICONS.bowl));
+    feedRow.appendChild(feedWrap);
 
     const scaleRow = menuRow('大小');
     const scaleWrap = document.createElement('div');
@@ -443,6 +501,7 @@ function boot(): void {
       pill('－', () => {
         settings.scale = Math.max(0.5, settings.scale - 0.1);
         localStorage.setItem('okmcat_scale', String(settings.scale));
+        saveCfg();
         applySize();
         applyScale();
         active?.resize();
@@ -456,6 +515,7 @@ function boot(): void {
       pill('＋', () => {
         settings.scale = Math.min(1.4, settings.scale + 0.1);
         localStorage.setItem('okmcat_scale', String(settings.scale));
+        saveCfg();
         applySize();
         applyScale();
         active?.resize();
@@ -583,8 +643,8 @@ function boot(): void {
   };
   const onMove = (e: PointerEvent): void => {
     if (!dragging) return;
-    const right = Math.max(0, startRight - (e.clientX - startX));
-    const bottom = Math.max(0, startBottom - (e.clientY - startY));
+    const right = Math.max(0, Math.min(Math.max(0, window.innerWidth - 90), startRight - (e.clientX - startX)));
+    const bottom = Math.max(0, Math.min(Math.max(0, window.innerHeight - 90), startBottom - (e.clientY - startY)));
     root.style.right = `${right}px`;
     root.style.bottom = `${bottom}px`;
   };
@@ -616,10 +676,73 @@ function boot(): void {
   canvas.addEventListener('click', onTap);
   canvas3d.addEventListener('click', onTap);
 
+  // ---- 奉献统计: 打字计数(每30s/页面隐藏时上报) ----
+  let pendingTypes = 0;
+  let okmNonce = '';
+  fetch('/okmcat/auth.php', { cache: 'no-store' })
+    .then((r) => r.json())
+    .then((d) => {
+      if (d && d.logged_in) {
+        okmNonce = d.nonce || '';
+        // 服务端装扮配置(跟账号走): 覆盖本地
+        fetch('/okmcat/api.php?action=getcfg')
+          .then((r2) => r2.json())
+          .then((dc) => {
+            if (!dc || !dc.ok || !dc.cfg) return;
+            const c = dc.cfg;
+            settings.skinId = c.skin || settings.skinId;
+            settings.collar = c.collar || settings.collar;
+            settings.headphones = +c.hp !== 0;
+            settings.scale = Math.min(1.4, Math.max(0.5, parseFloat(c.scale) || 1));
+            try {
+              localStorage.setItem('okmcat_skin', settings.skinId);
+              localStorage.setItem('okmcat_collar', settings.collar);
+              localStorage.setItem('okmcat_hp', settings.headphones ? '1' : '0');
+              localStorage.setItem('okmcat_scale', String(settings.scale));
+            } catch { /* ignore */ }
+            applySkin();
+            applySize();
+            active?.resize();
+            if (c.mode && c.mode !== settings.mode) switchMode(c.mode);
+            else refreshMenu();
+          })
+          .catch(() => {});
+      }
+    })
+    .catch(() => {});
+  const flushTypes = (): void => {
+    if (!pendingTypes || !w.okmcatLoggedIn || !okmNonce) return;
+    const n = pendingTypes;
+    pendingTypes = 0;
+    const body = `action=stat&k=type&n=${n}&nonce=${encodeURIComponent(okmNonce)}`;
+    const blob = new Blob([body], { type: 'application/x-www-form-urlencoded' });
+    if (navigator.sendBeacon && navigator.sendBeacon('/okmcat/api.php', blob)) return;
+    fetch('/okmcat/api.php', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body, keepalive: true }).catch(() => {});
+  };
+  window.setInterval(flushTypes, 30000);
+  window.addEventListener('pagehide', flushTypes);
+
+  // 装扮变更同步到账号(防抖)
+  let cfgTimer: number | null = null;
+  const saveCfg = (): void => {
+    if (!w.okmcatLoggedIn || !okmNonce) return;
+    if (cfgTimer !== null) window.clearTimeout(cfgTimer);
+    cfgTimer = window.setTimeout(() => {
+      const body =
+        `action=savecfg&nonce=${encodeURIComponent(okmNonce)}` +
+        `&skin=${encodeURIComponent(settings.skinId)}&collar=${encodeURIComponent(settings.collar)}` +
+        `&hp=${settings.headphones ? 1 : 0}&scale=${settings.scale}&mode=${settings.mode}`;
+      fetch('/okmcat/api.php', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body }).catch(() => {});
+    }, 800);
+  };
+
   // ---- 键盘互动: 全站按键驱动猫咪弹钢琴 ----
   window.addEventListener('keydown', (e) => {
     const vk = keyboardEventToVk(e);
-    if (vk !== null) active?.onKeyDown(vk, e.repeat);
+    if (vk !== null) {
+      active?.onKeyDown(vk, e.repeat);
+      if (!e.repeat) pendingTypes++;
+    }
   });
   window.addEventListener('keyup', (e) => {
     const vk = keyboardEventToVk(e);
