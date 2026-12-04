@@ -444,10 +444,14 @@ function syncMenuUI(): void {
   const deepHex = COLLAR_DEEP_MAP[collarColor] ?? COLLAR_DEEP_MAP.none;
   document.documentElement.style.setProperty('--menu-tint', tintHex);
   document.documentElement.style.setProperty('--menu-accent', deepHex);
-  document.documentElement.style.setProperty('--cat-tint', activeCat?.accentColor || '#2f8de8');
+  const catBodyTheme = KEYBOARD_BODY_THEME[activeCat?.id ?? ''];
+  document.documentElement.style.setProperty(
+    '--cat-tint',
+    catBodyTheme?.tint || activeCat?.accentColor || '#2f8de8',
+  );
   document.documentElement.style.setProperty(
     '--cat-accent',
-    activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
+    catBodyTheme?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
   );
   const hexToRgb = (h: string): string => {
     const m = h.replace('#', '');

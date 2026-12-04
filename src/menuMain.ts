@@ -276,10 +276,18 @@ function syncUI(): void {
     '--menu-accent',
     COLLAR_DEEP[collarColor] ?? COLLAR_DEEP.none,
   );
-  document.documentElement.style.setProperty('--cat-tint', activeCat?.accentColor || '#2f8de8');
+  const CAT_BODY_THEME: Record<string, { deep: string; tint: string }> = {
+    tuxedo: { deep: '#23262c', tint: '#7d838f' },
+    siamese: { deep: '#4a382c', tint: '#f3eadb' },
+  };
+  const catBodyTheme = CAT_BODY_THEME[activeCat?.id ?? ''];
+  document.documentElement.style.setProperty(
+    '--cat-tint',
+    catBodyTheme?.tint || activeCat?.accentColor || '#2f8de8',
+  );
   document.documentElement.style.setProperty(
     '--cat-accent',
-    activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
+    catBodyTheme?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
   );
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
