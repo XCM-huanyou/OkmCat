@@ -215,6 +215,11 @@ function boot(): void {
     const kbTint = kbBody?.tint || c.accentColor || '#2f8de8';
     engine3d?.setKeyboardTheme(kbDeep, kbTint);
     menuAccent = c.accentColor || '#42a4f4';
+    // 全站主题色联动: 通知页面当前皮肤(okskin.css 按 data-okskin 切换 --ok-a1/--ok-a2)
+    try {
+      document.documentElement.setAttribute('data-okskin', c.id);
+      window.dispatchEvent(new CustomEvent('okmcat-skin', { detail: c.id }));
+    } catch { /* ignore */ }
   };
   const applyScale = (): void => {
     active?.setRenderScale(settings.scale);
