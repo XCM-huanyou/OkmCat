@@ -161,6 +161,8 @@ export class PerformanceMode {
 
   private tintRgb = '97, 165, 255';
   private deepRgb = '61, 139, 255';
+  private bgTopRgb = '16, 24, 46';
+  private bgBottomRgb = '7, 11, 22';
   private recording = false;
   private recStart = 0;
   private recNotes: RecordedNote[] = [];
@@ -183,6 +185,16 @@ export class PerformanceMode {
   public setTheme(tintRgb: string, deepRgb: string): void {
     this.tintRgb = tintRgb;
     this.deepRgb = deepRgb;
+  }
+
+  public setBodyTheme(bodyRgb: string): void {
+    const parts = bodyRgb.split(',').map((v) => parseInt(v.trim(), 10));
+    if (parts.length !== 3 || parts.some((v) => Number.isNaN(v))) return;
+    const [br, bg, bb] = parts;
+    const mix = (r: number, g: number, b: number, t: number): string =>
+      `${Math.round(r + (br - r) * t)}, ${Math.round(g + (bg - g) * t)}, ${Math.round(b + (bb - b) * t)}`;
+    this.bgTopRgb = mix(16, 24, 46, 0.32);
+    this.bgBottomRgb = mix(7, 11, 22, 0.2);
   }
 
   public getPanelBottom(): number {
@@ -570,8 +582,8 @@ export class PerformanceMode {
     const r = 16;
     ctx.roundRect(0.5, 0.5, W - 1, H - 1, r);
     const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
-    bgGrad.addColorStop(0, 'rgba(16, 24, 46, 0.94)');
-    bgGrad.addColorStop(1, 'rgba(7, 11, 22, 0.96)');
+    bgGrad.addColorStop(0, `rgba(${this.bgTopRgb}, 0.94)`);
+    bgGrad.addColorStop(1, `rgba(${this.bgBottomRgb}, 0.96)`);
     ctx.fillStyle = bgGrad;
     ctx.fill();
     ctx.strokeStyle = `rgba(${this.tintRgb}, 0.4)`;

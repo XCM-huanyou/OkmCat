@@ -458,6 +458,9 @@ function syncMenuUI(): void {
     return `${parseInt(m.slice(0, 2), 16)}, ${parseInt(m.slice(2, 4), 16)}, ${parseInt(m.slice(4, 6), 16)}`;
   };
   performanceMode.setTheme(hexToRgb(tintHex), hexToRgb(deepHex));
+  const pianoBodyHex =
+    catBodyTheme?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8';
+  performanceMode.setBodyTheme(hexToRgb(pianoBodyHex));
   engine3d?.setYarnTheme(deepHex, tintHex);
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
