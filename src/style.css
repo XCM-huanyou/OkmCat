@@ -1636,3 +1636,13 @@ html.win7-ulw-mode .floating-side-menu {
   border: 1px solid color-mix(in srgb, var(--menu-accent, #3a5f96) 70%, rgba(255, 255, 255, 0.3));
   color: #ffffff;
 }
+
+/* 功能按钮字体跟随项圈深色 */
+.context-menu .kb-pill,
+.context-menu .breed-pill,
+.context-menu .scale-value-btn,
+.context-menu .tail-pick-trigger,
+.context-menu .auth-code-btn {
+  color: var(--menu-accent, #2a4a7a);
+}
+.context-menu .scale-value-btn { font-weight: 700; }

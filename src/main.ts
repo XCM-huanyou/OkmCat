@@ -421,14 +421,15 @@ function syncMenuUI(): void {
     pink: '#cc4a8a',
     green: '#2b9154',
   };
-  document.documentElement.style.setProperty(
-    '--menu-tint',
-    COLLAR_TINT[collarColor] ?? COLLAR_TINT.none,
-  );
-  document.documentElement.style.setProperty(
-    '--menu-accent',
-    COLLAR_DEEP[collarColor] ?? COLLAR_DEEP.none,
-  );
+  const tintHex = COLLAR_TINT[collarColor] ?? COLLAR_TINT.none;
+  const deepHex = COLLAR_DEEP[collarColor] ?? COLLAR_DEEP.none;
+  document.documentElement.style.setProperty('--menu-tint', tintHex);
+  document.documentElement.style.setProperty('--menu-accent', deepHex);
+  const hexToRgb = (h: string): string => {
+    const m = h.replace('#', '');
+    return `${parseInt(m.slice(0, 2), 16)}, ${parseInt(m.slice(2, 4), 16)}, ${parseInt(m.slice(4, 6), 16)}`;
+  };
+  performanceMode.setTheme(hexToRgb(tintHex), hexToRgb(deepHex));
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
     collarRowEl.classList.toggle('hidden', renderMode === '2d');
