@@ -1,4 +1,5 @@
 import { catAudio } from './audio';
+import { applyCatAvatar, currentCatIconColor } from './catAvatar';
 import { getPraiseReply, showPraiseBubble } from './praiseBot';
 import { performanceMode } from './performanceMode';
 import okmIconUrl from './assets/okmcat-icon.png';
@@ -85,6 +86,7 @@ export class PraiseChat {
       if (this.logEl && this.logEl.children.length === 0) {
         this.appendMsg('cat', '你好呀！我是 OK猫～想被夸什么？打字告诉我，或点麦克风直接说！');
       }
+      this.refreshAvatars();
       this.reportBounds();
       window.setTimeout(() => this.inputEl?.focus(), 80);
     } else {
@@ -179,6 +181,14 @@ export class PraiseChat {
     this.panelEl = panel;
   }
 
+  private refreshAvatars(): void {
+    if (!this.overlay) return;
+    const hex = currentCatIconColor();
+    this.overlay
+      .querySelectorAll<HTMLImageElement>('.okm-title-icon, .praise-okm-icon img')
+      .forEach((img) => applyCatAvatar(img, hex));
+  }
+
   private appendMsg(who: 'me' | 'cat', text: string): void {
     if (!this.logEl) return;
     const row = document.createElement('div');
@@ -191,6 +201,7 @@ export class PraiseChat {
       const img = document.createElement('img');
       img.src = okmIconUrl;
       img.alt = 'OK猫';
+      applyCatAvatar(img, currentCatIconColor());
       icon.appendChild(img);
       bubble.appendChild(icon);
     }

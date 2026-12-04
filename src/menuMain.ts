@@ -5,6 +5,7 @@ import { DEFAULT_TAIL_KEY_IDS, type KeyboardOrientation, type TailKeyMode } from
 import { DEFAULT_BUILTIN_CATS, type CatSkinConfig } from './catSkins';
 import type { KeyboardLayoutId } from './keyboardLayout';
 import { getAuthStatus, renderAuthAccount, wireAuthAccountModule } from './authGate';
+import { applyCatAvatar, currentCatIconColor } from './catAvatar';
 
 interface AppSettings {
   x: number | null;
@@ -289,6 +290,8 @@ function syncUI(): void {
     '--cat-accent',
     catBodyTheme?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
   );
+  const avatarImg = document.querySelector<HTMLImageElement>('.account-avatar img');
+  if (avatarImg) applyCatAvatar(avatarImg, currentCatIconColor());
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
     collarRowEl.classList.toggle('hidden', renderMode === '2d');

@@ -9,6 +9,7 @@ import {
   type TailKeyMode,
 } from './catEngine';
 import { catAudio } from './audio';
+import { applyCatAvatar, currentCatIconColor } from './catAvatar';
 import { pianoAudio } from './pianoAudio';
 import { performanceMode } from './performanceMode';
 import { praiseChat } from './praiseChat';
@@ -453,6 +454,8 @@ function syncMenuUI(): void {
     '--cat-accent',
     catBodyTheme?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
   );
+  const avatarImg = document.querySelector<HTMLImageElement>('.account-avatar img');
+  if (avatarImg) applyCatAvatar(avatarImg, currentCatIconColor());
   const hexToRgb = (h: string): string => {
     const m = h.replace('#', '');
     return `${parseInt(m.slice(0, 2), 16)}, ${parseInt(m.slice(2, 4), 16)}, ${parseInt(m.slice(4, 6), 16)}`;
