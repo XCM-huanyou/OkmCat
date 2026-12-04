@@ -746,7 +746,7 @@ export class OkmCatEngine3D {
   private curiousUntil = -100;
   private idleAct: IdleAct3D | null = null;
   private nextIdleAct = 4.5;
-  private yarnPlayedThisIdle = false;
+  private lastActWasYarn = false;
 
   private readonly tmpV1 = new THREE.Vector3();
   private readonly tmpV2 = new THREE.Vector3();
@@ -2123,7 +2123,7 @@ export class OkmCatEngine3D {
     const cps = this.strokes.length;
     this.excite += (Math.min(1, cps / 7.5) - this.excite) * approach(7.5, dt);
 
-    const sleepAfterSec = this.embedded ? 18 : 28;
+    const sleepAfterSec = this.embedded ? 18 : 600;
     const idleSec = t - this.lastInput;
     if (
       !this.asleep &&
@@ -2184,7 +2184,7 @@ export class OkmCatEngine3D {
     const cross = clamp(this.sCross.step(this.isCross ? 1 : 0, dt), 0, 1);
 
     if (this.idleAct && t > this.idleAct.t0 + this.idleAct.dur) this.idleAct = null;
-    if (idleSec < 1.5) this.yarnPlayedThisIdle = false;
+    if (idleSec < 1.5) this.lastActWasYarn = false;
     if (
       !this.idleAct &&
       t >= this.nextIdleAct &&
@@ -2196,14 +2196,18 @@ export class OkmCatEngine3D {
       !curiousNow
     ) {
       let kind: IdleAct3D['kind'];
-      if (!this.yarnPlayedThisIdle && idleSec > 5) {
-        kind = 'yarn';
-        this.yarnPlayedThisIdle = true;
+      if (idleSec > 5) {
+        if (this.lastActWasYarn && Math.random() < 0.25) {
+          const quick: IdleAct3D['kind'][] = ['tilt', 'ear', 'slowBlink', 'look', 'tail'];
+          kind = quick[Math.floor(Math.random() * quick.length)];
+        } else {
+          kind = 'yarn';
+        }
       } else {
-        const kinds: IdleAct3D['kind'][] = ['tilt', 'tilt', 'ear', 'slowBlink', 'look', 'tail', 'yarn'];
+        const kinds: IdleAct3D['kind'][] = ['tilt', 'tilt', 'ear', 'slowBlink', 'look', 'tail'];
         kind = kinds[Math.floor(Math.random() * kinds.length)];
-        if (kind === 'yarn') this.yarnPlayedThisIdle = true;
       }
+      this.lastActWasYarn = kind === 'yarn';
       const durMap: Record<IdleAct3D['kind'], number> = {
         tilt: 1.9,
         ear: 0.46,
@@ -2213,7 +2217,7 @@ export class OkmCatEngine3D {
         yarn: 7.5,
       };
       this.idleAct = { kind, t0: t, dur: durMap[kind], side: Math.random() < 0.5 ? -1 : 1 };
-      this.nextIdleAct = t + 3.8 + Math.random() * 4.5;
+      this.nextIdleAct = t + (kind === 'yarn' ? 1.4 : 3.8 + Math.random() * 4.5);
     }
     const act = this.idleAct;
     const actU = act ? clamp((t - act.t0) / act.dur, 0, 1) : 0;
