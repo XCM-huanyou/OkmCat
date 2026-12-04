@@ -222,6 +222,10 @@ export class PerformanceMode {
     }
   }
 
+  public minimizePanel(): void {
+    if (this.active && !this.panelHidden) this.setPanelHidden(true);
+  }
+
   private setPanelHidden(hidden: boolean): void {
     this.panelHidden = hidden;
     if (this.canvas) this.canvas.style.display = hidden ? 'none' : 'block';

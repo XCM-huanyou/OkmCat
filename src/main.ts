@@ -234,6 +234,11 @@ function wants3DNow(): boolean {
   );
 }
 
+let snackBagOpen = false;
+function updateLoveMute(): void {
+  catAudio.setLoveMuted(snackBagOpen || performanceMode.isActive() || praiseChat.isOpen());
+}
+
 function syncEngine3DState(): void {
   if (!engine3d) return;
   const activeCat = catList.find((c) => c.id === settings.catBreed) ?? catList[0];
@@ -501,6 +506,12 @@ function syncMenuUI(): void {
   performanceMode.onActiveChanged = (on) => {
     engine3d?.setAudioPriority(on);
     engine.setAudioPriority(on);
+    if (on && praiseChat.isOpen()) window.setTimeout(() => performanceMode.minimizePanel(), 0);
+    updateLoveMute();
+  };
+  praiseChat.onOpenChanged = (open) => {
+    if (open) performanceMode.minimizePanel();
+    updateLoveMute();
   };
   praiseChat.onCatReply = () => {
     if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
@@ -533,7 +544,8 @@ function syncMenuUI(): void {
   typingRewards.onChanged = (stats) => snackBag.setStats(stats);
   snackBag.setStats(typingRewards.getStats());
   snackBag.onOpenChanged = (open) => {
-    catAudio.setLoveMuted(open);
+    snackBagOpen = open;
+    updateLoveMute();
     statReporter.markDirty();
   };
   performanceMode.onPlaybackStart = () => {

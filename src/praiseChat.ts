@@ -56,6 +56,7 @@ const CHAT_CSS = `
 export class PraiseChat {
   public onCatReply: (() => void) | null = null;
   public onBoundsChanged: ((rect: [number, number, number, number] | null) => void) | null = null;
+  public onOpenChanged: ((open: boolean) => void) | null = null;
 
   private open = false;
   private overlay: HTMLDivElement | null = null;
@@ -91,6 +92,7 @@ export class PraiseChat {
       if (this.overlay) this.overlay.style.display = 'none';
       this.reportBounds();
     }
+    this.onOpenChanged?.(open);
   }
 
   public reposition(): void {
