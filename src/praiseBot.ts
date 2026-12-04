@@ -249,8 +249,10 @@ export function showPraiseBubble(text: string, durationMs = 4600): void {
       'position:fixed;top:12px;left:50%;transform:translateX(-50%) translateY(-8px);z-index:9991;' +
       'max-width:min(88vw,480px);padding:10px 16px;border-radius:16px;' +
       'background:linear-gradient(170deg,rgba(20,30,54,.95),rgba(10,15,28,.97));' +
-      'border:1px solid rgba(112,156,255,.35);box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 30px rgba(61,139,255,.12);' +
-      'color:#e8efff;font:500 13.5px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;' +
+      'border:1px solid color-mix(in srgb, var(--cat-tint, #709cff) 42%, transparent);' +
+      'box-shadow:0 12px 40px rgba(0,0,0,.5),0 0 30px color-mix(in srgb, var(--cat-tint, #3d8bff) 16%, transparent);' +
+      'color:color-mix(in srgb, var(--cat-tint, #e8efff) 52%, #ffffff);' +
+      'font:500 13.5px/1.6 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;' +
       'opacity:0;transition:opacity .28s ease,transform .28s ease;pointer-events:none;text-align:center;';
     document.body.appendChild(bubbleEl);
   }
