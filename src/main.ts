@@ -1343,15 +1343,8 @@ async function bootstrap(): Promise<void> {
   snackBag.mount();
   statReporter.start();
 
-  let sleepSyncSent = false;
-  window.setInterval(() => {
-    const asleep = active3d && engine3d ? engine3d.getSleepStatus().asleep : false;
-    if (!asleep) {
-      sleepSyncSent = false;
-      return;
-    }
-    if (sleepSyncSent || !isTauriRuntime) return;
-    sleepSyncSent = true;
+  const petSyncNow = (): void => {
+    if (!isTauriRuntime) return;
     const snap = typingRewards.getSyncSnapshot();
     void tauriInvoke('report_pet_sync', {
       typedToday: snap.typedToday,
@@ -1365,6 +1358,21 @@ async function bootstrap(): Promise<void> {
       songs: snap.songs,
       praises: snap.praises,
     }).catch(() => {});
+  };
+  // 启动20秒后先同步一次, 之后每30分钟兜底, 不再只等猫睡着
+  window.setTimeout(petSyncNow, 20000);
+  window.setInterval(petSyncNow, 30 * 60 * 1000);
+
+  let sleepSyncSent = false;
+  window.setInterval(() => {
+    const asleep = active3d && engine3d ? engine3d.getSleepStatus().asleep : false;
+    if (!asleep) {
+      sleepSyncSent = false;
+      return;
+    }
+    if (sleepSyncSent) return;
+    sleepSyncSent = true;
+    petSyncNow();
   }, 15000);
 
   const petPhraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
