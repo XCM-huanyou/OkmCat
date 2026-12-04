@@ -1627,6 +1627,10 @@ export class OkmCatEngine3D {
     this.lastCamKey = '';
   }
 
+  public setKeyboardTheme(deepHex: string, tintHex: string): void {
+    this.desk.setTheme(deepHex, tintHex);
+  }
+
   public setAudioPriority(on: boolean): void {
     if (this.audioPriority === on) return;
     this.audioPriority = on;

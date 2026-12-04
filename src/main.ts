@@ -267,8 +267,27 @@ function syncEngine3DState(): void {
   engine3d.setPrivacyMode(privacyActive);
   engine3d.setAudioPriority(performanceMode.isActive());
   engine3d.setTopReserved(performanceMode.isActive() ? performanceMode.getPanelBottom() : 0);
+  engine3d.setKeyboardTheme(
+    COLLAR_DEEP_MAP[collar] ?? COLLAR_DEEP_MAP.none,
+    COLLAR_TINT_MAP[collar] ?? COLLAR_TINT_MAP.none,
+  );
   engine3d.resize();
 }
+
+const COLLAR_TINT_MAP: Record<string, string> = {
+  none: '#a9c3f0',
+  red: '#ff9aa4',
+  blue: '#7fb8ff',
+  pink: '#ffb0d4',
+  green: '#92e2ab',
+};
+const COLLAR_DEEP_MAP: Record<string, string> = {
+  none: '#3a5f96',
+  red: '#c93247',
+  blue: '#2f66c8',
+  pink: '#cc4a8a',
+  green: '#2b9154',
+};
 
 function activateRenderEngine(): void {
   const want3d = wants3DNow();
@@ -407,22 +426,8 @@ function syncMenuUI(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-collar]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.collar === collarColor);
   });
-  const COLLAR_TINT: Record<string, string> = {
-    none: '#a9c3f0',
-    red: '#ff9aa4',
-    blue: '#7fb8ff',
-    pink: '#ffb0d4',
-    green: '#92e2ab',
-  };
-  const COLLAR_DEEP: Record<string, string> = {
-    none: '#3a5f96',
-    red: '#c93247',
-    blue: '#2f66c8',
-    pink: '#cc4a8a',
-    green: '#2b9154',
-  };
-  const tintHex = COLLAR_TINT[collarColor] ?? COLLAR_TINT.none;
-  const deepHex = COLLAR_DEEP[collarColor] ?? COLLAR_DEEP.none;
+  const tintHex = COLLAR_TINT_MAP[collarColor] ?? COLLAR_TINT_MAP.none;
+  const deepHex = COLLAR_DEEP_MAP[collarColor] ?? COLLAR_DEEP_MAP.none;
   document.documentElement.style.setProperty('--menu-tint', tintHex);
   document.documentElement.style.setProperty('--menu-accent', deepHex);
   const hexToRgb = (h: string): string => {
@@ -430,6 +435,7 @@ function syncMenuUI(): void {
     return `${parseInt(m.slice(0, 2), 16)}, ${parseInt(m.slice(2, 4), 16)}, ${parseInt(m.slice(4, 6), 16)}`;
   };
   performanceMode.setTheme(hexToRgb(tintHex), hexToRgb(deepHex));
+  engine3d?.setKeyboardTheme(deepHex, tintHex);
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
     collarRowEl.classList.toggle('hidden', renderMode === '2d');

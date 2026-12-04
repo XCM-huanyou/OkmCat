@@ -271,6 +271,13 @@ interface KeyAtlasData {
 }
 
 const keyAtlasCache = new Map<string, KeyAtlasData>();
+let keyAtlasAccent = '#2fa8f5';
+export function setKeyAtlasAccent(css: string): void {
+  if (keyAtlasAccent !== css) {
+    keyAtlasAccent = css;
+    keyAtlasCache.clear();
+  }
+}
 const miscTextureCache = new Map<string, THREE.CanvasTexture>();
 
 function getKeycapAtlas(
@@ -324,7 +331,7 @@ function getKeycapAtlas(
     const oy = row * CELL;
 
     g.fillStyle =
-      item.accent === 'orange' ? '#2fa8f5' : item.accent === 'mod' ? '#c7dcf4' : '#e2eefb';
+      item.accent === 'orange' ? keyAtlasAccent : item.accent === 'mod' ? '#c7dcf4' : '#e2eefb';
     g.fillRect(ox, oy, CELL, CELL);
 
     const grad = g.createLinearGradient(0, oy + PAD, 0, oy + CELL - PAD);
@@ -359,7 +366,7 @@ function getKeycapAtlas(
   }
   if (orangeOnly.length > 0) {
     const orangeRow = Math.floor(atlasH / CELL) - 1;
-    g.fillStyle = '#2fa8f5';
+    g.fillStyle = keyAtlasAccent;
     g.fillRect(0, orangeRow * CELL, atlasW, CELL);
     for (let i = 0; i < orangeOnly.length; i++) {
       paintTile(orangeOnly[i], i % cols, orangeRow);
@@ -537,6 +544,10 @@ export class KeyboardAndMouse3D {
   private readonly leftBtnMat: THREE.MeshBasicMaterial;
   private readonly rightBtnMat: THREE.MeshBasicMaterial;
   private readonly wheelMat: THREE.MeshBasicMaterial;
+  private readonly mouseSkirtMat = new THREE.MeshBasicMaterial({ color: '#9db8d9' });
+  private readonly mouseSeamMat = new THREE.MeshBasicMaterial({ color: '#5b7bb0', depthTest: true });
+  private themeRev = 0;
+  private builtThemeRev = -1;
   private readonly mouseLabelLMat: THREE.MeshBasicMaterial;
   private readonly mouseLabelRMat: THREE.MeshBasicMaterial;
   private readonly mouseHome = new THREE.Vector3(-1.32, 0.015, 1.04);
@@ -609,7 +620,7 @@ export class KeyboardAndMouse3D {
 
     const baseSkirt = new THREE.Mesh(
       new THREE.CylinderGeometry(MW * 0.96, MW * 0.92, 0.018, 24),
-      new THREE.MeshBasicMaterial({ color: '#9db8d9' }),
+      this.mouseSkirtMat,
     );
     baseSkirt.scale.set(1, 1, ML / MW);
     baseSkirt.position.y = 0.008;
@@ -625,7 +636,7 @@ export class KeyboardAndMouse3D {
         (1 - (0.12 * z) / ML) *
         Math.sqrt(Math.max(0, 1 - (x / (MW * (1 - (0.07 * z) / ML))) ** 2 - (z / ML) ** 2));
 
-    const seamMat = new THREE.MeshBasicMaterial({ color: '#5b7bb0', depthTest: true });
+    const seamMat = this.mouseSeamMat;
     const vSeam = new TaperTube3D(12, 4, seamMat, 6);
     vSeam.update(
       (t, out) => {
@@ -745,6 +756,18 @@ export class KeyboardAndMouse3D {
     this.rightBtnMat.color.set(rightHex);
   }
 
+  public setTheme(deepHex: string, tintHex: string): void {
+    setKeyAtlasAccent(deepHex);
+    this.sideColorOrange.set(deepHex);
+    this.hitColor.set(deepHex);
+    this.leftBtnMat.color.set(deepHex);
+    this.mouseSeamMat.color.set(deepHex).multiplyScalar(0.55);
+    this.wheelMat.color.set(deepHex).multiplyScalar(0.72);
+    this.mouseSkirtMat.color.set(tintHex).lerp(new THREE.Color('#9db8d9'), 0.45);
+    this.themeRev += 1;
+    this.rebuildBoard(this.layoutId, this.orientation);
+  }
+
   public setStyle(style: '3d' | '2d'): void {
     const is3D = style === '3d';
     this.mouseBodyMat.vertexColors = is3D;
@@ -753,12 +776,18 @@ export class KeyboardAndMouse3D {
   }
 
   public rebuildBoard(layoutId: KeyboardLayoutId, orientation: KeyboardOrientation): void {
-    if (this.sideInstanced && this.layoutId === layoutId && this.orientation === orientation) {
+    if (
+      this.sideInstanced &&
+      this.layoutId === layoutId &&
+      this.orientation === orientation &&
+      this.builtThemeRev === this.themeRev
+    ) {
       return;
     }
 
     this.layoutId = layoutId;
     this.orientation = orientation;
+    this.builtThemeRev = this.themeRev;
     this.keys.clear();
     this.activeKeys.clear();
 

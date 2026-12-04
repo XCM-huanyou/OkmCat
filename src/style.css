@@ -1702,3 +1702,35 @@ html.win7-ulw-mode .floating-side-menu {
   background: color-mix(in srgb, var(--menu-tint, #a9c3f0) 25%, rgba(255, 255, 255, 0.4));
   border: 1px solid color-mix(in srgb, var(--menu-accent, #3a5f96) 35%, transparent);
 }
+
+/* ===== 系统字体与按钮阴影项圈化 ===== */
+.context-menu .menu-item:not(.danger) > span:first-child,
+.context-menu .menu-tab-btn,
+.context-menu .account-name {
+  color: var(--menu-accent, #2a4a7a);
+}
+.context-menu .kb-pill,
+.context-menu .breed-pill,
+.context-menu .scale-value-btn,
+.context-menu .tail-pick-trigger,
+.context-menu .auth-code-btn {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 2px 8px color-mix(in srgb, var(--menu-accent, #3a5f96) 22%, transparent);
+}
+.context-menu .kb-pill:hover,
+.context-menu .breed-pill:hover,
+.context-menu .scale-value-btn:hover,
+.context-menu .tail-pick-trigger:hover,
+.context-menu .auth-code-btn:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 0 12px color-mix(in srgb, var(--menu-accent, #3a5f96) 38%, transparent);
+}
+.context-menu .kb-pill.active,
+.context-menu .breed-pill.active,
+.tab-body .kb-pill.active,
+.tab-body .breed-pill.active,
+.context-menu .menu-tab-btn.active {
+  box-shadow: 0 4px 16px color-mix(in srgb, var(--menu-accent, #3a5f96) 45%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.context-menu .account-btn,
+.context-menu .auth-submit {
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--menu-accent, #3a5f96) 40%, transparent);
+}
