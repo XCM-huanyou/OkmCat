@@ -1764,3 +1764,28 @@ html.win7-ulw-mode .floating-side-menu {
     0 0 16px color-mix(in srgb, var(--cat-tint, #a9c3f0) 55%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.6);
 }
+
+/* ===== 登录注册页签项圈适配 ===== */
+.context-menu .auth-tabs {
+  background: color-mix(in srgb, var(--menu-tint, #a9c3f0) 16%, rgba(255, 255, 255, 0.4));
+  border: 1px solid color-mix(in srgb, var(--menu-accent, #3a5f96) 30%, rgba(255, 255, 255, 0.3));
+}
+.context-menu .auth-tab {
+  color: var(--menu-accent, #2a4a7a);
+}
+.context-menu .auth-tab:hover {
+  color: color-mix(in srgb, var(--menu-accent, #3a5f96) 78%, #000000);
+  background: color-mix(in srgb, var(--menu-tint, #a9c3f0) 26%, rgba(255, 255, 255, 0.45));
+}
+.context-menu .auth-tab.active {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--menu-tint, #a9c3f0) 72%, #ffffff),
+    color-mix(in srgb, var(--menu-accent, #3a5f96) 88%, #000000)
+  );
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(20, 30, 60, 0.35);
+  box-shadow:
+    0 4px 16px color-mix(in srgb, var(--menu-accent, #3a5f96) 45%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
