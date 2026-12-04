@@ -679,14 +679,8 @@ export class OkmCatEngine3D {
   private readonly yarnGroup = new THREE.Group();
   private yarnBallMesh: THREE.Mesh | null = null;
   private yarnVisible = false;
-  private readonly yarnPos = new THREE.Vector3(0.55, 0.115, 0.62);
-  private yarnTargetX = 0.55;
-  private yarnPauseUntil = 0;
-  private catChaseX = 0;
-  private hopT0 = -100;
-  private hopDur = 0.5;
-  private hopFromX = 0;
-  private hopToX = 0;
+  private readonly yarnPos = new THREE.Vector3(0.05, 0.32, 0.55);
+  private yarnCatchKick = -100;
   private tailTap = {
     keyId: null as string | null,
     t0: -100,
@@ -2230,65 +2224,38 @@ export class OkmCatEngine3D {
     }
     const yarnPlaying =
       this.idleAct?.kind === 'yarn' && !this.asleep && !this.privacyMode && t - this.lastKey > 1.0;
-    let yarnJumpY = 0;
-    if (this.hopT0 >= 0) {
-      const u = clamp((t - this.hopT0) / this.hopDur, 0, 1);
-      this.catChaseX = mix(this.hopFromX, this.hopToX, smoothstep(0, 1, u));
-      yarnJumpY = Math.sin(u * Math.PI) * 0.2;
-      if (u >= 1) {
-        this.hopT0 = -100;
-        if (yarnPlaying) {
-          this.sSquash.kick(0.22);
-          if (Math.abs(this.yarnPos.x - this.catChaseX) < 0.4) {
-            this.yarnTargetX = clamp(
-              this.yarnPos.x + (this.yarnPos.x >= this.catChaseX ? 1 : -1) * (0.7 + Math.random() * 0.5),
-              -0.95,
-              0.95,
-            );
-            this.yarnPauseUntil = 0;
-          }
-        }
-      }
-    } else if (!yarnPlaying) {
-      this.catChaseX += (0 - this.catChaseX) * approach(6, dt);
-      if (Math.abs(this.catChaseX) < 0.005) this.catChaseX = 0;
-    }
     if (yarnPlaying) {
       if (!this.yarnVisible) {
         this.yarnVisible = true;
         this.yarnGroup.visible = true;
-        this.yarnPos.set(Math.random() < 0.5 ? -0.85 : 0.85, 0.115, 0.62);
-        this.yarnTargetX = -this.yarnPos.x * 0.6;
-        this.yarnPauseUntil = 0;
-        this.hopT0 = -100;
+        this.yarnPos.set(0.05, 0.32, 0.55);
+        this.yarnCatchKick = -100;
         this.sEars.kick(1.6);
       }
-      if (t >= this.yarnPauseUntil) {
-        const dxT = this.yarnTargetX - this.yarnPos.x;
-        if (Math.abs(dxT) < 0.06) {
-          this.yarnPauseUntil = t + 0.25 + Math.random() * 0.35;
-          this.yarnTargetX = (Math.random() * 2 - 1) * 0.95;
-        } else {
-          const step = Math.sign(dxT) * Math.min(Math.abs(dxT), 1.05 * dt);
-          this.yarnPos.x += step;
-          if (this.yarnBallMesh) this.yarnBallMesh.rotation.z -= step / 0.115;
-        }
+      const yarnAct = this.idleAct;
+      const u = yarnAct ? clamp((t - yarnAct.t0) / yarnAct.dur, 0, 1) : 1;
+      const t0 = yarnAct ? yarnAct.t0 : t;
+      const playEnv = smoothstep(0, 0.08, u) * (1 - smoothstep(0.9, 1, u));
+      const period = 1.15;
+      const rawPhase = (t - t0 - 0.6) / period;
+      const phase = ((rawPhase % 1) + 1) % 1;
+      const inToss = u > 0.1 && u < 0.9;
+      const arc = inToss ? 4 * phase * (1 - phase) : 0;
+      const bx = 0.05 + Math.sin((t - t0) * 1.7) * 0.12 * playEnv;
+      const by = mix(0.32, 0.34 + arc * 1.15, playEnv);
+      this.yarnPos.set(bx, by, 0.55);
+      if (this.yarnBallMesh) {
+        this.yarnBallMesh.rotation.z -= dt * (2.5 + arc * 5);
+        this.yarnBallMesh.rotation.y += dt * 1.2;
       }
-      if (this.hopT0 < 0) {
-        const dxC = this.yarnPos.x - this.catChaseX;
-        if (Math.abs(dxC) > 0.42) {
-          this.hopT0 = t;
-          this.hopFromX = this.catChaseX;
-          this.hopToX = clamp(this.yarnPos.x - Math.sign(dxC) * 0.22, -1.0, 1.0);
-          this.hopDur = clamp(Math.abs(this.hopToX - this.hopFromX) / 1.8, 0.32, 0.62);
-        }
+      if (inToss && phase < 0.08 && t - this.yarnCatchKick > 0.5) {
+        this.yarnCatchKick = t;
+        this.sSquash.kick(0.12);
       }
     } else if (this.yarnVisible) {
       this.yarnVisible = false;
       this.yarnGroup.visible = false;
     }
-    this.catRoot.position.x = this.homePos.x + this.catChaseX;
-    this.catRoot.position.y = this.homePos.y + yarnJumpY;
     this.yarnGroup.position.copy(this.yarnPos);
 
     const deskHopY = this.sDeskHop.step(0, dt);
@@ -2312,21 +2279,17 @@ export class OkmCatEngine3D {
       targetShift = 0.08 * this.tailTap.reach;
     }
     if (this.yarnVisible) {
-      targetShift = clamp((this.yarnPos.x - this.catChaseX) * 0.24, -0.26, 0.26);
+      targetShift = clamp((this.yarnPos.x - this.homePos.x) * 0.1, -0.08, 0.08);
     }
 
     const targetHunch = typingActive
       ? 0.09 + 0.08 * this.excite
-      : curious * 0.07 + (petActive ? -0.05 : 0) + (this.yarnVisible ? 0.11 : 0);
-    let targetSquash =
+      : curious * 0.07 + (petActive ? -0.05 : 0);
+    const targetSquash =
       this.sleepAmt * 0.20 +
       (petActive ? 0.06 : 0) -
       curious * 0.04 +
       Math.sin(t * 2.0) * 0.014;
-    if (this.hopT0 >= 0) {
-      const hopU = clamp((t - this.hopT0) / this.hopDur, 0, 1);
-      targetSquash -= Math.sin(hopU * Math.PI) * 0.07;
-    }
 
     this.bend.x = this.sShift.step(targetShift, dt);
     this.bend.z = this.sHunch.step(targetHunch, dt);
@@ -2352,12 +2315,13 @@ export class OkmCatEngine3D {
       targetPitch = -0.10;
       targetRoll = Math.sin(this.rub) * 0.14;
     } else if (this.yarnVisible) {
-      const yawToBall = clamp((this.yarnPos.x - this.catChaseX) * 0.5, -0.5, 0.5);
-      targetYaw = yawToBall;
-      targetPitch = 0.06;
-      targetRoll = yawToBall * 0.35;
-      targetGazeX = clamp((this.yarnPos.x - this.catChaseX) * 1.2, -1, 1);
-      targetGazeY = -0.5;
+      const dxB = this.yarnPos.x - this.homePos.x;
+      const up = clamp((this.yarnPos.y - 0.32) / 1.15, 0, 1);
+      targetYaw = clamp(dxB * 0.8, -0.4, 0.4);
+      targetPitch = mix(0.1, -0.3, up);
+      targetRoll = Math.sin(t * 1.7) * 0.05;
+      targetGazeX = clamp(dxB * 1.4, -1, 1);
+      targetGazeY = mix(-0.4, 0.7, up);
     } else if (lookCursor && (curiousNow || t - this.lastKey > 0.65)) {
       targetYaw = gx * (0.20 + curious * 0.14);
       targetPitch = -0.04 - gy * 0.14;
@@ -2594,18 +2558,12 @@ export class OkmCatEngine3D {
         return;
       }
       if (this.yarnVisible && !this.asleep && !this.privacyMode) {
-        const dxPaw = this.yarnPos.x - this.catChaseX;
-        if (Math.abs(dxPaw) < 0.5) {
-          const sideOff = isLeft ? -0.1 : 0.1;
-          const reach = this.tmpV1.set(
-            this.yarnPos.x + sideOff,
-            this.yarnPos.y + 0.1,
-            this.yarnPos.z,
-          );
-          paw.pos.copy(paw.spring.step(reach, dt));
-          paw.last.copy(paw.pos);
-          return;
-        }
+        const sideOff = isLeft ? -0.13 : 0.13;
+        const pawY = clamp(this.yarnPos.y - 0.16, 0.24, 0.72);
+        const holdTarget = this.tmpV1.set(this.yarnPos.x + sideOff, pawY, this.yarnPos.z + 0.02);
+        paw.pos.copy(paw.spring.step(holdTarget, dt));
+        paw.last.copy(paw.pos);
+        return;
       }
 
       paw.pos.copy(paw.spring.step(tuckHome, dt));
