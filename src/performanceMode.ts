@@ -23,7 +23,7 @@ type PerformanceLabels = {
 };
 
 const DEFAULT_LABELS: PerformanceLabels = {
-  title: '🎹 演奏模式',
+  title: '演奏模式',
   save: '保存演奏',
   record: '录制演奏',
   play: '播放演奏',
@@ -601,13 +601,52 @@ export class PerformanceMode {
     ctx.fillStyle = accentGrad;
     ctx.fillRect(0, 0, W, 1.5);
 
+    const iconX = 14;
+    const iconY = 17;
+    const iconS = 15;
+    ctx.save();
+    const iconGrad = ctx.createLinearGradient(iconX, iconY - iconS / 2, iconX, iconY + iconS / 2);
+    iconGrad.addColorStop(0, `rgba(${this.tintRgb}, 0.95)`);
+    iconGrad.addColorStop(1, `rgba(${this.deepRgb}, 0.95)`);
+    ctx.beginPath();
+    ctx.roundRect(iconX, iconY - iconS / 2, iconS, iconS, 4.5);
+    ctx.fillStyle = iconGrad;
+    ctx.shadowColor = `rgba(${this.deepRgb}, 0.55)`;
+    ctx.shadowBlur = 6;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    const kbX = iconX + 2.6;
+    const kbY = iconY - 4.4;
+    const kbW = iconS - 5.2;
+    const kbH = 8.8;
+    ctx.beginPath();
+    ctx.roundRect(kbX, kbY, kbW, kbH, 1.4);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(28, 38, 66, 0.4)';
+    ctx.lineWidth = 0.6;
+    for (let k = 1; k < 3; k++) {
+      const kx = kbX + (kbW / 3) * k;
+      ctx.beginPath();
+      ctx.moveTo(kx, kbY + 0.6);
+      ctx.lineTo(kx, kbY + kbH - 0.6);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(20, 27, 48, 0.95)';
+    ctx.fillRect(kbX + kbW / 3 - 1, kbY, 2, 4.6);
+    ctx.fillRect(kbX + (kbW / 3) * 2 - 1, kbY, 2, 4.6);
+    ctx.restore();
+
     ctx.fillStyle = '#dbe8ff';
     ctx.font = '600 12px "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = `rgba(${this.tintRgb}, 0.5)`;
     ctx.shadowBlur = 8;
-    ctx.fillText(this.labels.title, 14, 17);
+    ctx.fillText(this.labels.title, 34, 17);
     ctx.shadowBlur = 0;
 
     if (this.lastNoteName && now - this.lastNoteAt < 2.4 && !this.recording && !this.playing) {
