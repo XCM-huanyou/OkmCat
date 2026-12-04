@@ -1789,3 +1789,23 @@ html.win7-ulw-mode .floating-side-menu {
     0 4px 16px color-mix(in srgb, var(--menu-accent, #3a5f96) 45%, transparent),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
+
+/* ===== hint徽章与hover竖条项圈适配 ===== */
+.context-menu .menu-hint {
+  color: var(--menu-accent, #2a4a7a);
+  background: color-mix(in srgb, var(--menu-tint, #a9c3f0) 22%, rgba(255, 255, 255, 0.5));
+  border: 1px solid color-mix(in srgb, var(--menu-accent, #3a5f96) 30%, rgba(255, 255, 255, 0.35));
+}
+.context-menu .menu-hint.copied {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--menu-tint, #a9c3f0) 72%, #ffffff),
+    color-mix(in srgb, var(--menu-accent, #3a5f96) 88%, #000000)
+  );
+  color: #ffffff;
+  border-color: transparent;
+  font-weight: 700;
+}
+.context-menu .menu-item:hover {
+  box-shadow: inset 2px 0 0 var(--menu-accent, #3d8bff);
+}
