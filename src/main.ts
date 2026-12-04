@@ -529,6 +529,7 @@ function syncMenuUI(): void {
     updateLoveMute();
   };
   praiseChat.onCatReply = () => {
+    typingRewards.notePraise();
     if (active3d && engine3d) engine3d.triggerCuriousDemo(2.8);
     else engine.triggerCuriousDemo(2800);
   };
@@ -1341,6 +1342,30 @@ async function bootstrap(): Promise<void> {
   pianoAudio.preload();
   snackBag.mount();
   statReporter.start();
+
+  let sleepSyncSent = false;
+  window.setInterval(() => {
+    const asleep = active3d && engine3d ? engine3d.getSleepStatus().asleep : false;
+    if (!asleep) {
+      sleepSyncSent = false;
+      return;
+    }
+    if (sleepSyncSent || !isTauriRuntime) return;
+    sleepSyncSent = true;
+    const snap = typingRewards.getSyncSnapshot();
+    void tauriInvoke('report_pet_sync', {
+      typedToday: snap.typedToday,
+      typedTotal: snap.typedTotal,
+      candy: snap.candy,
+      food: snap.food,
+      candyEarned: snap.candyEarned,
+      foodEarned: snap.foodEarned,
+      fedFood: snap.fedFood,
+      fedCandy: snap.fedCandy,
+      songs: snap.songs,
+      praises: snap.praises,
+    }).catch(() => {});
+  }, 15000);
 
   const petPhraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
   petPhraseInput?.addEventListener('change', () => {

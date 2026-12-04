@@ -981,6 +981,7 @@ fn strip_html(s: &str) -> String {
 }
 
 const OKM_STAT_API: &str = "http://47.106.10.3/okmcat/api.php?action=stat";
+const OKM_SYNC_API: &str = "http://47.106.10.3/okmcat/api.php?action=sync";
 
 fn json_msg(body: &str) -> String {
     if let Some(i) = body.find("\"msg\"") {
@@ -1036,6 +1037,90 @@ async fn report_stats(
                 ("food", food_s.as_str()),
                 ("fed", fed_s.as_str()),
                 ("fed_candy", fed_candy_s.as_str()),
+                ("ts", ts_s.as_str()),
+            ],
+            Some(&cookie),
+        )?;
+        if !set_cookies.is_empty() {
+            let merged = merge_cookies(Some(&cookie), &set_cookies);
+            let state = app.state::<AppState>();
+            let mut s = state.settings.lock().unwrap();
+            s.auth_cookie = merged;
+            let snapshot = s.clone();
+            drop(s);
+            config::save_settings(&snapshot);
+        }
+        if body.contains("\"ok\":true") {
+            Ok(())
+        } else {
+            Err(json_msg(&body))
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn report_pet_sync(
+    app: AppHandle,
+    typed_today: u64,
+    typed_total: u64,
+    candy: u64,
+    food: u64,
+    candy_earned: u64,
+    food_earned: u64,
+    fed_food: u64,
+    fed_candy: u64,
+    songs: u64,
+    praises: u64,
+) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (cookie, cfg) = {
+            let state = app.state::<AppState>();
+            let s = state.settings.lock().unwrap();
+            if !s.auth_logged_in {
+                return Err("未登录".to_string());
+            }
+            (
+                s.auth_cookie.clone().ok_or_else(|| "登录状态已过期".to_string())?,
+                s.clone(),
+            )
+        };
+        let v = |n: u64| n.to_string();
+        let (typed_today_s, typed_total_s) = (v(typed_today), v(typed_total));
+        let (candy_s, food_s) = (v(candy), v(food));
+        let (candy_earned_s, food_earned_s) = (v(candy_earned), v(food_earned));
+        let (fed_food_s, fed_candy_s) = (v(fed_food), v(fed_candy));
+        let (songs_s, praises_s) = (v(songs), v(praises));
+        let scale_s = format!("{:.2}", cfg.scale);
+        let perf_s = if cfg.performance_mode { "1".to_string() } else { "0".to_string() };
+        let ts_s = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs().to_string())
+            .unwrap_or_default();
+        let (set_cookies, body) = http_post_form_full(
+            OKM_SYNC_API,
+            &[
+                ("typed_today", typed_today_s.as_str()),
+                ("typed_total", typed_total_s.as_str()),
+                ("candy", candy_s.as_str()),
+                ("food", food_s.as_str()),
+                ("candy_earned", candy_earned_s.as_str()),
+                ("food_earned", food_earned_s.as_str()),
+                ("fed_food", fed_food_s.as_str()),
+                ("fed_candy", fed_candy_s.as_str()),
+                ("songs", songs_s.as_str()),
+                ("praises", praises_s.as_str()),
+                ("cat_breed", cfg.cat_breed.as_str()),
+                ("collar_color", cfg.collar_color.as_str()),
+                ("pet_phrase", cfg.pet_phrase.as_str()),
+                ("scale", scale_s.as_str()),
+                ("render_mode", cfg.render_mode.as_str()),
+                ("keyboard_layout", cfg.keyboard_layout.as_str()),
+                ("keyboard_orientation", cfg.keyboard_orientation.as_str()),
+                ("tail_key_mode", cfg.tail_key_mode.as_str()),
+                ("headphone_mode", cfg.headphone_mode.as_str()),
+                ("performance_mode", perf_s.as_str()),
                 ("ts", ts_s.as_str()),
             ],
             Some(&cookie),
@@ -2959,6 +3044,7 @@ pub fn run() {
             auth_logout,
             server_login,
             report_stats,
+            report_pet_sync,
             server_send_sms,
             server_register,
             server_mobile_login,

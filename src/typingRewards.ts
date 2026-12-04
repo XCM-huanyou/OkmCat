@@ -27,6 +27,7 @@ type PersistState = {
   foodEarned: number;
   fedFood: number;
   fedCandy: number;
+  praises: number;
 };
 
 const STORE_KEY = 'okm-typing-rewards';
@@ -57,6 +58,7 @@ function freshState(): PersistState {
     foodEarned: 0,
     fedFood: 0,
     fedCandy: 0,
+    praises: 0,
   };
 }
 
@@ -141,6 +143,39 @@ export class TypingRewards {
     this.scheduleSave();
   }
 
+  public notePraise(): void {
+    this.state.praises += 1;
+    this.scheduleSave();
+  }
+
+  public getSyncSnapshot(): {
+    typedToday: number;
+    typedTotal: number;
+    candy: number;
+    food: number;
+    candyEarned: number;
+    foodEarned: number;
+    fedFood: number;
+    fedCandy: number;
+    songs: number;
+    praises: number;
+  } {
+    this.rolloverIfNeeded();
+    const s = this.state;
+    return {
+      typedToday: s.today,
+      typedTotal: s.totalTyped,
+      candy: s.candy,
+      food: s.food,
+      candyEarned: s.candyEarned,
+      foodEarned: s.foodEarned,
+      fedFood: s.fedFood,
+      fedCandy: s.fedCandy,
+      songs: s.songsPlayed,
+      praises: s.praises,
+    };
+  }
+
   public getLifetimeStats(): {
     typed: number;
     songs: number;
@@ -206,6 +241,7 @@ export class TypingRewards {
         'foodEarned',
         'fedFood',
         'fedCandy',
+        'praises',
       ] as const) {
         const v = p[k];
         if (typeof v === 'number' && Number.isFinite(v) && v >= 0) s[k] = Math.floor(v);
