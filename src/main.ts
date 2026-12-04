@@ -267,8 +267,9 @@ function syncEngine3DState(): void {
   engine3d.setPrivacyMode(privacyActive);
   engine3d.setAudioPriority(performanceMode.isActive());
   engine3d.setTopReserved(performanceMode.isActive() ? performanceMode.getPanelBottom() : 0);
-  const kbDeep = activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8';
-  const kbTint = activeCat?.accentColor || '#2f8de8';
+  const kbBody = KEYBOARD_BODY_THEME[activeCat?.id ?? ''];
+  const kbDeep = kbBody?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8';
+  const kbTint = kbBody?.tint || activeCat?.accentColor || '#2f8de8';
   engine3d.setKeyboardTheme(kbDeep, kbTint);
   engine3d.setYarnTheme(
     COLLAR_DEEP_MAP[collar] ?? COLLAR_DEEP_MAP.none,
@@ -276,6 +277,11 @@ function syncEngine3DState(): void {
   );
   engine3d.resize();
 }
+
+const KEYBOARD_BODY_THEME: Record<string, { deep: string; tint: string }> = {
+  tuxedo: { deep: '#23262c', tint: '#7d838f' },
+  siamese: { deep: '#4a382c', tint: '#f3eadb' },
+};
 
 const COLLAR_TINT_MAP: Record<string, string> = {
   none: '#a9c3f0',
