@@ -1,14 +1,54 @@
 type SnackKind = 'food' | 'candy';
 
 const SNACK_STYLE_ID = 'snack-bag-style';
+const LOLLIPOP_SVG =
+  '<svg viewBox="0 0 48 48" fill="none">' +
+  '<defs>' +
+  '<radialGradient id="okLolliBase" cx="38%" cy="30%" r="78%">' +
+  '<stop offset="0%" stop-color="#ffb3d4"/><stop offset="52%" stop-color="#f764a4"/><stop offset="100%" stop-color="#d12f7f"/>' +
+  '</radialGradient>' +
+  '<linearGradient id="okLolliStick" x1="0" y1="0" x2="1" y2="1">' +
+  '<stop offset="0%" stop-color="#fff6e6"/><stop offset="100%" stop-color="#e3c491"/>' +
+  '</linearGradient>' +
+  '</defs>' +
+  '<rect x="27.2" y="26" width="3.6" height="19" rx="1.8" fill="url(#okLolliStick)" transform="rotate(24 29 26)"/>' +
+  '<circle cx="20" cy="18" r="13.5" fill="url(#okLolliBase)"/>' +
+  '<path d="M20 18a1.6 1.6 0 0 1 1.6 1.6a3.2 3.2 0 0 1 -3.2 3.2a4.9 4.9 0 0 1 -4.9 -4.9a6.7 6.7 0 0 1 6.7 -6.7a8.6 8.6 0 0 1 8.6 8.6" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" opacity="0.92"/>' +
+  '<ellipse cx="14.6" cy="11.6" rx="4.4" ry="2.5" fill="#ffffff" opacity="0.6" transform="rotate(-30 14.6 11.6)"/>' +
+  '</svg>';
+const CATFOOD_SVG =
+  '<svg viewBox="0 0 48 48" fill="none">' +
+  '<defs>' +
+  '<linearGradient id="okBowlBody" x1="0" y1="0" x2="0" y2="1">' +
+  '<stop offset="0%" stop-color="#fff9ee"/><stop offset="100%" stop-color="#e6d0b4"/>' +
+  '</linearGradient>' +
+  '<radialGradient id="okKibble" cx="36%" cy="30%" r="80%">' +
+  '<stop offset="0%" stop-color="#ffd79a"/><stop offset="100%" stop-color="#e78a26"/>' +
+  '</radialGradient>' +
+  '</defs>' +
+  '<path d="M18.6 13.2c2.6-2.6 6.6-2.6 9 0l3.4-2.5v7.2l-3.4-2.5c-2.4 2.6-6.4 2.6-9 0z" fill="#ff9d5c"/>' +
+  '<circle cx="15.8" cy="18.6" r="4.4" fill="url(#okKibble)"/>' +
+  '<circle cx="24.4" cy="17.2" r="4.9" fill="url(#okKibble)"/>' +
+  '<circle cx="32" cy="19.4" r="4.1" fill="url(#okKibble)"/>' +
+  '<path d="M7.5 24.5h33c0 3.1-1 5.8-2.7 7.9-2.7 3.4-7.1 5.6-13.8 5.6s-11.1-2.2-13.8-5.6c-1.7-2.1-2.7-4.8-2.7-7.9z" fill="url(#okBowlBody)"/>' +
+  '<ellipse cx="24" cy="24.5" rx="16.5" ry="3" fill="#d9c19e"/>' +
+  '<ellipse cx="24" cy="24.1" rx="14" ry="2.3" fill="#b89a72"/>' +
+  '<circle cx="20.6" cy="30.6" r="1.35" fill="#c8a06a"/>' +
+  '<circle cx="27.4" cy="30.6" r="1.35" fill="#c8a06a"/>' +
+  '<circle cx="17.8" cy="33.2" r="1.1" fill="#c8a06a"/>' +
+  '<circle cx="30.2" cy="33.2" r="1.1" fill="#c8a06a"/>' +
+  '<path d="M24 32.2c2 0 3.6 1.3 3.6 2.8 0 1.2-1.6 2.1-3.6 2.1s-3.6-.9-3.6-2.1c0-1.5 1.6-2.8 3.6-2.8z" fill="#c8a06a"/>' +
+  '</svg>';
 const SNACK_CSS = `
 .snack-bag-btn{position:relative;width:46px;height:46px;border-radius:14px;border:none;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;padding:0;user-select:none;touch-action:none;background:transparent;box-shadow:none;transition:transform .15s ease,filter .15s ease;}
+.snack-bag-btn>svg{width:32px;height:32px;display:block;filter:drop-shadow(0 3px 5px rgba(40,10,30,.35));pointer-events:none;}
 .snack-bag-btn:hover{transform:translateY(-2px) scale(1.08);filter:drop-shadow(0 0 6px rgba(61,139,255,.5));}
 .snack-bag-btn.dragging{cursor:grabbing;transform:scale(1.06);}
 .snack-bag-panel{position:absolute;bottom:54px;right:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:linear-gradient(160deg,rgba(96,165,255,.16),rgba(24,38,70,.26) 55%,rgba(12,20,42,.32));border:1px solid rgba(160,200,255,.26);box-shadow:inset 0 1px 0 rgba(190,220,255,.22),0 14px 40px rgba(0,0,0,.38),0 0 24px rgba(61,139,255,.10);backdrop-filter:blur(14px) saturate(1.35);-webkit-backdrop-filter:blur(14px) saturate(1.35);transform-origin:bottom right;animation:snackPop .16s ease;}
 .snack-item{display:flex;align-items:center;gap:8px;border:1px solid transparent;border-radius:10px;padding:7px 12px;cursor:pointer;font:600 12.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--cat-accent,#1d3a6b);text-shadow:0 1px 2px rgba(255,255,255,.35);background:linear-gradient(160deg,rgba(96,165,255,.16),rgba(61,139,255,.07) 55%,rgba(38,92,190,.12));box-shadow:inset 0 1px 0 rgba(190,220,255,.18);transition:all .14s ease;white-space:nowrap;}
 .snack-item:hover{background:linear-gradient(160deg,rgba(125,190,255,.3),rgba(61,139,255,.14) 55%,rgba(38,92,190,.2));box-shadow:inset 0 1px 0 rgba(205,230,255,.3),0 0 12px rgba(61,139,255,.4);color:color-mix(in srgb,var(--cat-accent,#1d3a6b) 72%,#000000);}
-.snack-item .snack-emoji{font-size:17px;line-height:1;}
+.snack-item .snack-emoji{display:inline-flex;width:19px;height:19px;flex:none;}
+.snack-item .snack-emoji svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(40,20,10,.25));}
 .snack-count{margin-left:auto;font-size:11px;font-weight:700;color:#ff5b5b;text-shadow:0 1px 3px rgba(44,8,8,.45);background:rgba(229,72,77,.16);border-radius:99px;padding:1px 7px;}
 .snack-stats{font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:var(--cat-accent,#1d3a6b);padding:2px 6px 4px;letter-spacing:.3px;text-shadow:0 1px 2px rgba(255,255,255,.35);}
 .snack-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:99px;background:linear-gradient(160deg,#ff8fb0,#e5484d);color:#fff;font:700 10.5px/1 "Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 8px rgba(229,72,77,.5),inset 0 1px 0 rgba(255,255,255,.4);pointer-events:none;}
@@ -74,7 +114,7 @@ export class SnackBag {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'snack-bag-btn';
-    btn.textContent = '🍭';
+    btn.innerHTML = LOLLIPOP_SVG;
     btn.title = '小吃袋：点我打开，喂猫吃东西～（可拖动）';
     btn.style.pointerEvents = 'auto';
     this.bindDrag(btn);
@@ -202,9 +242,9 @@ export class SnackBag {
     panel.appendChild(stats);
     this.statsEl = stats;
 
-    const items: Array<{ kind: SnackKind; emoji: string; label: string }> = [
-      { kind: 'food', emoji: '🍚', label: '喂猫粮' },
-      { kind: 'candy', emoji: '🍭', label: '棒棒糖' },
+    const items: Array<{ kind: SnackKind; icon: string; label: string }> = [
+      { kind: 'food', icon: CATFOOD_SVG, label: '喂猫粮' },
+      { kind: 'candy', icon: LOLLIPOP_SVG, label: '棒棒糖' },
     ];
     for (const it of items) {
       const b = document.createElement('button');
@@ -212,7 +252,7 @@ export class SnackBag {
       b.className = 'snack-item';
       const emoji = document.createElement('span');
       emoji.className = 'snack-emoji';
-      emoji.textContent = it.emoji;
+      emoji.innerHTML = it.icon;
       const label = document.createElement('span');
       label.textContent = it.label;
       const count = document.createElement('span');
