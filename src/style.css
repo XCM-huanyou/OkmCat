@@ -1734,3 +1734,21 @@ html.win7-ulw-mode .floating-side-menu {
 .context-menu .auth-submit {
   box-shadow: 0 4px 14px color-mix(in srgb, var(--menu-accent, #3a5f96) 40%, transparent);
 }
+
+/* ===== 顶部高亮条/登录徽章/输入文字/滚动条 项圈适配 ===== */
+.context-menu::before {
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--menu-accent, #3a5f96) 65%, transparent), transparent);
+}
+.context-menu .account-sub {
+  color: color-mix(in srgb, var(--menu-accent, #3a5f96) 72%, #5a7396);
+}
+.context-menu .phrase-input,
+.context-menu .auth-input {
+  color: var(--menu-accent, #22375c);
+}
+.context-menu::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--menu-accent, #3a5f96) 40%, transparent);
+}
+.context-menu .tab-body::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--menu-accent, #3a5f96) 32%, transparent);
+}
