@@ -677,6 +677,8 @@ export class OkmCatEngine3D {
 
   private paws: { L: PawTrack3D; R: PawTrack3D };
   private readonly yarnGroup = new THREE.Group();
+  private readonly yarnBallMat = new THREE.MeshBasicMaterial({ color: '#e8738f' });
+  private readonly yarnRingMat = new THREE.MeshBasicMaterial({ color: '#c14e6d' });
   private yarnBallMesh: THREE.Mesh | null = null;
   private yarnVisible = false;
   private readonly yarnPos = new THREE.Vector3(0.05, 0.32, 0.55);
@@ -1129,8 +1131,8 @@ export class OkmCatEngine3D {
   }
 
   private buildYarnBall(): void {
-    const ballMat = new THREE.MeshBasicMaterial({ color: '#e8738f' });
-    const ringMat = new THREE.MeshBasicMaterial({ color: '#c14e6d' });
+    const ballMat = this.yarnBallMat;
+    const ringMat = this.yarnRingMat;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.115, 20, 16), ballMat);
     this.yarnBallMesh = ball;
     const ringGeo = new THREE.TorusGeometry(0.116, 0.012, 8, 28);
@@ -1629,6 +1631,11 @@ export class OkmCatEngine3D {
 
   public setKeyboardTheme(deepHex: string, tintHex: string): void {
     this.desk.setTheme(deepHex, tintHex);
+  }
+
+  public setYarnTheme(deepHex: string, tintHex: string): void {
+    this.yarnBallMat.color.set(tintHex).lerp(new THREE.Color(deepHex), 0.35);
+    this.yarnRingMat.color.set(deepHex).multiplyScalar(0.85);
   }
 
   public setAudioPriority(on: boolean): void {

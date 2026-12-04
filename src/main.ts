@@ -267,7 +267,10 @@ function syncEngine3DState(): void {
   engine3d.setPrivacyMode(privacyActive);
   engine3d.setAudioPriority(performanceMode.isActive());
   engine3d.setTopReserved(performanceMode.isActive() ? performanceMode.getPanelBottom() : 0);
-  engine3d.setKeyboardTheme(
+  const kbDeep = activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8';
+  const kbTint = activeCat?.accentColor || '#2f8de8';
+  engine3d.setKeyboardTheme(kbDeep, kbTint);
+  engine3d.setYarnTheme(
     COLLAR_DEEP_MAP[collar] ?? COLLAR_DEEP_MAP.none,
     COLLAR_TINT_MAP[collar] ?? COLLAR_TINT_MAP.none,
   );
@@ -435,7 +438,7 @@ function syncMenuUI(): void {
     return `${parseInt(m.slice(0, 2), 16)}, ${parseInt(m.slice(2, 4), 16)}, ${parseInt(m.slice(4, 6), 16)}`;
   };
   performanceMode.setTheme(hexToRgb(tintHex), hexToRgb(deepHex));
-  engine3d?.setKeyboardTheme(deepHex, tintHex);
+  engine3d?.setYarnTheme(deepHex, tintHex);
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
     collarRowEl.classList.toggle('hidden', renderMode === '2d');
