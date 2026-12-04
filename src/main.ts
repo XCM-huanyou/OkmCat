@@ -444,6 +444,11 @@ function syncMenuUI(): void {
   const deepHex = COLLAR_DEEP_MAP[collarColor] ?? COLLAR_DEEP_MAP.none;
   document.documentElement.style.setProperty('--menu-tint', tintHex);
   document.documentElement.style.setProperty('--menu-accent', deepHex);
+  document.documentElement.style.setProperty('--cat-tint', activeCat?.accentColor || '#2f8de8');
+  document.documentElement.style.setProperty(
+    '--cat-accent',
+    activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
+  );
   const hexToRgb = (h: string): string => {
     const m = h.replace('#', '');
     return `${parseInt(m.slice(0, 2), 16)}, ${parseInt(m.slice(2, 4), 16)}, ${parseInt(m.slice(4, 6), 16)}`;

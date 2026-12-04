@@ -1756,3 +1756,11 @@ html.win7-ulw-mode .floating-side-menu {
 .context-menu .tab-body::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--menu-accent, #3a5f96) 32%, transparent);
 }
+
+/* ===== 账号头像跟随猫种配色 ===== */
+.context-menu .account-avatar {
+  border-color: color-mix(in srgb, var(--cat-accent, #3a5f96) 55%, transparent);
+  box-shadow:
+    0 0 16px color-mix(in srgb, var(--cat-tint, #a9c3f0) 55%, transparent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}

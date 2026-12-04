@@ -276,6 +276,11 @@ function syncUI(): void {
     '--menu-accent',
     COLLAR_DEEP[collarColor] ?? COLLAR_DEEP.none,
   );
+  document.documentElement.style.setProperty('--cat-tint', activeCat?.accentColor || '#2f8de8');
+  document.documentElement.style.setProperty(
+    '--cat-accent',
+    activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8',
+  );
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {
     collarRowEl.classList.toggle('hidden', renderMode === '2d');
