@@ -548,6 +548,11 @@ export class KeyboardAndMouse3D {
   private readonly mouseSeamMat = new THREE.MeshBasicMaterial({ color: '#5b7bb0', depthTest: true });
   private themeRev = 0;
   private builtThemeRev = -1;
+  private chassisBase = '#122549';
+  private chassisBezel = '#1c3a6e';
+  private chassisPlate = '#0d1a33';
+  private readonly bodyWash = new THREE.Color('#ffffff');
+  private styleIs3d = true;
   private readonly mouseLabelLMat: THREE.MeshBasicMaterial;
   private readonly mouseLabelRMat: THREE.MeshBasicMaterial;
   private readonly mouseHome = new THREE.Vector3(-1.32, 0.015, 1.04);
@@ -761,17 +766,27 @@ export class KeyboardAndMouse3D {
     this.sideColorOrange.set(deepHex);
     this.hitColor.set(deepHex);
     this.leftBtnMat.color.set(deepHex);
+    this.rightBtnColor.set(tintHex);
+    this.rightBtnMat.color.set(tintHex);
     this.mouseSeamMat.color.set(deepHex).multiplyScalar(0.55);
     this.wheelMat.color.set(deepHex).multiplyScalar(0.72);
     this.mouseSkirtMat.color.set(tintHex).lerp(new THREE.Color('#9db8d9'), 0.45);
+    this.bodyWash.set(tintHex).lerp(new THREE.Color('#ffffff'), 0.72);
+    if (this.styleIs3d) this.mouseBodyMat.color.copy(this.bodyWash);
+    const deep = new THREE.Color(deepHex);
+    this.chassisBase = '#' + new THREE.Color('#122549').lerp(deep, 0.35).multiplyScalar(0.9).getHexString();
+    this.chassisBezel = '#' + new THREE.Color('#1c3a6e').lerp(deep, 0.5).multiplyScalar(0.92).getHexString();
+    this.chassisPlate = '#' + new THREE.Color('#0d1a33').lerp(deep, 0.3).multiplyScalar(0.9).getHexString();
     this.themeRev += 1;
     this.rebuildBoard(this.layoutId, this.orientation);
   }
 
   public setStyle(style: '3d' | '2d'): void {
     const is3D = style === '3d';
+    this.styleIs3d = is3D;
     this.mouseBodyMat.vertexColors = is3D;
-    this.mouseBodyMat.color.set(is3D ? '#ffffff' : '#e9f2fc');
+    if (is3D) this.mouseBodyMat.color.copy(this.bodyWash);
+    else this.mouseBodyMat.color.set('#e9f2fc');
     this.mouseBodyMat.needsUpdate = true;
   }
 
@@ -830,9 +845,9 @@ export class KeyboardAndMouse3D {
     const bezelGeo = makeRoundedSlabGeo(W - 0.014, D - 0.014, 0.014, 0.060, this.boardH - 0.008);
     const plateGeo = makeRoundedSlabGeo(W - 0.062, D - 0.062, 0.008, 0.044, this.boardH + 0.004);
     const chassisGeo = mergeStaticGeometries([
-      { geo: baseGeo, color: '#122549' },
-      { geo: bezelGeo, color: '#1c3a6e' },
-      { geo: plateGeo, color: '#0d1a33' },
+      { geo: baseGeo, color: this.chassisBase },
+      { geo: bezelGeo, color: this.chassisBezel },
+      { geo: plateGeo, color: this.chassisPlate },
     ]);
     baseGeo.dispose();
     bezelGeo.dispose();
