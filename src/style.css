@@ -1582,3 +1582,57 @@ html.win7-ulw-mode .floating-side-menu {
 .context-menu .tail-mode-badge { color: var(--menu-accent); }
 .context-menu .tail-pick-trigger { color: #2a4a7a; background: rgba(255, 255, 255, 0.4); border-color: rgba(120, 150, 200, 0.35); }
 .context-menu .account-btn { color: #ffffff; }
+
+/* ===== 按钮跟随项圈色 ===== */
+.context-menu .kb-pill,
+.context-menu .breed-pill,
+.context-menu .scale-value-btn,
+.context-menu .tail-pick-trigger,
+.context-menu .auth-code-btn {
+  background: color-mix(in srgb, var(--menu-tint, #a9c3f0) 28%, rgba(255, 255, 255, 0.55));
+  border: 1px solid color-mix(in srgb, var(--menu-accent, #3a5f96) 40%, rgba(255, 255, 255, 0.35));
+  color: #2a4a7a;
+}
+.context-menu .kb-pill:hover,
+.context-menu .breed-pill:hover,
+.context-menu .scale-value-btn:hover,
+.context-menu .tail-pick-trigger:hover,
+.context-menu .auth-code-btn:hover {
+  background: color-mix(in srgb, var(--menu-tint, #a9c3f0) 42%, rgba(255, 255, 255, 0.62));
+  border-color: color-mix(in srgb, var(--menu-accent, #3a5f96) 62%, rgba(255, 255, 255, 0.25));
+  color: #1c3558;
+}
+.context-menu .kb-pill.active,
+.context-menu .breed-pill.active,
+.tab-body .kb-pill.active,
+.tab-body .breed-pill.active,
+.context-menu .menu-tab-btn.active {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--menu-tint, #a9c3f0) 72%, #ffffff),
+    color-mix(in srgb, var(--menu-accent, #3a5f96) 88%, #000000)
+  );
+  border-color: color-mix(in srgb, var(--menu-accent, #3a5f96) 70%, rgba(255, 255, 255, 0.3));
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(20, 30, 60, 0.35);
+}
+.context-menu .menu-tab-btn {
+  border: 1px solid color-mix(in srgb, var(--menu-accent, #3a5f96) 30%, rgba(255, 255, 255, 0.3));
+}
+.context-menu .phrase-input:focus,
+.context-menu .auth-input:focus {
+  border-color: var(--menu-accent, #3a5f96);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--menu-tint, #a9c3f0) 35%, transparent);
+  outline: none;
+}
+.context-menu .scale-slider { accent-color: var(--menu-accent, #3a5f96); }
+.context-menu .account-btn,
+.context-menu .auth-submit {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--menu-tint, #a9c3f0) 72%, #ffffff),
+    color-mix(in srgb, var(--menu-accent, #3a5f96) 88%, #000000)
+  );
+  border: 1px solid color-mix(in srgb, var(--menu-accent, #3a5f96) 70%, rgba(255, 255, 255, 0.3));
+  color: #ffffff;
+}
