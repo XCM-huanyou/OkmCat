@@ -1742,6 +1742,10 @@ html.win7-ulw-mode .floating-side-menu {
 .context-menu .account-sub {
   color: color-mix(in srgb, var(--menu-accent, #3a5f96) 72%, #5a7396);
 }
+.context-menu .auth-lock-notice {
+  color: color-mix(in srgb, var(--menu-accent, #3a5f96) 72%, #5a7396);
+  border-color: color-mix(in srgb, var(--menu-accent, #3a5f96) 30%, rgba(255, 255, 255, 0.35));
+}
 .context-menu .phrase-input,
 .context-menu .auth-input {
   color: var(--menu-accent, #22375c);
