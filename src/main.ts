@@ -407,16 +407,27 @@ function syncMenuUI(): void {
   document.querySelectorAll<HTMLButtonElement>('[data-collar]').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.collar === collarColor);
   });
-  const COLLAR_ACCENT: Record<string, string> = {
+  const COLLAR_TINT: Record<string, string> = {
     none: '#a9c3f0',
-    red: '#ff8a94',
-    blue: '#6cb4ff',
-    pink: '#ffa8cf',
-    green: '#7fe3a0',
+    red: '#ff9aa4',
+    blue: '#7fb8ff',
+    pink: '#ffb0d4',
+    green: '#92e2ab',
+  };
+  const COLLAR_DEEP: Record<string, string> = {
+    none: '#3a5f96',
+    red: '#c93247',
+    blue: '#2f66c8',
+    pink: '#cc4a8a',
+    green: '#2b9154',
   };
   document.documentElement.style.setProperty(
+    '--menu-tint',
+    COLLAR_TINT[collarColor] ?? COLLAR_TINT.none,
+  );
+  document.documentElement.style.setProperty(
     '--menu-accent',
-    COLLAR_ACCENT[collarColor] ?? COLLAR_ACCENT.none,
+    COLLAR_DEEP[collarColor] ?? COLLAR_DEEP.none,
   );
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {

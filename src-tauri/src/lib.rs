@@ -567,7 +567,7 @@ fn win_apply_menu_blur(win: &tauri::WebviewWindow) {
         let mut accent = AccentPolicy {
             accent_state: ACCENT_ENABLE_ACRYLICBLURBEHIND,
             accent_flags: 2,
-            gradient_color: 0xA62C_1E12,
+            gradient_color: 0x99F2_EAE2,
             animation_id: 0,
         };
         let mut data = WindowCompositionAttribData {
