@@ -190,7 +190,7 @@ html.win7-ulw-mode #collar-row {
 
 .breed-pills {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 5px;
   max-height: 132px;
   overflow-y: auto;
@@ -201,8 +201,8 @@ html.win7-ulw-mode #collar-row {
   background: rgba(255, 255, 255, 0.05);
   color: #e5e7eb;
   border-radius: 7px;
-  padding: 5px 4px;
-  font-size: 11.5px;
+  padding: 5px 2px;
+  font-size: 11px;
   cursor: pointer;
   white-space: nowrap;
   overflow: hidden;
