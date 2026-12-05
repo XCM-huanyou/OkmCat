@@ -122,8 +122,9 @@ const CTRL_CSS = `
 @keyframes perfRecPulse{50%{filter:brightness(1.35);}}
 .perf-practice-bar{position:absolute;top:40px;right:10px;display:none;gap:6px;align-items:center;pointer-events:auto;padding:5px 7px;border-radius:10px;background:color-mix(in srgb,var(--menu-accent,#1b62b8) 24%,rgba(12,18,34,.82));border:1px solid color-mix(in srgb,var(--menu-tint,#60a5ff) 34%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(10px);}
 .perf-sel{height:24px;border-radius:7px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 42%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 16%,rgba(14,20,38,.7));color:#eef4ff;font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:0 5px;outline:none;cursor:pointer;}
-.perf-pbtn{height:24px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 45%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 20%,rgba(14,20,38,.6));color:#eef4ff;font:700 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:all .15s ease;white-space:nowrap;}
+.perf-pbtn{height:24px;padding:0 10px;display:inline-flex;align-items:center;gap:5px;border-radius:999px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 45%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 20%,rgba(14,20,38,.6));color:#eef4ff;font:700 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:all .15s ease;white-space:nowrap;}
 .perf-pbtn:hover{background:color-mix(in srgb,var(--menu-tint,#60a5ff) 36%,rgba(14,20,38,.55));color:#fff;}
+.perf-pbtn svg{width:12px;height:12px;display:block;}
 .perf-pbtn.on{background:linear-gradient(160deg,color-mix(in srgb,var(--menu-tint,#60a5ff) 80%,#ffffff),var(--menu-accent,#3d8bff));color:#fff;box-shadow:0 0 12px color-mix(in srgb,var(--menu-accent,#3d8bff) 55%,transparent);}
 .perf-dd{position:relative;}
 .perf-dd-btn{height:24px;min-width:88px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:7px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 42%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 16%,rgba(14,20,38,.7));color:#eef4ff;font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:all .15s ease;white-space:nowrap;}
@@ -141,14 +142,20 @@ const CTRL_CSS = `
 `;
 
 const SVG_SAVE =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg>';
-const SVG_REC = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5" fill="currentColor"/></svg>';
-const SVG_PLAY = '<svg viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L19 12z" fill="currentColor"/></svg>';
-const SVG_STOP = '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18.5 20h-13A1.5 1.5 0 0 1 4 18.5v-13A1.5 1.5 0 0 1 5.5 4H16l4 4v10.5a1.5 1.5 0 0 1-1.5 1.5z"/><path d="M16.5 20v-6.5h-9V20"/><path d="M8 4v4.5h7"/></svg>';
+const SVG_REC =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="3.4" fill="currentColor" stroke="none"/></svg>';
+const SVG_PLAY =
+  '<svg viewBox="0 0 24 24" fill="none"><path d="M8.5 6.2v11.6c0 .9 1 1.5 1.8 1L20 13c.8-.5.8-1.6 0-2.1l-9.7-5.7c-.8-.5-1.8 0-1.8 1z" fill="currentColor"/></svg>';
+const SVG_STOP = '<svg viewBox="0 0 24 24"><rect x="6.8" y="6.8" width="10.4" height="10.4" rx="2.4" fill="currentColor"/></svg>';
 const SVG_CLOSE =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 7l10 10M17 7 7 17"/></svg>';
 const SVG_PRACTICE =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 19V9l6-4 6 4v10"/><circle cx="12" cy="13" r="2.6"/></svg>';
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 20h11"/><path d="M8.6 20 10 4h4l1.4 16"/><path d="M12 16.5 16.6 6.2"/><circle cx="16.9" cy="5.6" r="1.5" fill="currentColor" stroke="none"/></svg>';
+const SVG_PLAY_MINI =
+  '<svg viewBox="0 0 24 24" fill="none"><path d="M8.5 6.2v11.6c0 .9 1 1.5 1.8 1L20 13c.8-.5.8-1.6 0-2.1l-9.7-5.7c-.8-.5-1.8 0-1.8 1z" fill="currentColor"/></svg>';
+const SVG_TARGET =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.4"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/></svg>';
 const SVG_PIANO =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 
@@ -706,7 +713,7 @@ export class PerformanceMode {
     const btnAuto = document.createElement('button');
     btnAuto.type = 'button';
     btnAuto.className = 'perf-pbtn';
-    btnAuto.textContent = '▶ 示范';
+    btnAuto.innerHTML = `${SVG_PLAY_MINI}<span>示范</span>`;
     btnAuto.title = '自动播放示范,琴键同步高亮';
     btnAuto.addEventListener('click', () => this.startPractice(false));
     this.btnAutoPlay = btnAuto;
@@ -714,7 +721,7 @@ export class PerformanceMode {
     const btnFollow = document.createElement('button');
     btnFollow.type = 'button';
     btnFollow.className = 'perf-pbtn';
-    btnFollow.textContent = '🎯 跟弹';
+    btnFollow.innerHTML = `${SVG_TARGET}<span>跟弹</span>`;
     btnFollow.title = '跟弹练习:按对亮起的键才会继续';
     btnFollow.addEventListener('click', () => this.startPractice(true));
     this.btnFollow = btnFollow;
