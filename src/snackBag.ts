@@ -16,6 +16,25 @@ const LOLLIPOP_SVG =
   '<path d="M20 18a1.6 1.6 0 0 1 1.6 1.6a3.2 3.2 0 0 1 -3.2 3.2a4.9 4.9 0 0 1 -4.9 -4.9a6.7 6.7 0 0 1 6.7 -6.7a8.6 8.6 0 0 1 8.6 8.6" stroke="#ffffff" stroke-width="2.7" stroke-linecap="round" opacity="0.92"/>' +
   '<ellipse cx="14.6" cy="11.6" rx="4.4" ry="2.5" fill="#ffffff" opacity="0.6" transform="rotate(-30 14.6 11.6)"/>' +
   '</svg>';
+const FUKUBAG_SVG =
+  '<svg viewBox="0 0 48 48" fill="none">' +
+  '<defs>' +
+  '<radialGradient id="okBagBody" cx="42%" cy="28%" r="82%">' +
+  '<stop offset="0%" style="stop-color:var(--menu-tint,#ffb3d4)"/><stop offset="55%" style="stop-color:color-mix(in srgb,var(--menu-tint,#f764a4) 45%,var(--menu-accent,#d12f7f))"/><stop offset="100%" style="stop-color:var(--menu-accent,#d12f7f)"/>' +
+  '</radialGradient>' +
+  '<linearGradient id="okBagGold" x1="0" y1="0" x2="0" y2="1">' +
+  '<stop offset="0%" stop-color="#ffe1a0"/><stop offset="100%" stop-color="#dfa23a"/>' +
+  '</linearGradient>' +
+  '</defs>' +
+  '<path d="M17.2 12.4c1.1-3.4 3.5-5.2 6.8-5.2s5.7 1.8 6.8 5.2l1 3.6H16.2z" fill="url(#okBagBody)" opacity="0.94"/>' +
+  '<path d="M15.5 18h17c4.2 3.2 7 7.9 7 12.6 0 7.4-6.9 12.4-15.5 12.4S8.5 38 8.5 30.6c0-4.7 2.8-9.4 7-12.6z" fill="url(#okBagBody)"/>' +
+  '<rect x="14.6" y="15.4" width="18.8" height="4.6" rx="2.3" fill="url(#okBagGold)"/>' +
+  '<circle cx="24" cy="17.7" r="2.5" fill="url(#okBagGold)"/>' +
+  '<path d="M22.4 19.6c-1.8 2.2-2.7 4.7-2.5 7.2M25.6 19.6c1.8 2.2 2.7 4.7 2.5 7.2" stroke="url(#okBagGold)" stroke-width="1.8" stroke-linecap="round"/>' +
+  '<circle cx="24" cy="31.4" r="7.4" fill="rgba(255,255,255,0.18)"/>' +
+  '<text x="24" y="35.4" text-anchor="middle" font-size="11" font-weight="700" fill="#ffe9b8" font-family="PingFang SC, Microsoft YaHei, sans-serif">福</text>' +
+  '<ellipse cx="16.6" cy="25.2" rx="3.2" ry="5" fill="#ffffff" opacity="0.32" transform="rotate(-18 16.6 25.2)"/>' +
+  '</svg>';
 const CATFOOD_SVG =
   '<svg viewBox="0 0 48 48" fill="none">' +
   '<defs>' +
@@ -114,7 +133,7 @@ export class SnackBag {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'snack-bag-btn';
-    btn.innerHTML = LOLLIPOP_SVG;
+    btn.innerHTML = FUKUBAG_SVG;
     btn.title = '小吃袋：点我打开，喂猫吃东西～（可拖动）';
     btn.style.pointerEvents = 'auto';
     this.bindDrag(btn);
