@@ -1,3 +1,7 @@
+// 创作者: SUYUHUAN
+// 创作灵感: 一次孤独时光的理解
+// 联系方式: 18928465260@163.com
+
 use crate::config::AppSettings;
 use crate::{
     apply_breed_and_save, apply_keyboard_layout_and_save, apply_keyboard_orientation_and_save,

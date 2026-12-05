@@ -85,6 +85,3 @@ website/        产品网站、在线试玩与下载页
 scripts/        品牌图标与构建辅助脚本
 ```
 
-## 📄 许可
-
-[MIT License](./LICENSE)

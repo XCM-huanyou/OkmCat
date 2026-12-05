@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# 创作者: SUYUHUAN
+# 创作灵感: 一次孤独时光的理解
+# 联系方式: 18928465260@163.com
+
 """
 OkmCat Download Tracker & Analytics Dashboard for okmcat.github.io/okmcat
 - Zero external dependencies (Python 3.10+ stdlib + sqlite3)

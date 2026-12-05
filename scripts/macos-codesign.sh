@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+# 创作者: SUYUHUAN
+# 创作灵感: 一次孤独时光的理解
+# 联系方式: 18928465260@163.com
+
 # Sign OkmCat for macOS with a stable identity so privacy permissions survive updates.
 #
 # macOS stores Accessibility / Input Monitoring grants together with the app's designated
