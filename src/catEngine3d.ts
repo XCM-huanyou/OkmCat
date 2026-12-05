@@ -777,7 +777,7 @@ export class OkmCatEngine3D {
       premultipliedAlpha: true,
       powerPreference: 'low-power',
     });
-    this.renderer.setPixelRatio(Math.min(1.5, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
 
@@ -1641,7 +1641,7 @@ export class OkmCatEngine3D {
   public setAudioPriority(on: boolean): void {
     if (this.audioPriority === on) return;
     this.audioPriority = on;
-    this.renderer.setPixelRatio(on ? 0.5 : Math.min(1.5, window.devicePixelRatio || 1));
+    this.renderer.setPixelRatio(on ? Math.min(1.25, window.devicePixelRatio || 1) : Math.min(2, window.devicePixelRatio || 1));
     this.resize();
   }
 
