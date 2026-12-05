@@ -1824,3 +1824,12 @@ html.win7-ulw-mode .floating-side-menu {
 .context-menu .tail-mode-badge {
   border: none;
 }
+
+/* ===== 尾巴拍键模式按钮单行显示 ===== */
+.tail-mode-pills .kb-pill {
+  white-space: nowrap;
+  font-size: 10.5px;
+  padding-left: 0;
+  padding-right: 0;
+  letter-spacing: 0;
+}
