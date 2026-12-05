@@ -31,8 +31,8 @@ const FUKUBAG_SVG =
   '<rect x="14.6" y="15.4" width="18.8" height="4.6" rx="2.3" fill="url(#okBagGold)"/>' +
   '<circle cx="24" cy="17.7" r="2.5" fill="url(#okBagGold)"/>' +
   '<path d="M22.4 19.6c-1.8 2.2-2.7 4.7-2.5 7.2M25.6 19.6c1.8 2.2 2.7 4.7 2.5 7.2" stroke="url(#okBagGold)" stroke-width="1.8" stroke-linecap="round"/>' +
-  '<circle cx="24" cy="31.4" r="7.4" fill="rgba(255,255,255,0.18)"/>' +
-  '<text x="24" y="35.4" text-anchor="middle" font-size="11" font-weight="700" fill="#ffe9b8" font-family="PingFang SC, Microsoft YaHei, sans-serif">福</text>' +
+  '<rect x="18.4" y="25.8" width="11.2" height="11.2" rx="2.2" transform="rotate(45 24 31.4)" fill="url(#okBagGold)"/>' +
+  '<rect x="20.6" y="28" width="6.8" height="6.8" rx="1.4" transform="rotate(45 24 31.4)" fill="rgba(255,255,255,0.6)"/>' +
   '<ellipse cx="16.6" cy="25.2" rx="3.2" ry="5" fill="#ffffff" opacity="0.32" transform="rotate(-18 16.6 25.2)"/>' +
   '</svg>';
 const CATFOOD_SVG =
