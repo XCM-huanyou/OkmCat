@@ -1069,25 +1069,19 @@ export class PerformanceMode {
   private drawMiniPiano(ctx: CanvasRenderingContext2D, W: number, top: number, height: number, now: number): void {
     const pad = 14;
     const midIdx = PIANO_WHITES.indexOf(60);
-    const gapW = 30;
-    const whiteW = (W - pad * 2 - gapW) / PIANO_WHITES.length;
+    const whiteW = (W - pad * 2) / PIANO_WHITES.length;
     const blackW = whiteW * 0.62;
     const blackH = height * 0.58;
-    const whiteX = (i: number): number => pad + i * whiteW + (i >= midIdx ? gapW : 0);
+    const whiteX = (i: number): number => pad + i * whiteW;
 
     ctx.save();
-    for (const [bx, bw] of [
-      [pad - 2, midIdx * whiteW + 4],
-      [whiteX(midIdx) - 2, (PIANO_WHITES.length - midIdx) * whiteW + 4],
-    ] as Array<[number, number]>) {
-      ctx.beginPath();
-      ctx.roundRect(bx, top - 2, bw, height + 4, 6);
-      ctx.fillStyle = 'rgba(5, 9, 18, 0.6)';
-      ctx.fill();
-      ctx.strokeStyle = `rgba(${this.tintRgb}, 0.18)`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
-    }
+    ctx.beginPath();
+    ctx.roundRect(pad - 2, top - 2, W - pad * 2 + 4, height + 4, 6);
+    ctx.fillStyle = 'rgba(5, 9, 18, 0.6)';
+    ctx.fill();
+    ctx.strokeStyle = `rgba(${this.tintRgb}, 0.18)`;
+    ctx.lineWidth = 1;
+    ctx.stroke();
     ctx.restore();
 
     for (let i = 0; i < PIANO_WHITES.length; i++) {
@@ -1174,19 +1168,21 @@ export class PerformanceMode {
     }
 
     if (midIdx > 0) {
-      const gapCx = pad + midIdx * whiteW + gapW / 2;
+      const divX = whiteX(midIdx);
       ctx.save();
-      ctx.font = '700 7.5px "Segoe UI", sans-serif';
+      const divGrad = ctx.createLinearGradient(0, top - 3, 0, top + height + 3);
+      divGrad.addColorStop(0, `rgba(${this.tintRgb}, 0.9)`);
+      divGrad.addColorStop(1, `rgba(${this.deepRgb}, 0.35)`);
+      ctx.fillStyle = divGrad;
+      ctx.fillRect(divX - 1, top - 3, 2, height + 5);
+      ctx.font = '700 7px "Segoe UI", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = `rgba(${this.tintRgb}, 0.95)`;
-      ctx.fillText('C4', gapCx, top + height / 2 - 2);
-      ctx.font = '600 6.5px "Segoe UI", sans-serif';
-      ctx.fillStyle = `rgba(${this.tintRgb}, 0.55)`;
-      ctx.fillText('中央C', gapCx, top + height / 2 + 7);
+      ctx.fillText('C4', divX, top + height + 9.5);
       ctx.font = '600 7.5px "Segoe UI", "PingFang SC", sans-serif';
       ctx.fillStyle = `rgba(${this.tintRgb}, 0.72)`;
       ctx.fillText('◀ 左手 · 低音', pad + (midIdx * whiteW) / 2, top + height + 9.5);
-      ctx.fillText('右手 · 高音 ▶', whiteX(midIdx) + ((PIANO_WHITES.length - midIdx) * whiteW) / 2, top + height + 9.5);
+      ctx.fillText('右手 · 高音 ▶', divX + ((PIANO_WHITES.length - midIdx) * whiteW) / 2, top + height + 9.5);
       ctx.restore();
     }
   }
