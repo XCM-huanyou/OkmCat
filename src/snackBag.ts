@@ -223,12 +223,33 @@ export class SnackBag {
     this.open = open;
     if (open) {
       this.ensurePanel();
-      if (this.panelEl) this.panelEl.style.display = 'flex';
+      if (this.panelEl) {
+        this.panelEl.style.display = 'flex';
+        this.positionPanel();
+      }
     } else if (this.panelEl) {
       this.panelEl.style.display = 'none';
     }
     this.onOpenChanged?.(open);
     this.reportBounds();
+  }
+
+  private positionPanel(): void {
+    if (!this.panelEl) return;
+    const w = Math.max(1, window.innerWidth);
+    const h = Math.max(1, window.innerHeight);
+    const pw = this.panelEl.offsetWidth || 190;
+    const ph = this.panelEl.offsetHeight || 150;
+    let above = this.pos.y >= ph + 58;
+    if (!above && this.pos.y + 54 + ph > h - 4) {
+      above = this.pos.y > h / 2;
+    }
+    const alignRight = this.pos.x + 46 - pw >= 4;
+    this.panelEl.style.top = above ? '' : '54px';
+    this.panelEl.style.bottom = above ? '54px' : '';
+    this.panelEl.style.right = alignRight ? '0' : '';
+    this.panelEl.style.left = alignRight ? '' : '0';
+    this.panelEl.style.transformOrigin = `${above ? 'bottom' : 'top'} ${alignRight ? 'right' : 'left'}`;
   }
 
   private ensurePanel(): void {
