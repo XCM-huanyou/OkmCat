@@ -296,6 +296,7 @@ export class SnackBag {
 
   private feed(kind: SnackKind): void {
     this.onFeedRequest?.(kind);
+    this.setOpen(false);
   }
 
   private showSay(text: string): void {
