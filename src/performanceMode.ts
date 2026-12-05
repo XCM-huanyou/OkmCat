@@ -518,6 +518,11 @@ export class PerformanceMode {
     this.playTotal = notes.reduce((acc, n) => Math.max(acc, n.at + n.dur), 0);
     this.playSource = notes;
     this.notes = [];
+    this.ddClosers.forEach((c) => c());
+    if (this.practiceBar) {
+      this.practiceBar.style.display = 'none';
+      this.reportControlsBounds();
+    }
     this.syncControls();
     this.onPlaybackStart?.();
   }
