@@ -103,6 +103,7 @@ export class SnackBag {
   private overlay: HTMLDivElement | null = null;
   private bagBtn: HTMLButtonElement | null = null;
   private badgeEl: HTMLSpanElement | null = null;
+  private anchor: { x: number; y: number } | null = null;
   private panelEl: HTMLDivElement | null = null;
   private statsEl: HTMLDivElement | null = null;
   private itemCountEls: Partial<Record<SnackKind, HTMLSpanElement>> = {};
@@ -167,12 +168,20 @@ export class SnackBag {
     this.pos = { x: -1, y: -1 };
   }
 
+  public setTailAnchor(x: number, y: number): void {
+    this.anchor = { x, y };
+    if (!this.dragging) this.applyPos();
+  }
+
   private applyPos(): void {
     if (!this.overlay) return;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
     let { x, y } = this.pos;
-    if (x < 0 || y < 0) {
+    if (this.anchor) {
+      x = this.anchor.x - 27;
+      y = this.anchor.y - 27;
+    } else if (x < 0 || y < 0) {
       x = w - 62;
       y = h - 62;
     }
@@ -191,6 +200,10 @@ export class SnackBag {
     let moved = false;
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
+      if (this.anchor) {
+        moved = false;
+        return;
+      }
       btn.setPointerCapture(e.pointerId);
       startX = e.clientX;
       startY = e.clientY;

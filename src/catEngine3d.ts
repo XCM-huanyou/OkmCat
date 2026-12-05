@@ -676,6 +676,8 @@ export class OkmCatEngine3D {
   private headRot = { pitch: -0.04, yaw: 0, roll: 0 };
 
   private paws: { L: PawTrack3D; R: PawTrack3D };
+  public onTailTip: ((x: number, y: number) => void) | null = null;
+  private readonly tmpTailProj = new THREE.Vector3();
   private readonly yarnGroup = new THREE.Group();
   private readonly yarnBallMat = new THREE.MeshBasicMaterial({ color: '#e8738f' });
   private readonly yarnRingMat = new THREE.MeshBasicMaterial({ color: '#c14e6d' });
@@ -1483,6 +1485,17 @@ export class OkmCatEngine3D {
     this.lastFrameMs = nowMs;
     this.update(dt);
     this.renderer.render(this.scene, this.camera);
+
+    if (this.onTailTip) {
+      const tipPt = this.tailCurve.points[this.tailCurve.points.length - 1];
+      this.tmpTailProj.copy(tipPt).project(this.camera);
+      const cw = Math.max(1, this.canvas.clientWidth);
+      const ch = Math.max(1, this.canvas.clientHeight);
+      this.onTailTip(
+        (this.tmpTailProj.x * 0.5 + 0.5) * cw,
+        (-this.tmpTailProj.y * 0.5 + 0.5) * ch,
+      );
+    }
 
     if (this.rafId !== frameId) return;
 
