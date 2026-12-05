@@ -245,10 +245,10 @@ export class SnackBag {
       above = this.pos.y > h / 2;
     }
     const alignRight = this.pos.x + 46 - pw >= 4;
-    this.panelEl.style.top = above ? '' : '54px';
-    this.panelEl.style.bottom = above ? '54px' : '';
-    this.panelEl.style.right = alignRight ? '0' : '';
-    this.panelEl.style.left = alignRight ? '' : '0';
+    this.panelEl.style.top = above ? 'auto' : '54px';
+    this.panelEl.style.bottom = above ? '54px' : 'auto';
+    this.panelEl.style.right = alignRight ? '0' : 'auto';
+    this.panelEl.style.left = alignRight ? 'auto' : '0';
     this.panelEl.style.transformOrigin = `${above ? 'bottom' : 'top'} ${alignRight ? 'right' : 'left'}`;
   }
 
