@@ -1088,10 +1088,15 @@ export class PerformanceMode {
       const flash = Math.max(0, ((this.flashUntil.get(midi) ?? 0) - now) / 0.22);
       ctx.beginPath();
       ctx.roundRect(x + 0.5, top, whiteW - 1, height, [0, 0, 4, 4]);
+      const isLeftHand = midi < 60;
       const wGrad = ctx.createLinearGradient(0, top, 0, top + height);
       if (flash > 0) {
         wGrad.addColorStop(0, `rgba(${this.tintRgb}, ${0.7 + flash * 0.3})`);
         wGrad.addColorStop(1, `rgba(${this.deepRgb}, ${0.7 + flash * 0.3})`);
+      } else if (isLeftHand) {
+        wGrad.addColorStop(0, '#dde6f4');
+        wGrad.addColorStop(0.75, '#c6d3e8');
+        wGrad.addColorStop(1, '#aabdd9');
       } else {
         wGrad.addColorStop(0, '#f8fbff');
         wGrad.addColorStop(0.75, '#e6eefb');
@@ -1131,6 +1136,10 @@ export class PerformanceMode {
       if (flash > 0) {
         bGrad.addColorStop(0, `rgb(${this.tintRgb})`);
         bGrad.addColorStop(1, `rgb(${this.deepRgb})`);
+      } else if (midi < 60) {
+        bGrad.addColorStop(0, '#2c3a5c');
+        bGrad.addColorStop(0.18, '#1a2740');
+        bGrad.addColorStop(1, '#080e1a');
       } else {
         bGrad.addColorStop(0, '#3d4f78');
         bGrad.addColorStop(0.18, '#243453');
@@ -1154,6 +1163,26 @@ export class PerformanceMode {
         ctx.textAlign = 'center';
         ctx.fillText(label, x + blackW / 2, top + blackH - 5);
       }
+    }
+
+    const midIdx = PIANO_WHITES.indexOf(60);
+    if (midIdx > 0) {
+      const divX = pad + midIdx * whiteW;
+      ctx.save();
+      const divGrad = ctx.createLinearGradient(0, top - 3, 0, top + height + 3);
+      divGrad.addColorStop(0, `rgba(${this.tintRgb}, 0.9)`);
+      divGrad.addColorStop(1, `rgba(${this.deepRgb}, 0.35)`);
+      ctx.fillStyle = divGrad;
+      ctx.fillRect(divX - 1, top - 3, 2, height + 5);
+      ctx.font = '700 7px "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = `rgba(${this.tintRgb}, 0.95)`;
+      ctx.fillText('C4', divX, top + height + 9.5);
+      ctx.font = '600 7.5px "Segoe UI", "PingFang SC", sans-serif';
+      ctx.fillStyle = `rgba(${this.tintRgb}, 0.72)`;
+      ctx.fillText('◀ 左手 · 低音', pad + (midIdx * whiteW) / 2, top + height + 9.5);
+      ctx.fillText('右手 · 高音 ▶', divX + ((PIANO_WHITES.length - midIdx) * whiteW) / 2, top + height + 9.5);
+      ctx.restore();
     }
   }
 }

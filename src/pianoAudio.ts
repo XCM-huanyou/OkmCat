@@ -8,7 +8,7 @@ type Voice = {
 const MAX_VOICES = 32;
 const SAMPLE_TAIL_CAP_SEC = 6.0;
 const PARTIAL_GAINS = [1, 0.42, 0.2, 0.1, 0.05];
-const SAMPLE_NOTES = [48, 51, 54, 57, 60, 63, 66, 69, 72, 75];
+const SAMPLE_NOTES = [48, 51, 54, 57, 60, 63, 66, 69, 72, 75, 78, 81, 84];
 const BASE_URL = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
 
 export class PianoAudio {
