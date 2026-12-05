@@ -14,6 +14,10 @@ on:
         description: 'Only build macOS Universal (10.15+) packages'
         type: boolean
         default: false
+      ios_only:
+        description: 'Only build iOS (unsigned ipa) package'
+        type: boolean
+        default: false
       release_tag:
         description: 'Optional tag label for artifact naming (e.g. v4.7.0)'
         type: string
@@ -24,7 +28,7 @@ permissions:
 
 jobs:
   build-windows:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.linux_only || inputs.macos_only)) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.linux_only || inputs.macos_only || inputs.ios_only)) }}
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -76,7 +80,7 @@ jobs:
             OkmCat-*-x64-setup.exe
 
   build-macos:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.linux_only) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.linux_only || inputs.ios_only)) }}
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -157,8 +161,59 @@ jobs:
             OkmCat-*-macos-universal.dmg
             OkmCat-*-macos-universal.app.tar.gz
 
+  build-ios:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.ios_only || github.event_name != 'workflow_dispatch' }}
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build unsigned iOS app (iphoneos)
+        working-directory: ios
+        run: |
+          xcodebuild -project OKMCat.xcodeproj             -scheme OKMCat             -configuration Release             -sdk iphoneos             -derivedDataPath build             CODE_SIGNING_ALLOWED=NO             CODE_SIGNING_REQUIRED=NO             build
+
+      - name: Package unsigned ipa
+        working-directory: ios
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if [[ -z "$TAG" ]]; then
+            if [[ "${GITHUB_REF_NAME}" =~ ^v ]]; then
+              TAG="${GITHUB_REF_NAME}"
+            else
+              TAG="v$(node -p "require('../package.json').version" 2>/dev/null || echo 2.1.2)"
+            fi
+          fi
+          rm -rf Payload
+          mkdir -p Payload
+          cp -r "build/Build/Products/Release-iphoneos/OKMCat.app" Payload/
+          zip -qr "OkmCat-${TAG}-ios-unsigned.ipa" Payload
+          ls -lh "OkmCat-${TAG}-ios-unsigned.ipa"
+
+      - name: Upload iOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: okmcat-ios
+          path: ios/OkmCat-*-ios-unsigned.ipa
+
+      - name: Publish iOS asset to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            ios/OkmCat-*-ios-unsigned.ipa
+
+
   build-android:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.linux_only || inputs.macos_only)) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.linux_only || inputs.macos_only || inputs.ios_only)) }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -224,7 +279,7 @@ jobs:
             OkmCat-*-android.apk
 
   build-linux:
-    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.macos_only) }}
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.macos_only || inputs.ios_only)) }}
     strategy:
       fail-fast: false
       matrix:
