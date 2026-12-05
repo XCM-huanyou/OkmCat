@@ -125,6 +125,19 @@ const CTRL_CSS = `
 .perf-pbtn{height:24px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 45%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 20%,rgba(14,20,38,.6));color:#eef4ff;font:700 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:all .15s ease;white-space:nowrap;}
 .perf-pbtn:hover{background:color-mix(in srgb,var(--menu-tint,#60a5ff) 36%,rgba(14,20,38,.55));color:#fff;}
 .perf-pbtn.on{background:linear-gradient(160deg,color-mix(in srgb,var(--menu-tint,#60a5ff) 80%,#ffffff),var(--menu-accent,#3d8bff));color:#fff;box-shadow:0 0 12px color-mix(in srgb,var(--menu-accent,#3d8bff) 55%,transparent);}
+.perf-dd{position:relative;}
+.perf-dd-btn{height:24px;min-width:88px;padding:0 8px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:7px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 42%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 16%,rgba(14,20,38,.7));color:#eef4ff;font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:all .15s ease;white-space:nowrap;}
+.perf-dd-btn:hover{border-color:color-mix(in srgb,var(--menu-tint,#60a5ff) 60%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 26%,rgba(14,20,38,.62));color:#fff;}
+.perf-dd-chev{font-size:9px;opacity:.7;transition:transform .18s ease;}
+.perf-dd.open .perf-dd-chev{transform:rotate(180deg);}
+.perf-dd-list{position:absolute;top:calc(100% + 5px);right:0;min-width:136px;max-height:214px;overflow-y:auto;padding:4px;border-radius:10px;background:color-mix(in srgb,var(--menu-accent,#1b62b8) 30%,rgba(10,15,30,.94));border:1px solid color-mix(in srgb,var(--menu-tint,#60a5ff) 38%,transparent);box-shadow:0 14px 40px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);z-index:12;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--menu-tint,#60a5ff) 45%,transparent) transparent;animation:perfDdIn .14s ease;}
+@keyframes perfDdIn{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+.perf-dd-list::-webkit-scrollbar{width:5px;}
+.perf-dd-list::-webkit-scrollbar-track{background:transparent;}
+.perf-dd-list::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--menu-tint,#60a5ff) 45%,transparent);border-radius:99px;}
+.perf-dd-item{display:block;width:100%;text-align:left;padding:5px 10px;border:none;border-radius:7px;background:transparent;color:#dfe9fa;font:600 11.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;white-space:nowrap;transition:background .12s ease;}
+.perf-dd-item:hover{background:color-mix(in srgb,var(--menu-tint,#60a5ff) 26%,transparent);color:#fff;}
+.perf-dd-item.sel{background:linear-gradient(135deg,color-mix(in srgb,var(--menu-tint,#60a5ff) 75%,#ffffff),var(--menu-accent,#3d8bff));color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--menu-accent,#3d8bff) 40%,transparent);}
 `;
 
 const SVG_SAVE =
@@ -181,8 +194,9 @@ export class PerformanceMode {
 
   private btnPractice: HTMLButtonElement | null = null;
   private practiceBar: HTMLDivElement | null = null;
-  private selSong: HTMLSelectElement | null = null;
-  private selSpeed: HTMLSelectElement | null = null;
+  private ddSong: { el: HTMLDivElement; getValue: () => string } | null = null;
+  private ddSpeed: { el: HTMLDivElement; getValue: () => string } | null = null;
+  private ddClosers: Array<() => void> = [];
   private btnAutoPlay: HTMLButtonElement | null = null;
   private btnFollow: HTMLButtonElement | null = null;
   private followMode = false;
@@ -295,6 +309,14 @@ export class PerformanceMode {
         top = Math.min(top, pr.top);
         right = Math.max(right, pr.right);
         bottom = Math.max(bottom, pr.bottom);
+        this.practiceBar.querySelectorAll<HTMLElement>('.perf-dd-list').forEach((dl) => {
+          if (dl.style.display === 'none') return;
+          const dr = dl.getBoundingClientRect();
+          left = Math.min(left, dr.left);
+          top = Math.min(top, dr.top);
+          right = Math.max(right, dr.right);
+          bottom = Math.max(bottom, dr.bottom);
+        });
       }
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
@@ -413,9 +435,73 @@ export class PerformanceMode {
     this.syncControls();
   }
 
+  private makeDropdown(
+    items: Array<{ v: string; label: string }>,
+    initial: string,
+    minWidth: number,
+  ): { el: HTMLDivElement; getValue: () => string } {
+    const root = document.createElement('div');
+    root.className = 'perf-dd';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'perf-dd-btn';
+    btn.style.minWidth = `${minWidth}px`;
+    const label = document.createElement('span');
+    const chev = document.createElement('span');
+    chev.className = 'perf-dd-chev';
+    chev.textContent = '▾';
+    btn.appendChild(label);
+    btn.appendChild(chev);
+    const list = document.createElement('div');
+    list.className = 'perf-dd-list';
+    list.style.display = 'none';
+    let value = initial;
+    const renderLabel = (): void => {
+      label.textContent = items.find((i) => i.v === value)?.label ?? value;
+    };
+    renderLabel();
+    const close = (): void => {
+      if (list.style.display === 'none') return;
+      list.style.display = 'none';
+      root.classList.remove('open');
+      this.reportControlsBounds();
+    };
+    this.ddClosers.push(close);
+    for (const it of items) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'perf-dd-item';
+      if (it.v === value) item.classList.add('sel');
+      item.textContent = it.label;
+      item.addEventListener('click', (e) => {
+        e.stopPropagation();
+        value = it.v;
+        renderLabel();
+        list.querySelectorAll('.perf-dd-item').forEach((n) => n.classList.remove('sel'));
+        item.classList.add('sel');
+        close();
+      });
+      list.appendChild(item);
+    }
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = list.style.display !== 'none';
+      this.ddClosers.forEach((c) => c());
+      if (!isOpen) {
+        list.style.display = 'block';
+        root.classList.add('open');
+        this.reportControlsBounds();
+      }
+    });
+    document.addEventListener('click', close);
+    root.appendChild(btn);
+    root.appendChild(list);
+    return { el: root, getValue: () => value };
+  }
+
   private startPractice(follow: boolean): void {
-    const idx = Math.max(0, Math.min(PRACTICE_SONGS.length - 1, parseInt(this.selSong?.value ?? '0', 10) || 0));
-    const speed = parseFloat(this.selSpeed?.value ?? '1') || 1;
+    const idx = Math.max(0, Math.min(PRACTICE_SONGS.length - 1, parseInt(this.ddSong?.getValue() ?? '0', 10) || 0));
+    const speed = parseFloat(this.ddSpeed?.getValue() ?? '1') || 1;
     const notes = songToNotes(PRACTICE_SONGS[idx], speed);
     if (notes.length === 0) return;
     if (this.playing && this.followMode === follow && this.btnAutoPlay) {
@@ -601,26 +687,16 @@ export class PerformanceMode {
     bar.className = 'perf-practice-bar';
     this.practiceBar = bar;
 
-    const selSong = document.createElement('select');
-    selSong.className = 'perf-sel';
-    PRACTICE_SONGS.forEach((song, i) => {
-      const opt = document.createElement('option');
-      opt.value = String(i);
-      opt.textContent = song.name;
-      selSong.appendChild(opt);
-    });
-    this.selSong = selSong;
-
-    const selSpeed = document.createElement('select');
-    selSpeed.className = 'perf-sel';
-    for (const sp of ['0.5', '0.75', '1', '1.25']) {
-      const opt = document.createElement('option');
-      opt.value = sp;
-      opt.textContent = `${sp}x`;
-      if (sp === '1') opt.selected = true;
-      selSpeed.appendChild(opt);
-    }
-    this.selSpeed = selSpeed;
+    this.ddSong = this.makeDropdown(
+      PRACTICE_SONGS.map((song, i) => ({ v: String(i), label: song.name })),
+      '0',
+      108,
+    );
+    this.ddSpeed = this.makeDropdown(
+      ['0.5', '0.75', '1', '1.25'].map((sp) => ({ v: sp, label: `${sp}x` })),
+      '1',
+      64,
+    );
 
     const btnAuto = document.createElement('button');
     btnAuto.type = 'button';
@@ -638,8 +714,8 @@ export class PerformanceMode {
     btnFollow.addEventListener('click', () => this.startPractice(true));
     this.btnFollow = btnFollow;
 
-    bar.appendChild(selSong);
-    bar.appendChild(selSpeed);
+    bar.appendChild(this.ddSong.el);
+    bar.appendChild(this.ddSpeed.el);
     bar.appendChild(btnAuto);
     bar.appendChild(btnFollow);
     wrap.appendChild(bar);
