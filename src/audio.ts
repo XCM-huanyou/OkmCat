@@ -110,7 +110,7 @@ class CatAudio {
   }
 
   public setPurrIntensity(intensity: number): void {
-    const target = this.enabled ? Math.max(0, Math.min(1, intensity)) : 0;
+    const target = this.enabled && !this.exclusiveMute ? Math.max(0, Math.min(1, intensity)) : 0;
 
     const active = target > 0.05;
     if (active !== this.speakActive) {
@@ -196,6 +196,16 @@ class CatAudio {
   private petPhrase = '我在';
   private loveMuted = false;
   private loveMuteUntil = 0;
+  private exclusiveMute = false;
+
+  public setExclusiveMute(on: boolean): void {
+    if (this.exclusiveMute === on) return;
+    this.exclusiveMute = on;
+    if (on) {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      this.setPurrIntensity(0);
+    }
+  }
 
   public setPetPhrase(phrase: string): void {
     const p = phrase.trim();
@@ -211,7 +221,7 @@ class CatAudio {
   }
 
   private speakLove(): void {
-    if (this.loveMuted || performance.now() < this.loveMuteUntil) return;
+    if (this.exclusiveMute || this.loveMuted || performance.now() < this.loveMuteUntil) return;
     if (!('speechSynthesis' in window)) return;
     this.hookVoices();
     const synth = window.speechSynthesis;
@@ -227,7 +237,7 @@ class CatAudio {
   }
 
   public speakText(text: string, rate = 0.9): void {
-    if (!this.enabled || !('speechSynthesis' in window)) return;
+    if (this.exclusiveMute || !this.enabled || !('speechSynthesis' in window)) return;
     this.hookVoices();
     const synth = window.speechSynthesis;
     synth.cancel();

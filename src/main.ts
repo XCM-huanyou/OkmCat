@@ -522,6 +522,7 @@ function syncMenuUI(): void {
   performanceMode.onActiveChanged = (on) => {
     engine3d?.setAudioPriority(on);
     engine.setAudioPriority(on);
+    catAudio.setExclusiveMute(on);
     if (on && praiseChat.isOpen()) window.setTimeout(() => performanceMode.minimizePanel(), 0);
     updateLoveMute();
   };
