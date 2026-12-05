@@ -103,7 +103,8 @@ export class SnackBag {
   private overlay: HTMLDivElement | null = null;
   private bagBtn: HTMLButtonElement | null = null;
   private badgeEl: HTMLSpanElement | null = null;
-  private anchor: { x: number; y: number } | null = null;
+  private anchor: { x: number; y: number; carrying: boolean } | null = null;
+  private disp: { x: number; y: number } | null = null;
   private panelEl: HTMLDivElement | null = null;
   private statsEl: HTMLDivElement | null = null;
   private itemCountEls: Partial<Record<SnackKind, HTMLSpanElement>> = {};
@@ -168,8 +169,8 @@ export class SnackBag {
     this.pos = { x: -1, y: -1 };
   }
 
-  public setTailAnchor(x: number, y: number): void {
-    this.anchor = { x, y };
+  public setTailAnchor(x: number, y: number, carrying: boolean): void {
+    this.anchor = { x, y, carrying };
     if (!this.dragging) this.applyPos();
   }
 
@@ -177,19 +178,34 @@ export class SnackBag {
     if (!this.overlay) return;
     const w = Math.max(1, window.innerWidth);
     const h = Math.max(1, window.innerHeight);
-    let { x, y } = this.pos;
-    if (this.anchor) {
-      x = this.anchor.x - 27;
-      y = this.anchor.y - 27;
-    } else if (x < 0 || y < 0) {
-      x = w - 62;
-      y = h - 62;
+    let tx: number;
+    let ty: number;
+    if (this.anchor && this.anchor.carrying) {
+      tx = this.anchor.x - 27;
+      ty = this.anchor.y - 48;
+    } else {
+      tx = this.pos.x;
+      ty = this.pos.y;
+      if (tx < 0 || ty < 0) {
+        tx = w - 62;
+        ty = h - 62;
+      }
     }
-    x = Math.min(Math.max(4, x), Math.max(4, w - 50));
-    y = Math.min(Math.max(4, y), Math.max(4, h - 50));
-    this.pos = { x, y };
-    this.overlay.style.left = `${Math.round(x)}px`;
-    this.overlay.style.top = `${Math.round(y)}px`;
+    tx = Math.min(Math.max(4, tx), Math.max(4, w - 50));
+    ty = Math.min(Math.max(4, ty), Math.max(4, h - 50));
+    if (!this.disp) {
+      this.disp = { x: tx, y: ty };
+    } else {
+      this.disp.x += (tx - this.disp.x) * 0.22;
+      this.disp.y += (ty - this.disp.y) * 0.22;
+      if (Math.abs(tx - this.disp.x) < 0.5) this.disp.x = tx;
+      if (Math.abs(ty - this.disp.y) < 0.5) this.disp.y = ty;
+    }
+    if (!this.anchor) {
+      this.pos = { x: tx, y: ty };
+    }
+    this.overlay.style.left = `${Math.round(this.disp.x)}px`;
+    this.overlay.style.top = `${Math.round(this.disp.y)}px`;
   }
 
   private bindDrag(btn: HTMLButtonElement): void {
@@ -266,11 +282,13 @@ export class SnackBag {
     const h = Math.max(1, window.innerHeight);
     const pw = this.panelEl.offsetWidth || 190;
     const ph = this.panelEl.offsetHeight || 150;
-    let above = this.pos.y >= ph + 66;
-    if (!above && this.pos.y + 62 + ph > h - 4) {
-      above = this.pos.y > h / 2;
+    const px = this.disp?.x ?? this.pos.x;
+    const py = this.disp?.y ?? this.pos.y;
+    let above = py >= ph + 66;
+    if (!above && py + 62 + ph > h - 4) {
+      above = py > h / 2;
     }
-    const alignRight = this.pos.x + 54 - pw >= 4;
+    const alignRight = px + 54 - pw >= 4;
     this.panelEl.style.top = above ? 'auto' : '62px';
     this.panelEl.style.bottom = above ? '62px' : 'auto';
     this.panelEl.style.right = alignRight ? '0' : 'auto';

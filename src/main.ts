@@ -336,7 +336,7 @@ function activateRenderEngine(): void {
     loading3dPromise = import('./catEngine3d')
       .then(({ OkmCatEngine3D }) => {
         engine3d = new OkmCatEngine3D(canvas3d, { embedded: false });
-        engine3d.onTailTip = (x, y) => snackBag.setTailAnchor(x, y);
+        engine3d.onTailTip = (x, y, carrying) => snackBag.setTailAnchor(x, y, carrying);
         window.addEventListener('resize', () => engine3d?.resize());
         activateRenderEngine();
       })

@@ -676,7 +676,7 @@ export class OkmCatEngine3D {
   private headRot = { pitch: -0.04, yaw: 0, roll: 0 };
 
   private paws: { L: PawTrack3D; R: PawTrack3D };
-  public onTailTip: ((x: number, y: number) => void) | null = null;
+  public onTailTip: ((x: number, y: number, carrying: boolean) => void) | null = null;
   private readonly tmpTailProj = new THREE.Vector3();
   private readonly yarnGroup = new THREE.Group();
   private readonly yarnBallMat = new THREE.MeshBasicMaterial({ color: '#e8738f' });
@@ -1494,6 +1494,7 @@ export class OkmCatEngine3D {
       this.onTailTip(
         (this.tmpTailProj.x * 0.5 + 0.5) * cw,
         (-this.tmpTailProj.y * 0.5 + 0.5) * ch,
+        this.tailTap.reach < 0.25,
       );
     }
 
