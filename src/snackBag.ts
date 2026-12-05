@@ -59,11 +59,11 @@ const CATFOOD_SVG =
   '<path d="M24 32.2c2 0 3.6 1.3 3.6 2.8 0 1.2-1.6 2.1-3.6 2.1s-3.6-.9-3.6-2.1c0-1.5 1.6-2.8 3.6-2.8z" fill="#c8a06a"/>' +
   '</svg>';
 const SNACK_CSS = `
-.snack-bag-btn{position:relative;width:46px;height:46px;border-radius:14px;border:none;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;padding:0;user-select:none;touch-action:none;background:transparent;box-shadow:none;transition:transform .15s ease,filter .15s ease;}
-.snack-bag-btn>svg{width:32px;height:32px;display:block;filter:drop-shadow(0 3px 5px rgba(40,10,30,.35));pointer-events:none;}
+.snack-bag-btn{position:relative;width:54px;height:54px;border-radius:14px;border:none;cursor:grab;display:flex;align-items:center;justify-content:center;font-size:26px;line-height:1;padding:0;user-select:none;touch-action:none;background:transparent;box-shadow:none;transition:transform .15s ease,filter .15s ease;}
+.snack-bag-btn>svg{width:40px;height:40px;display:block;filter:drop-shadow(0 3px 5px rgba(40,10,30,.35));pointer-events:none;}
 .snack-bag-btn:hover{transform:translateY(-2px) scale(1.08);filter:drop-shadow(0 0 6px rgba(61,139,255,.5));}
 .snack-bag-btn.dragging{cursor:grabbing;transform:scale(1.06);}
-.snack-bag-panel{position:absolute;bottom:54px;right:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--cat-tint,#a9c3f0) 22%,rgba(250,252,255,.86)),color-mix(in srgb,var(--cat-tint,#a9c3f0) 14%,rgba(242,247,254,.82)) 55%,color-mix(in srgb,var(--cat-tint,#a9c3f0) 10%,rgba(234,241,252,.84)));border:1px solid color-mix(in srgb,var(--cat-accent,#3a5f96) 28%,rgba(255,255,255,.55));box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 14px 40px rgba(30,50,90,.22),0 0 24px color-mix(in srgb,var(--cat-tint,#a9c3f0) 22%,transparent);backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);transform-origin:bottom right;animation:snackPop .16s ease;}
+.snack-bag-panel{position:absolute;bottom:62px;right:0;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--cat-tint,#a9c3f0) 22%,rgba(250,252,255,.86)),color-mix(in srgb,var(--cat-tint,#a9c3f0) 14%,rgba(242,247,254,.82)) 55%,color-mix(in srgb,var(--cat-tint,#a9c3f0) 10%,rgba(234,241,252,.84)));border:1px solid color-mix(in srgb,var(--cat-accent,#3a5f96) 28%,rgba(255,255,255,.55));box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 14px 40px rgba(30,50,90,.22),0 0 24px color-mix(in srgb,var(--cat-tint,#a9c3f0) 22%,transparent);backdrop-filter:blur(20px) saturate(1.25);-webkit-backdrop-filter:blur(20px) saturate(1.25);transform-origin:bottom right;animation:snackPop .16s ease;}
 .snack-item{display:flex;align-items:center;gap:8px;border:1px solid color-mix(in srgb,var(--cat-accent,#3a5f96) 16%,rgba(255,255,255,.4));border-radius:10px;padding:7px 12px;cursor:pointer;font:600 12.5px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:color-mix(in srgb,var(--cat-accent,#1d3a6b) 72%,#000000);text-shadow:0 1px 2px rgba(255,255,255,.5);background:color-mix(in srgb,var(--cat-tint,#a9c3f0) 14%,rgba(255,255,255,.5));box-shadow:inset 0 1px 0 rgba(255,255,255,.65);transition:all .14s ease;white-space:nowrap;}
 .snack-item:hover{background:color-mix(in srgb,var(--cat-tint,#a9c3f0) 28%,rgba(255,255,255,.62));box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 0 12px color-mix(in srgb,var(--cat-tint,#a9c3f0) 40%,transparent);color:color-mix(in srgb,var(--cat-accent,#1d3a6b) 52%,#000000);}
 .snack-item .snack-emoji{display:inline-flex;width:19px;height:19px;flex:none;}
@@ -137,12 +137,6 @@ export class SnackBag {
     btn.title = '小吃袋：点我打开，喂猫吃东西～（可拖动）';
     btn.style.pointerEvents = 'auto';
     this.bindDrag(btn);
-
-    const badge = document.createElement('span');
-    badge.className = 'snack-badge';
-    badge.style.display = 'none';
-    btn.appendChild(badge);
-    this.badgeEl = badge;
 
     wrap.appendChild(btn);
     document.body.appendChild(wrap);
@@ -259,13 +253,13 @@ export class SnackBag {
     const h = Math.max(1, window.innerHeight);
     const pw = this.panelEl.offsetWidth || 190;
     const ph = this.panelEl.offsetHeight || 150;
-    let above = this.pos.y >= ph + 58;
-    if (!above && this.pos.y + 54 + ph > h - 4) {
+    let above = this.pos.y >= ph + 66;
+    if (!above && this.pos.y + 62 + ph > h - 4) {
       above = this.pos.y > h / 2;
     }
-    const alignRight = this.pos.x + 46 - pw >= 4;
-    this.panelEl.style.top = above ? 'auto' : '54px';
-    this.panelEl.style.bottom = above ? '54px' : 'auto';
+    const alignRight = this.pos.x + 54 - pw >= 4;
+    this.panelEl.style.top = above ? 'auto' : '62px';
+    this.panelEl.style.bottom = above ? '62px' : 'auto';
     this.panelEl.style.right = alignRight ? '0' : 'auto';
     this.panelEl.style.left = alignRight ? 'auto' : '0';
     this.panelEl.style.transformOrigin = `${above ? 'bottom' : 'top'} ${alignRight ? 'right' : 'left'}`;
