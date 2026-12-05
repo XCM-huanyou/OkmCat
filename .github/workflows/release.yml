@@ -157,6 +157,72 @@ jobs:
             OkmCat-*-macos-universal.dmg
             OkmCat-*-macos-universal.app.tar.gz
 
+  build-android:
+    if: ${{ !(github.event_name == 'workflow_dispatch' && (inputs.linux_only || inputs.macos_only)) }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.1.0'
+
+      - name: Restore signing keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.OKMCAT_ANDROID_KEYSTORE_B64 }}
+        run: |
+          mkdir -p "$HOME/.okmcat-android"
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$HOME/.okmcat-android/okmcat-release.jks"
+            echo "keystore restored"
+          else
+            echo "::warning::no keystore secret, APK will be unsigned"
+          fi
+
+      - name: Build Android release APK
+        working-directory: android
+        env:
+          OKMCAT_ANDROID_STORE_PASS: ${{ secrets.OKMCAT_ANDROID_STORE_PASS }}
+          OKMCAT_ANDROID_KEY_ALIAS: ${{ secrets.OKMCAT_ANDROID_KEY_ALIAS }}
+          OKMCAT_ANDROID_KEY_PASS: ${{ secrets.OKMCAT_ANDROID_KEY_PASS }}
+        run: gradle :app:assembleRelease --no-daemon --stacktrace
+
+      - name: Rename Android asset
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if [[ -z "$TAG" ]]; then
+            if [[ "${GITHUB_REF_NAME}" =~ ^v ]]; then
+              TAG="${GITHUB_REF_NAME}"
+            else
+              TAG="v$(node -p "require('./package.json').version")"
+            fi
+          fi
+          APK=$(ls android/app/build/outputs/apk/release/*.apk | head -n 1)
+          cp "$APK" "OkmCat-${TAG}-android.apk"
+          ls -lh "OkmCat-${TAG}-android.apk"
+
+      - name: Upload Android artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: okmcat-android
+          path: OkmCat-*-android.apk
+
+      - name: Publish Android assets to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: |
+            OkmCat-*-android.apk
+
   build-linux:
     if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.macos_only) }}
     strategy:

@@ -2249,7 +2249,7 @@ dependencies = [
 
 [[package]]
 name = "okm-cat-pet"
-version = "2.1.1"
+version = "2.1.2"
 dependencies = [
  "block2",
  "objc2",
