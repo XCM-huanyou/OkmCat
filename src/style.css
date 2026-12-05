@@ -1809,3 +1809,18 @@ html.win7-ulw-mode .floating-side-menu {
 .context-menu .menu-item:hover {
   box-shadow: inset 2px 0 0 var(--menu-accent, #3d8bff);
 }
+
+/* ===== 菜单按钮去边框(视觉更精致干爽) ===== */
+.context-menu .kb-pill,
+.context-menu .breed-pill,
+.context-menu .scale-value-btn,
+.context-menu .tail-pick-trigger,
+.context-menu .auth-code-btn,
+.context-menu .menu-tab-btn,
+.context-menu .auth-tab,
+.context-menu .account-btn,
+.context-menu .auth-submit,
+.context-menu .menu-hint,
+.context-menu .tail-mode-badge {
+  border: none;
+}
