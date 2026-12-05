@@ -285,9 +285,20 @@ export class PerformanceMode {
         return;
       }
       const r = el.getBoundingClientRect();
+      let left = r.left;
+      let top = r.top;
+      let right = r.right;
+      let bottom = r.bottom;
+      if (!this.panelHidden && this.practiceBar && this.practiceBar.style.display !== 'none') {
+        const pr = this.practiceBar.getBoundingClientRect();
+        left = Math.min(left, pr.left);
+        top = Math.min(top, pr.top);
+        right = Math.max(right, pr.right);
+        bottom = Math.max(bottom, pr.bottom);
+      }
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
-      this.onControlsBoundsChanged([r.left / w, r.top / h, r.right / w, r.bottom / h]);
+      this.onControlsBoundsChanged([left / w, top / h, right / w, bottom / h]);
     });
   }
 
@@ -575,6 +586,7 @@ export class PerformanceMode {
     this.btnPractice.addEventListener('click', () => {
       if (this.practiceBar) {
         this.practiceBar.style.display = this.practiceBar.style.display === 'flex' ? 'none' : 'flex';
+        this.reportControlsBounds();
       }
     });
 
