@@ -5,7 +5,7 @@ const LOLLIPOP_SVG =
   '<svg viewBox="0 0 48 48" fill="none">' +
   '<defs>' +
   '<radialGradient id="okLolliBase" cx="38%" cy="30%" r="78%">' +
-  '<stop offset="0%" stop-color="#ffb3d4"/><stop offset="52%" stop-color="#f764a4"/><stop offset="100%" stop-color="#d12f7f"/>' +
+  '<stop offset="0%" style="stop-color:var(--menu-tint,#ffb3d4)"/><stop offset="52%" style="stop-color:color-mix(in srgb,var(--menu-tint,#f764a4) 45%,var(--menu-accent,#d12f7f))"/><stop offset="100%" style="stop-color:var(--menu-accent,#d12f7f)"/>' +
   '</radialGradient>' +
   '<linearGradient id="okLolliStick" x1="0" y1="0" x2="1" y2="1">' +
   '<stop offset="0%" stop-color="#fff6e6"/><stop offset="100%" stop-color="#e3c491"/>' +
@@ -49,7 +49,7 @@ const SNACK_CSS = `
 .snack-item:hover{background:color-mix(in srgb,var(--cat-tint,#a9c3f0) 28%,rgba(255,255,255,.62));box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 0 12px color-mix(in srgb,var(--cat-tint,#a9c3f0) 40%,transparent);color:color-mix(in srgb,var(--cat-accent,#1d3a6b) 52%,#000000);}
 .snack-item .snack-emoji{display:inline-flex;width:19px;height:19px;flex:none;}
 .snack-item .snack-emoji svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 2px rgba(40,20,10,.25));}
-.snack-count{margin-left:auto;font-size:11px;font-weight:700;color:#ff5b5b;text-shadow:0 1px 3px rgba(44,8,8,.45);background:rgba(229,72,77,.16);border-radius:99px;padding:1px 7px;}
+.snack-count{margin-left:auto;font-size:11px;font-weight:700;color:var(--menu-accent,#ff5b5b);text-shadow:0 1px 2px rgba(255,255,255,.5);background:color-mix(in srgb,var(--menu-accent,#e5484d) 13%,rgba(255,255,255,.35));border-radius:99px;padding:1px 7px;}
 .snack-stats{font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;color:color-mix(in srgb,var(--cat-accent,#1d3a6b) 72%,#000000);padding:2px 6px 4px;letter-spacing:.3px;text-shadow:0 1px 2px rgba(255,255,255,.35);}
 .snack-badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:99px;background:linear-gradient(160deg,var(--cat-tint,#ff8fb0),var(--cat-accent,#e5484d));color:#fff;font:700 10.5px/1 "Segoe UI",sans-serif;display:flex;align-items:center;justify-content:center;padding:0 5px;text-shadow:0 1px 2px rgba(20,30,60,.45);box-shadow:0 2px 8px color-mix(in srgb,var(--cat-accent,#e5484d) 50%,transparent),inset 0 1px 0 rgba(255,255,255,.4);pointer-events:none;}
 @keyframes snackPop{from{transform:scale(.7);opacity:0;}to{transform:scale(1);opacity:1;}}
