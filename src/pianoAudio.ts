@@ -5,8 +5,8 @@ type Voice = {
   released: boolean;
 };
 
-const MAX_VOICES = 24;
-const SAMPLE_TAIL_CAP_SEC = 3.6;
+const MAX_VOICES = 32;
+const SAMPLE_TAIL_CAP_SEC = 6.0;
 const PARTIAL_GAINS = [1, 0.42, 0.2, 0.1, 0.05];
 const SAMPLE_NOTES = [48, 51, 54, 57, 60, 63, 66, 69, 72, 75];
 const BASE_URL = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? '/';
@@ -142,8 +142,8 @@ export class PianoAudio {
 
     const lp = ctx.createBiquadFilter();
     lp.type = 'lowpass';
-    lp.frequency.value = Math.min(12000, 2600 + vel * 5200);
-    lp.Q.value = 0.3;
+    lp.frequency.value = Math.min(15000, 4200 + vel * 7200);
+    lp.Q.value = 0.2;
 
     const g = ctx.createGain();
     const registerBoost = midi < 52 ? 1.06 : midi > 72 ? 0.94 : 1.0;
@@ -153,7 +153,7 @@ export class PianoAudio {
 
     const naturalDur = buf.duration / rate;
     if (naturalDur > SAMPLE_TAIL_CAP_SEC) {
-      g.gain.setValueAtTime(peak, now + SAMPLE_TAIL_CAP_SEC - 0.6);
+      g.gain.setValueAtTime(peak, now + SAMPLE_TAIL_CAP_SEC - 1.4);
       g.gain.exponentialRampToValueAtTime(0.0004, now + SAMPLE_TAIL_CAP_SEC);
       try {
         src.stop(now + SAMPLE_TAIL_CAP_SEC + 0.05);
@@ -244,7 +244,7 @@ export class PianoAudio {
     if (!this.ctx) return;
     for (const v of Array.from(this.voices)) {
       if (v.midi === midi && !v.released) {
-        this.stopVoice(v, 0.22);
+        this.stopVoice(v, 0.85);
       }
     }
   }
