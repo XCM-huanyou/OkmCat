@@ -1,4 +1,5 @@
 import { pianoAudio } from './pianoAudio';
+import { PRACTICE_SONGS, songToNotes } from './practiceSongs';
 
 type PlayedNote = {
   midi: number;
@@ -119,6 +120,11 @@ const CTRL_CSS = `
 .perf-ctrl-btn.rec-on{background:linear-gradient(160deg,rgba(255,122,128,.92),rgba(229,72,77,.86));box-shadow:0 0 16px rgba(229,72,77,.6),inset 0 1px 0 rgba(255,255,255,.42);color:#fff;animation:perfRecPulse 1.1s ease-in-out infinite;}
 .perf-ctrl-btn.play-on{background:linear-gradient(160deg,color-mix(in srgb, var(--menu-tint, #60a5ff) 80%, #ffffff),var(--menu-accent, #3d8bff));box-shadow:0 0 16px color-mix(in srgb, var(--menu-accent, #3d8bff) 60%, transparent),inset 0 1px 0 rgba(255,255,255,.42);color:#fff;}
 @keyframes perfRecPulse{50%{filter:brightness(1.35);}}
+.perf-practice-bar{position:absolute;top:40px;right:10px;display:none;gap:6px;align-items:center;pointer-events:auto;padding:5px 7px;border-radius:10px;background:color-mix(in srgb,var(--menu-accent,#1b62b8) 24%,rgba(12,18,34,.82));border:1px solid color-mix(in srgb,var(--menu-tint,#60a5ff) 34%,transparent);box-shadow:0 8px 24px rgba(0,0,0,.35);backdrop-filter:blur(10px);}
+.perf-sel{height:24px;border-radius:7px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 42%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 16%,rgba(14,20,38,.7));color:#eef4ff;font:600 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;padding:0 5px;outline:none;cursor:pointer;}
+.perf-pbtn{height:24px;padding:0 10px;border-radius:999px;border:1px solid color-mix(in srgb,var(--menu-accent,#3d8bff) 45%,transparent);background:color-mix(in srgb,var(--menu-tint,#60a5ff) 20%,rgba(14,20,38,.6));color:#eef4ff;font:700 11px "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;cursor:pointer;transition:all .15s ease;white-space:nowrap;}
+.perf-pbtn:hover{background:color-mix(in srgb,var(--menu-tint,#60a5ff) 36%,rgba(14,20,38,.55));color:#fff;}
+.perf-pbtn.on{background:linear-gradient(160deg,color-mix(in srgb,var(--menu-tint,#60a5ff) 80%,#ffffff),var(--menu-accent,#3d8bff));color:#fff;box-shadow:0 0 12px color-mix(in srgb,var(--menu-accent,#3d8bff) 55%,transparent);}
 `;
 
 const SVG_SAVE =
@@ -128,6 +134,8 @@ const SVG_PLAY = '<svg viewBox="0 0 24 24"><path d="M7.5 5.2v13.6L19 12z" fill="
 const SVG_STOP = '<svg viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></svg>';
 const SVG_CLOSE =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>';
+const SVG_PRACTICE =
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19h16"/><path d="M6 19V9l6-4 6 4v10"/><circle cx="12" cy="13" r="2.6"/></svg>';
 const SVG_PIANO =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
 
@@ -170,6 +178,14 @@ export class PerformanceMode {
   private autoNotes: RecordedNote[] = [];
   private autoActive = new Map<number, number>();
   private autoStart = 0;
+
+  private btnPractice: HTMLButtonElement | null = null;
+  private practiceBar: HTMLDivElement | null = null;
+  private selSong: HTMLSelectElement | null = null;
+  private selSpeed: HTMLSelectElement | null = null;
+  private btnAutoPlay: HTMLButtonElement | null = null;
+  private btnFollow: HTMLButtonElement | null = null;
+  private followMode = false;
 
   private playing = false;
   private playStart = 0;
@@ -242,6 +258,7 @@ export class PerformanceMode {
     this.panelHidden = hidden;
     if (this.canvas) this.canvas.style.display = hidden ? 'none' : 'block';
     if (this.ctrlsEl) this.ctrlsEl.style.display = hidden ? 'none' : 'flex';
+    if (this.practiceBar) this.practiceBar.style.display = 'none';
     if (this.btnRestore) this.btnRestore.style.display = hidden ? 'flex' : 'none';
     this.reportControlsBounds();
     this.reportPanelBottom();
@@ -283,6 +300,16 @@ export class PerformanceMode {
     this.flashUntil.set(midi, performance.now() / 1000 + 0.22);
     pianoAudio.noteOn(midi, 0.78 + Math.random() * 0.17);
     this.pushVisualNote(midi, VK_LABEL[vk] ?? '?');
+    if (this.followMode && this.playing) {
+      const expect = this.playSource[this.playIdx];
+      if (expect && expect.midi === midi) {
+        this.playRinging.push({ midi, offAt: expect.at + expect.dur });
+        this.playIdx += 1;
+        if (this.playIdx >= this.playSource.length) {
+          this.followMode = false;
+        }
+      }
+    }
     if (this.recording) {
       this.recActive.set(midi, performance.now() / 1000 - this.recStart);
       if (this.recNotes.length + this.recActive.size >= MAX_REC_NOTES) {
@@ -375,6 +402,29 @@ export class PerformanceMode {
     this.syncControls();
   }
 
+  private startPractice(follow: boolean): void {
+    const idx = Math.max(0, Math.min(PRACTICE_SONGS.length - 1, parseInt(this.selSong?.value ?? '0', 10) || 0));
+    const speed = parseFloat(this.selSpeed?.value ?? '1') || 1;
+    const notes = songToNotes(PRACTICE_SONGS[idx], speed);
+    if (notes.length === 0) return;
+    if (this.playing && this.followMode === follow && this.btnAutoPlay) {
+      this.stopPlayback();
+      return;
+    }
+    if (this.recording) this.stopRecording();
+    this.stopPlayback();
+    this.followMode = follow;
+    this.playing = true;
+    this.playStart = performance.now() / 1000;
+    this.playIdx = 0;
+    this.playRinging = [];
+    this.playTotal = notes.reduce((acc, n) => Math.max(acc, n.at + n.dur), 0);
+    this.playSource = notes;
+    this.notes = [];
+    this.syncControls();
+    this.onPlaybackStart?.();
+  }
+
   private togglePlay(): void {
     if (this.playing) {
       this.stopPlayback();
@@ -401,6 +451,7 @@ export class PerformanceMode {
   private stopPlayback(): void {
     if (!this.playing) return;
     this.playing = false;
+    this.followMode = false;
     for (const r of this.playRinging) pianoAudio.noteOff(r.midi);
     this.playRinging = [];
     this.syncControls();
@@ -408,8 +459,19 @@ export class PerformanceMode {
 
   private pumpPlayback(now: number): void {
     if (!this.playing) return;
-    const elapsed = now - this.playStart;
+    let elapsed = now - this.playStart;
+    if (this.followMode) {
+      const next = this.playSource[this.playIdx];
+      if (next && next.at <= elapsed) {
+        this.playStart = now - next.at;
+        elapsed = next.at;
+        this.flashUntil.set(next.midi, now + 0.12);
+        this.lastNoteName = `等你弹 ${midiToName(next.midi)}`;
+        this.lastNoteAt = now;
+      }
+    }
     while (this.playIdx < this.playSource.length && this.playSource[this.playIdx].at <= elapsed) {
+      if (this.followMode) break;
       const n = this.playSource[this.playIdx];
       this.playIdx += 1;
       pianoAudio.noteOn(n.midi, 0.85);
@@ -430,6 +492,12 @@ export class PerformanceMode {
 
   private syncControls(): void {
     const hasNotes = this.recNotes.length > 0 || this.autoNotes.length > 0;
+    if (this.btnAutoPlay) {
+      this.btnAutoPlay.classList.toggle('on', this.playing && !this.followMode);
+    }
+    if (this.btnFollow) {
+      this.btnFollow.classList.toggle('on', this.playing && this.followMode);
+    }
     if (this.btnSave) {
       this.btnSave.title = this.labels.save;
       this.btnSave.disabled = !hasNotes;
@@ -499,11 +567,70 @@ export class PerformanceMode {
     this.btnHide.innerHTML = SVG_CLOSE;
     this.btnHide.addEventListener('click', () => this.setPanelHidden(true));
 
+    this.btnPractice = document.createElement('button');
+    this.btnPractice.type = 'button';
+    this.btnPractice.className = 'perf-ctrl-btn';
+    this.btnPractice.innerHTML = SVG_PRACTICE;
+    this.btnPractice.title = '练习模式（内置名曲）';
+    this.btnPractice.addEventListener('click', () => {
+      if (this.practiceBar) {
+        this.practiceBar.style.display = this.practiceBar.style.display === 'flex' ? 'none' : 'flex';
+      }
+    });
+
+    ctrls.appendChild(this.btnPractice);
     ctrls.appendChild(this.btnSave);
     ctrls.appendChild(this.btnRec);
     ctrls.appendChild(this.btnPlay);
     ctrls.appendChild(this.btnHide);
     wrap.appendChild(ctrls);
+
+    const bar = document.createElement('div');
+    bar.className = 'perf-practice-bar';
+    this.practiceBar = bar;
+
+    const selSong = document.createElement('select');
+    selSong.className = 'perf-sel';
+    PRACTICE_SONGS.forEach((song, i) => {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = song.name;
+      selSong.appendChild(opt);
+    });
+    this.selSong = selSong;
+
+    const selSpeed = document.createElement('select');
+    selSpeed.className = 'perf-sel';
+    for (const sp of ['0.5', '0.75', '1', '1.25']) {
+      const opt = document.createElement('option');
+      opt.value = sp;
+      opt.textContent = `${sp}x`;
+      if (sp === '1') opt.selected = true;
+      selSpeed.appendChild(opt);
+    }
+    this.selSpeed = selSpeed;
+
+    const btnAuto = document.createElement('button');
+    btnAuto.type = 'button';
+    btnAuto.className = 'perf-pbtn';
+    btnAuto.textContent = '▶ 示范';
+    btnAuto.title = '自动播放示范,琴键同步高亮';
+    btnAuto.addEventListener('click', () => this.startPractice(false));
+    this.btnAutoPlay = btnAuto;
+
+    const btnFollow = document.createElement('button');
+    btnFollow.type = 'button';
+    btnFollow.className = 'perf-pbtn';
+    btnFollow.textContent = '🎯 跟弹';
+    btnFollow.title = '跟弹练习:按对亮起的键才会继续';
+    btnFollow.addEventListener('click', () => this.startPractice(true));
+    this.btnFollow = btnFollow;
+
+    bar.appendChild(selSong);
+    bar.appendChild(selSpeed);
+    bar.appendChild(btnAuto);
+    bar.appendChild(btnFollow);
+    wrap.appendChild(bar);
 
     this.btnRestore = document.createElement('button');
     this.btnRestore.type = 'button';
