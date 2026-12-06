@@ -306,6 +306,13 @@ ready(function(){
       bar.appendChild(btn);
     });
     cards[0].parentNode.insertBefore(bar,cards[0]);
+    // 按访问设备自动选中对应平台分类
+    var ua=navigator.userAgent||'';
+    var os=/Windows/i.test(ua)?'windows':(/Mac OS X|Macintosh/i.test(ua)?'macos':((/Linux|X11/i.test(ua)&&!/Android/i.test(ua))?'linux':'all'));
+    if(os!=='all'&&counts[os]>0){
+      var target=bar.querySelector('.tip-cat-btn[data-cat="'+os+'"]');
+      if(target)target.click();
+    }
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
   else init();
