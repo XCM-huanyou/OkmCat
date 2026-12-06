@@ -986,6 +986,7 @@ fn strip_html(s: &str) -> String {
 
 const OKM_STAT_API: &str = "http://47.106.10.3/okmcat/api.php?action=stat";
 const OKM_SYNC_API: &str = "http://47.106.10.3/okmcat/api.php?action=sync";
+const OKM_PULL_API: &str = "http://47.106.10.3/okmcat/api.php?action=pull";
 
 fn json_msg(body: &str) -> String {
     if let Some(i) = body.find("\"msg\"") {
@@ -1143,6 +1144,33 @@ async fn report_pet_sync(
         } else {
             Err(json_msg(&body))
         }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn fetch_pet_sync(app: AppHandle) -> Result<String, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let cookie = {
+            let state = app.state::<AppState>();
+            let s = state.settings.lock().unwrap();
+            if !s.auth_logged_in {
+                return Err("未登录".to_string());
+            }
+            s.auth_cookie.clone().ok_or_else(|| "登录状态已过期".to_string())?
+        };
+        let (set_cookies, body) = http_post_form_full(OKM_PULL_API, &[], Some(&cookie))?;
+        if !set_cookies.is_empty() {
+            let merged = merge_cookies(Some(&cookie), &set_cookies);
+            let state = app.state::<AppState>();
+            let mut s = state.settings.lock().unwrap();
+            s.auth_cookie = merged;
+            let snapshot = s.clone();
+            drop(s);
+            config::save_settings(&snapshot);
+        }
+        Ok(body)
     })
     .await
     .map_err(|e| e.to_string())?
@@ -3049,6 +3077,7 @@ pub fn run() {
             server_login,
             report_stats,
             report_pet_sync,
+            fetch_pet_sync,
             server_send_sms,
             server_register,
             server_mobile_login,

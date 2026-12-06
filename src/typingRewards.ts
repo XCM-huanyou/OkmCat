@@ -71,9 +71,56 @@ export class TypingRewards {
 
   private state: PersistState = freshState();
   private saveTimer: number | null = null;
+  private storeKey = STORE_KEY;
 
   constructor() {
     this.load();
+  }
+
+  public setUser(user: string | null): void {
+    const key = user ? `${STORE_KEY}:${user}` : STORE_KEY;
+    if (key === this.storeKey) return;
+    this.saveNow();
+    this.storeKey = key;
+    this.state = freshState();
+    this.load();
+    this.emitChanged();
+  }
+
+  public hydrateFromCloud(d: Record<string, string>): void {
+    const num = (k: string): number | null => {
+      const v = parseInt(d[k] ?? '', 10);
+      return Number.isFinite(v) && v >= 0 ? v : null;
+    };
+    const st = this.state;
+    const set = (k: string, apply: (v: number) => void): void => {
+      const v = num(k);
+      if (v !== null) apply(v);
+    };
+    st.day = todayStr();
+    set('typed_today', (v) => { st.today = v; });
+    set('typed_total', (v) => { st.totalTyped = v; });
+    set('candy', (v) => { st.candy = Math.min(STOCK_CAP, v); });
+    set('food', (v) => { st.food = Math.min(STOCK_CAP, v); });
+    set('candy_earned', (v) => { st.candyEarned = v; });
+    set('food_earned', (v) => { st.foodEarned = v; });
+    set('fed_food', (v) => { st.fedFood = v; });
+    set('fed_candy', (v) => { st.fedCandy = v; });
+    set('songs', (v) => { st.songsPlayed = v; });
+    set('praises', (v) => { st.praises = v; });
+    st.accCandy = 0;
+    st.accFood = 0;
+    st.accTired = 0;
+    st.accHungry = 0;
+    this.scheduleSave();
+    this.emitChanged();
+  }
+
+  private saveNow(): void {
+    try {
+      localStorage.setItem(this.storeKey, JSON.stringify(this.state));
+    } catch {
+    }
   }
 
   public getStats(): RewardStats {
@@ -218,7 +265,7 @@ export class TypingRewards {
     this.saveTimer = window.setTimeout(() => {
       this.saveTimer = null;
       try {
-        localStorage.setItem(STORE_KEY, JSON.stringify(this.state));
+        localStorage.setItem(this.storeKey, JSON.stringify(this.state));
       } catch {
       }
     }, 800);
@@ -226,7 +273,7 @@ export class TypingRewards {
 
   private load(): void {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
+      const raw = localStorage.getItem(this.storeKey);
       if (!raw) return;
       const p = JSON.parse(raw) as Partial<PersistState>;
       const s = freshState();

@@ -769,9 +769,53 @@ function doPraiseMe(): void {
   praiseChat.toggle();
 }
 
+let lastAuthUser: string | null | undefined = undefined;
+
 async function refreshAuthUI(): Promise<void> {
   const status = await getAuthStatus();
   renderAuthAccount(status);
+  const user = status.loggedIn ? status.user : null;
+  if (user !== lastAuthUser) {
+    lastAuthUser = user;
+    typingRewards.setUser(user);
+    if (user) void pullCloudProfile();
+  }
+}
+
+async function pullCloudProfile(): Promise<void> {
+  try {
+    const raw = await invoke<string>('fetch_pet_sync');
+    const resp = JSON.parse(raw) as { ok?: boolean; data?: Record<string, string> | null };
+    if (!resp.ok || !resp.data) return;
+    const d = resp.data;
+    typingRewards.hydrateFromCloud(d);
+    const patch: Partial<AppSettings> = {};
+    if (d.cat_breed) patch.catBreed = d.cat_breed;
+    if (['none', 'red', 'blue', 'pink', 'green'].includes(d.collar_color)) {
+      patch.collarColor = d.collar_color as AppSettings['collarColor'];
+    }
+    if (d.pet_phrase) patch.petPhrase = d.pet_phrase;
+    const scale = parseFloat(d.scale ?? '');
+    if (Number.isFinite(scale) && scale >= 0.2 && scale <= 1.5) patch.scale = scale;
+    if (d.render_mode === '2d' || d.render_mode === '3d') patch.renderMode = d.render_mode;
+    if (d.keyboard_layout === '65' || d.keyboard_layout === '108') patch.keyboardLayout = d.keyboard_layout;
+    if (d.keyboard_orientation === 'cat' || d.keyboard_orientation === 'viewer') {
+      patch.keyboardOrientation = d.keyboard_orientation;
+    }
+    if (['smart', 'custom', 'edge', 'off'].includes(d.tail_key_mode)) {
+      patch.tailKeyMode = d.tail_key_mode as AppSettings['tailKeyMode'];
+    }
+    if (['off', 'auto', 'on'].includes(d.headphone_mode)) {
+      patch.headphoneMode = d.headphone_mode as AppSettings['headphoneMode'];
+    }
+    if (d.performance_mode === '0' || d.performance_mode === '1') {
+      patch.performanceMode = d.performance_mode === '1';
+    }
+    if (Object.keys(patch).length > 0) {
+      await applySettingsPatch(patch);
+    }
+  } catch {
+  }
 }
 
 async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
