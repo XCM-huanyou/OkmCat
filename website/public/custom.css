@@ -55,14 +55,22 @@
       transition:transform .28s cubic-bezier(.34,1.4,.64,1);box-shadow:0 2px 6px rgba(0,0,0,.35)}
     body.day .okmcat-dn .tr{background:linear-gradient(90deg,#ffd659,#e09e00);border-color:rgba(255,196,0,.5)}
     body.day .okmcat-dn .th{transform:translateX(20px)}
-    /* 白天模式对比度修复 */
-    /* hero保持深色横幅, 其内文字恒浅色 */
-    body.day .hero-copy{color:#eaf4fb}
-    body.day .hero-title{color:#fff !important}
-    body.day .hero-sub,body.day .eyebrow{color:#a9bdd1 !important}
-    body.day .hero-meta-line{color:#8fa8c0 !important}
-    body.day .hero-spec-item .spec-val{color:#fff !important}
-    body.day .hero-spec-item .spec-lbl{color:#8fa8c0 !important}
+    /* 白天模式: hero改浅色科技面板 */
+    body.day .hero-stage::before{
+      background:linear-gradient(90deg,rgba(241,246,252,.96),rgba(241,246,252,.86) 55%,rgba(241,246,252,.62));
+    }
+    body.day .hero-copy{color:#33475c}
+    body.day .hero-title{background:linear-gradient(180deg,#16283c 22%,#41597a);-webkit-background-clip:text;background-clip:text;color:transparent !important}
+    body.day .hero-title span{background:linear-gradient(92deg,#1a7fd4,#2f8de8);-webkit-background-clip:text;background-clip:text}
+    body.day .hero-sub{color:#4f6172 !important}
+    body.day .hero-sub strong{color:#16283c}
+    body.day .eyebrow{color:#5c7186 !important}
+    body.day .hero-meta-line{color:#5c7186 !important}
+    body.day .hero-spec-item .spec-val{color:#16283c !important}
+    body.day .hero-spec-item .spec-lbl{color:#7d8da0 !important}
+    body.day .btn-perform-hero{color:#1a7fd4;background:rgba(26,127,212,.08);border-color:rgba(26,127,212,.4)}
+    body.day .btn-perform-hero svg{color:#1a7fd4}
+    body.day .hero-copy a:not(.btn-lime):not(.btn-perform-hero){color:#1a7fd4}
     /* 演示面板胶囊按钮: 白天用实色浅底深字 */
     body.day .chip-btn{background:#eef2f7;color:#33475c;border-color:rgba(20,40,60,.18)}
     body.day .chip-btn:hover{background:#e2e9f1}
