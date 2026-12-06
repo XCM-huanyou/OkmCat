@@ -168,3 +168,56 @@
     /* 白天模式: 去掉画框与hero面板描边 */
     body.day .media-frame{border:none;box-shadow:0 12px 32px rgba(30,55,80,.10)}
     body.day .hero-stage{border:none}
+
+    /* ===== 下载帮助卡: 平台分类 + 高级感 ===== */
+    #tip-cat-bar{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0 14px}
+    .tip-cat-btn{
+      display:inline-flex;align-items:center;gap:7px;
+      padding:7px 16px;border-radius:999px;cursor:pointer;
+      font-size:12.5px;font-weight:600;letter-spacing:.03em;
+      background:rgba(255,255,255,.05);border:1px solid var(--border,rgba(140,180,220,.2));
+      color:var(--text-secondary,#9db4ca);
+      transition:all .18s;
+    }
+    .tip-cat-btn i{
+      font-style:normal;font-size:10.5px;font-weight:700;
+      min-width:18px;height:18px;line-height:18px;text-align:center;border-radius:999px;
+      background:rgba(255,255,255,.08);padding:0 5px;
+    }
+    .tip-cat-btn:hover{border-color:rgba(66,164,244,.5);color:#42a4f4}
+    .tip-cat-btn.active{
+      background:linear-gradient(90deg,#42a4f4,#7c5cff);border-color:transparent;color:#fff;
+      box-shadow:0 4px 14px rgba(66,164,244,.35);
+    }
+    .tip-cat-btn.active i{background:rgba(255,255,255,.22)}
+    body.day .tip-cat-btn{background:#fff;border-color:rgba(20,40,60,.14);color:#4f6172}
+    body.day .tip-cat-btn i{background:rgba(20,40,60,.07)}
+    body.day .tip-cat-btn.active{color:#fff}
+    /* 卡片平台化 */
+    .macos-tip-card{position:relative;transition:transform .2s,box-shadow .2s,border-color .2s}
+    .macos-tip-card:hover{transform:translateY(-2px)}
+    .macos-tip-card::before{
+      content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:3px;
+    }
+    .macos-tip-card[data-tip-cat="windows"]::before{background:linear-gradient(180deg,#42a4f4,#2f86dd)}
+    .macos-tip-card[data-tip-cat="macos"]::before{background:linear-gradient(180deg,#a8b0b8,#6b7684)}
+    .macos-tip-card[data-tip-cat="linux"]::before{background:linear-gradient(180deg,#ffb03c,#e09e00)}
+    .macos-tip-card[data-tip-cat="other"]::before{background:linear-gradient(180deg,#3aa666,#2e8b57)}
+    .tip-cat-badge{
+      position:absolute;top:14px;right:16px;
+      padding:2px 10px;border-radius:999px;
+      font-size:10.5px;font-weight:700;letter-spacing:.06em;
+    }
+    .tip-cat-badge.tc-windows{background:rgba(66,164,244,.14);color:#42a4f4;border:1px solid rgba(66,164,244,.35)}
+    .tip-cat-badge.tc-macos{background:rgba(168,176,184,.16);color:#9aa7b5;border:1px solid rgba(168,176,184,.4)}
+    .tip-cat-badge.tc-linux{background:rgba(255,176,60,.14);color:#e09e00;border:1px solid rgba(255,176,60,.4)}
+    .tip-cat-badge.tc-other{background:rgba(58,166,102,.14);color:#3aa666;border:1px solid rgba(58,166,102,.4)}
+    body.day .tip-cat-badge.tc-windows{color:#1a7fd4}
+    body.day .tip-cat-badge.tc-macos{color:#66707c}
+    body.day .tip-cat-badge.tc-linux{color:#c07f00}
+    .macos-tip-card.tip-hide{display:none}
+    /* 标题图标芯片化 */
+    .macos-tip-card .tip-title svg{
+      width:26px;height:26px;padding:5px;box-sizing:border-box;border-radius:8px;
+      background:rgba(66,164,244,.1);border:1px solid rgba(66,164,244,.22);
+    }
