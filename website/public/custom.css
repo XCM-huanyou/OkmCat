@@ -164,3 +164,7 @@
     body.day .scale-slider{background:rgba(20,40,60,.15)}
     /* "打字，即演奏"大标题: 白渐变改深色渐变 */
     body.day .perform-title{background:linear-gradient(96deg,#1b2733 30%,#1a7fd4);-webkit-background-clip:text;background-clip:text}
+
+    /* 白天模式: 去掉画框与hero面板描边 */
+    body.day .media-frame{border:none;box-shadow:0 12px 32px rgba(30,55,80,.10)}
+    body.day .hero-stage{border:none}
