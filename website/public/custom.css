@@ -1,0 +1,141 @@
+/* OkmCat 官网自定义样式(整合版, 重建后由 reinject 脚本自动挂载) */
+
+    #back-home-btn{
+      display:inline-flex;align-items:center;gap:5px;
+      padding:4px 12px;margin-right:4px;border-radius:999px;
+      font-size:12px;font-weight:600;text-decoration:none;letter-spacing:.02em;
+      color:#cfe4f7;background:rgba(140,180,220,.08);
+      border:1px solid rgba(140,180,220,.22);
+      transition:background .15s,color .15s,border-color .15s;
+      white-space:nowrap;
+    }
+    #back-home-btn:hover{
+      background:rgba(66,164,244,.18);
+      border-color:rgba(66,164,244,.5);
+      color:#fff;
+    }
+  
+
+    .hero-stage{
+      position:relative;
+      background:url('/okmcat/assets/tech-bg.png') center/cover no-repeat;
+      border-radius:24px;
+      padding:56px 44px;
+      overflow:hidden;
+      isolation:isolate;
+      border:1px solid rgba(66,164,244,.28);
+      box-shadow:0 24px 60px rgba(0,0,0,.45),inset 0 0 80px rgba(66,164,244,.06);
+    }
+    .hero-stage::before{
+      content:"";position:absolute;inset:0;z-index:-1;
+      background:linear-gradient(90deg,rgba(9,14,22,.86),rgba(9,14,22,.55) 55%,rgba(9,14,22,.28));
+      border-radius:24px;
+    }
+    @media (max-width:768px){
+      .hero-stage{padding:28px 18px;border-radius:16px}
+      .hero-stage::before{border-radius:16px}
+    }
+  
+
+    body.day{
+      --bg:#eef2f7; --surface:#ffffff; --surface-elevated:#f6f8fb; --surface-hover:#eceff4;
+      --border:rgba(20,40,60,.12); --border-strong:rgba(20,40,60,.24);
+      --text-primary:#1b2733; --text-secondary:#4f6172; --text-tertiary:#7d8da0;
+      --lime:#1a7fd4; --lime-hover:#2f8de8; --accent:#1a7fd4;
+      background:var(--bg);
+    }
+    body.day .hero-stage{box-shadow:0 24px 60px rgba(30,55,80,.25)}
+    /* 开关按钮 */
+    .okmcat-dn{display:inline-flex;align-items:center;margin-left:8px;cursor:pointer;line-height:0}
+    .okmcat-dn .tr{display:block;width:42px;height:22px;border-radius:999px;position:relative;
+      background:linear-gradient(90deg,#7c93a8,#4a5f75);border:1px solid rgba(140,180,220,.35);
+      transition:background .25s;box-shadow:inset 0 2px 5px rgba(0,0,0,.25)}
+    .okmcat-dn .th{position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;
+      background:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;line-height:1;
+      transition:transform .28s cubic-bezier(.34,1.4,.64,1);box-shadow:0 2px 6px rgba(0,0,0,.35)}
+    body.day .okmcat-dn .tr{background:linear-gradient(90deg,#ffd659,#e09e00);border-color:rgba(255,196,0,.5)}
+    body.day .okmcat-dn .th{transform:translateX(20px)}
+    /* 白天模式对比度修复 */
+    /* hero保持深色横幅, 其内文字恒浅色 */
+    body.day .hero-copy{color:#eaf4fb}
+    body.day .hero-title{color:#fff !important}
+    body.day .hero-sub,body.day .eyebrow{color:#a9bdd1 !important}
+    body.day .hero-meta-line{color:#8fa8c0 !important}
+    body.day .hero-spec-item .spec-val{color:#fff !important}
+    body.day .hero-spec-item .spec-lbl{color:#8fa8c0 !important}
+    /* 演示面板胶囊按钮: 白天用实色浅底深字 */
+    body.day .chip-btn{background:#eef2f7;color:#33475c;border-color:rgba(20,40,60,.18)}
+    body.day .chip-btn:hover{background:#e2e9f1}
+    body.day .chip-btn.active{background:rgba(26,127,212,.16);color:#1a7fd4;border-color:rgba(26,127,212,.55)}
+    body.day .chat-quick-chip{border-color:rgba(26,127,212,.5);color:#4f6172}
+    body.day .chat-input{background:#fff;border-color:rgba(20,40,60,.18);color:#1b2733}
+    body.day .dock-label{color:#7d8da0}
+    body.day .playground-bar{color:#4f6172}
+  
+
+    #okm-rec-btn{position:fixed;left:14px;bottom:14px;z-index:99998;width:38px;height:38px;border-radius:50%;cursor:pointer;
+      background:linear-gradient(120deg,rgba(66,164,244,.25),rgba(124,92,255,.18));border:1px solid rgba(66,164,244,.55);font-size:16px;line-height:1;color:#cfe8ff;
+      display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(44,154,226,.3);transition:transform .15s;animation:okmrecpulse 2.6s infinite}
+    #okm-rec-btn .ic{font-size:16px}
+    #okm-rec-btn .lbl{display:none}
+    @keyframes okmrecpulse{0%{box-shadow:0 10px 28px rgba(44,154,226,.35),0 0 0 0 rgba(66,164,244,.5)}70%{box-shadow:0 10px 28px rgba(44,154,226,.35),0 0 0 14px rgba(66,164,244,0)}100%{box-shadow:0 10px 28px rgba(44,154,226,.35),0 0 0 0 rgba(66,164,244,0)}}
+    #okm-rec-btn:hover{transform:scale(1.08)}
+    body.day #okm-rec-btn{background:linear-gradient(120deg,rgba(66,164,244,.2),rgba(124,92,255,.12));color:#1a7fd4;box-shadow:0 8px 24px rgba(30,55,80,.2)}
+    #okm-rec-panel{position:fixed;left:16px;bottom:72px;z-index:99998;width:280px;padding:16px 16px 14px;border-radius:16px;display:none;
+      background:rgba(13,20,31,.96);border:1px solid rgba(140,180,220,.22);box-shadow:0 20px 50px rgba(0,0,0,.5);color:#eaf4ff;font-size:13px}
+    body.day #okm-rec-panel{background:rgba(255,255,255,.97);border-color:rgba(25,45,65,.12);box-shadow:0 18px 45px rgba(30,55,80,.22);color:#1b2733}
+    #okm-rec-panel h4{margin:0 0 4px;font-size:14px}
+    #okm-rec-panel .okm-tip{margin:0 0 12px;font-size:11.5px;opacity:.6}
+    #okm-rec-panel input{width:100%;box-sizing:border-box;padding:9px 12px;margin-bottom:10px;border-radius:10px;font-size:13px;
+      background:#0d1520;border:1px solid rgba(140,180,220,.18);color:#eaf4ff;outline:none}
+    body.day #okm-rec-panel input{background:#f2f5f9;border-color:rgba(25,45,65,.14);color:#1b2733}
+    #okm-rec-panel .okm-row{display:flex;gap:8px}
+    #okm-rec-panel .okm-row button{flex:1;padding:9px 0;border:none;border-radius:10px;cursor:pointer;font-size:13px;font-weight:600}
+    #okm-rec-start{background:rgba(66,164,244,.16);color:#42a4f4;border:1px solid rgba(66,164,244,.45) !important}
+    #okm-rec-start:hover{background:rgba(66,164,244,.28)}
+    #okm-rec-stop{display:none;background:linear-gradient(90deg,#ff6b6b,#e03131);color:#fff}
+    #okm-rec-save{display:none;background:linear-gradient(90deg,#42a4f4,#2f86dd);color:#fff}
+    #okm-rec-status{margin:10px 0 0;font-size:12px;min-height:16px}
+    #okm-rec-status .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ff5f5f;margin-right:6px;animation:okmblink 1s infinite}
+    @keyframes okmblink{50%{opacity:.2}}
+    #okm-rec-err{margin:6px 0 0;font-size:12px;color:#ff8585;min-height:16px}
+    #okm-toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);z-index:99999;padding:9px 22px;border-radius:999px;font-size:13px;display:none;
+      background:rgba(13,20,31,.95);border:1px solid rgba(66,164,244,.45);color:#eaf4ff;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+    body.day #okm-toast{background:rgba(255,255,255,.97);color:#1b2733}
+  
+    /* ===== 白天模式整体协调修复 ===== */
+    /* 顶栏: 浅色玻璃, 文字转深 */
+    body.day .global-nav{background:rgba(255,255,255,.85);border-bottom:1px solid rgba(20,40,60,.1)}
+    body.day .brand-back,body.day .nav-links a{color:#4f6172}
+    body.day .brand-back:hover,body.day .nav-links a:hover{color:#1b2733}
+    body.day .brand-current{color:#1b2733}
+    body.day .brand-sep{color:rgba(20,40,60,.25)}
+    body.day .lang-btn{color:#5c7186}
+    body.day .lang-btn.active{color:#fff}
+    /* 分段控件/胶囊组/页签: 浅底深字 */
+    body.day .seg-control,body.day .backdrop-pills,body.day .tabs{
+      background:rgba(20,40,60,.06);border-color:rgba(20,40,60,.14);
+    }
+    body.day .seg-btn{color:#5c7186}
+    body.day .seg-btn.active{background:#fff;color:#1a7fd4;box-shadow:0 2px 8px rgba(30,55,80,.14)}
+    body.day .backdrop-pills .seg-btn.active{box-shadow:0 2px 8px rgba(30,55,80,.14)}
+    /* 实色按钮(lime/深色): 统一品牌蓝白字 */
+    body.day .btn-solid{background:linear-gradient(90deg,#42a4f4,#2f86dd);color:#fff}
+    body.day .btn-solid:hover{background:linear-gradient(90deg,#2f8de8,#1a7fd4);transform:translateY(-1px)}
+    body.day .lang-btn.active,body.day .web-tail-done-btn{color:#fff}
+    /* MCP 提示条: 深字浅底 */
+    body.day .prompt-chip{background:#f6f8fb;border-color:rgba(20,40,60,.14);color:#33475c}
+    body.day .prompt-chip:hover{border-color:rgba(26,127,212,.5);background:rgba(26,127,212,.06)}
+    /* 代码窗: 浅底深字语法色 */
+    body.day .code-window{background:#f6f8fb;border-color:rgba(20,40,60,.14)}
+    body.day .code-content{color:#33475c}
+    body.day .code-content .c-key{color:#1b2733}
+    body.day .code-content .c-dim{color:#8a97a6}
+    body.day .code-content .c-str{color:#1a7fd4}
+    body.day code{background:rgba(20,40,60,.07);color:#33475c}
+    /* 卡片悬停阴影白天减淡, 预览画框层次 */
+    body.day .stage-card:hover,body.day .dl-card:hover,body.day .bento-tile:hover,body.day .macos-tip-card:hover{
+      box-shadow:0 18px 45px rgba(30,55,80,.16);
+    }
+    body.day .media-frame{border-color:rgba(20,40,60,.16);box-shadow:0 12px 32px rgba(30,55,80,.12)}
+    body.day .hero-app-icon{box-shadow:0 10px 24px rgba(30,55,80,.25)}
