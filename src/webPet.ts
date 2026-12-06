@@ -6,6 +6,7 @@
 // 以嵌入式方式挂载到任意网页右下角: 跟随页面键鼠互动, 可拖拽换位, 可关闭(记住选择)
 import { OkmCatEngine } from './catEngine';
 import { BUILTIN_WEB_CATS } from '../website/src/builtinCats';
+import { tintedCatIcon } from './catAvatar';
 import { catAudio } from './audio';
 import { keyboardEventToVk } from '../website/src/webKeyMap';
 import type { CollarColorId, OkmCatEngine3D } from './catEngine3d';
@@ -43,20 +44,44 @@ if (!w.__okmcatMounted) {
 
 // 被用户关闭后保留一个小召唤钮: 可全页拖动换位(记忆位置), 点击恢复桌宠
 function mountRestoreButton(): void {
+  // 能量环动画(只注入一次)
+  if (!document.getElementById('okm-ring-style')) {
+    const st = document.createElement('style');
+    st.id = 'okm-ring-style';
+    st.textContent = '@keyframes okmRingSpin{to{transform:rotate(360deg)}}';
+    (document.head || document.documentElement).appendChild(st);
+  }
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.title = '召唤 OK猫（可拖动）';
   btn.style.cssText =
     'position:fixed;right:12px;bottom:12px;z-index:99990;width:58px;height:58px;border-radius:50%;' +
-    'border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.92);font-size:16px;line-height:1;' +
-    'cursor:grab;box-shadow:0 2px 10px rgba(0,0,0,.18);padding:0;overflow:hidden;' +
-    'opacity:.85;transition:opacity .15s,transform .15s;touch-action:none;';
+    'border:none;background:transparent;font-size:16px;line-height:1;' +
+    'cursor:grab;padding:0;' +
+    'opacity:.9;transition:opacity .15s,transform .15s;touch-action:none;';
+  // 皮肤色旋转能量环
+  const ring = document.createElement('span');
+  ring.style.cssText =
+    'position:absolute;inset:-3px;border-radius:50%;pointer-events:none;' +
+    'background:conic-gradient(from 0deg,var(--ok-a1,#42a4f4),var(--ok-a2,#7c5cff),transparent 65%,var(--ok-a1,#42a4f4));' +
+    'animation:okmRingSpin 5s linear infinite;filter:drop-shadow(0 0 6px rgba(66,164,244,.45));';
+  btn.appendChild(ring);
   const img = document.createElement('img');
   img.src = '/okmcat/icon.png';
   img.alt = '召唤 OK猫';
   img.draggable = false;
-  img.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;';
+  img.style.cssText =
+    'position:relative;z-index:1;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;' +
+    'border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 2px 10px rgba(0,0,0,.18);';
   btn.appendChild(img);
+  // 头像跟随所选猫外观染色
+  try {
+    const skinId = localStorage.getItem('okmcat_skin') || BUILTIN_WEB_CATS[0].id;
+    const sk = BUILTIN_WEB_CATS.find((c) => c.id === skinId) ?? BUILTIN_WEB_CATS[0];
+    void tintedCatIcon(sk.furColor || '#42a4f4').then((url) => {
+      img.src = url;
+    });
+  } catch { /* ignore */ }
 
   // 恢复上次拖动位置
   try {
@@ -224,6 +249,13 @@ function boot(): void {
       document.documentElement.setAttribute('data-okskin', c.id);
       window.dispatchEvent(new CustomEvent('okmcat-skin', { detail: c.id }));
     } catch { /* ignore */ }
+    // 皮肤染色头像: 页面头像(角色卡/侧栏)跟随所选外观
+    void tintedCatIcon(c.furColor || '#42a4f4').then((url) => {
+      (w as OkmCatWindow & { okmcatSkinAvatar?: string }).okmcatSkinAvatar = url;
+      try {
+        window.dispatchEvent(new CustomEvent('okmcat-avatar', { detail: url }));
+      } catch { /* ignore */ }
+    });
   };
   const applyScale = (): void => {
     active?.setRenderScale(settings.scale);
