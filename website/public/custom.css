@@ -139,3 +139,20 @@
     }
     body.day .media-frame{border-color:rgba(20,40,60,.16);box-shadow:0 12px 32px rgba(30,55,80,.12)}
     body.day .hero-app-icon{box-shadow:0 10px 24px rgba(30,55,80,.25)}
+
+    /* ===== 白天模式补充: mini-pill/聊天/皮肤/滑杆/大标题 ===== */
+    /* 交互卡顶部分段小胶囊(3D/2D/桌布) */
+    body.day .mini-pill{color:#5c7186}
+    body.day .mini-pill.active{background:#fff;color:#1a7fd4;box-shadow:0 2px 8px rgba(30,55,80,.14)}
+    /* 夸夸聊天: 日志区与气泡 */
+    body.day .chat-log{background:rgba(20,40,60,.05);border:1px solid rgba(20,40,60,.1)}
+    body.day .chat-msg.cat .chat-bubble{background:rgba(26,127,212,.1);border-color:rgba(26,127,212,.35);color:#1b2733}
+    body.day .chat-msg.me .chat-bubble{background:#fff;color:#1b2733;border:1px solid rgba(20,40,60,.12)}
+    /* 切换皮肤按钮 */
+    body.day .skin-btn{color:#4f6172;border-color:rgba(20,40,60,.16)}
+    body.day .skin-btn.active{background:rgba(26,127,212,.12);border-color:rgba(26,127,212,.55);color:#1a7fd4}
+    body.day .skin-btn:hover{border-color:rgba(26,127,212,.4);color:#1b2733}
+    /* 无级缩放滑杆: 轨道可见 */
+    body.day .scale-slider{background:rgba(20,40,60,.15)}
+    /* "打字，即演奏"大标题: 白渐变改深色渐变 */
+    body.day .perform-title{background:linear-gradient(96deg,#1b2733 30%,#1a7fd4);-webkit-background-clip:text;background-clip:text}
