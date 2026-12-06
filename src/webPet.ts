@@ -33,6 +33,12 @@ interface OkmCatWindow extends Window {
 }
 
 const w = window as OkmCatWindow;
+// 全局工具: 按皮肤id生成染色头像(后台用户详情卡等外部页面使用)
+(w as OkmCatWindow & { okmcatSkinAvatarFor?: (id: string) => Promise<string> }).okmcatSkinAvatarFor =
+  (id: string) => {
+    const sk = BUILTIN_WEB_CATS.find((c) => c.id === id) ?? BUILTIN_WEB_CATS[0];
+    return tintedCatIcon(sk.furColor || '#42a4f4');
+  };
 if (!w.__okmcatMounted) {
   w.__okmcatMounted = true;
   if (localStorage.getItem('okmcat_hidden')) {
