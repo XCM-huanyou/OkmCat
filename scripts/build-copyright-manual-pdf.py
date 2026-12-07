@@ -9,7 +9,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.pdfgen import canvas
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SHOTS = r'C:\Users\Administrator\manual_shots'
+SHOTS = os.path.join(ROOT, 'docs', 'manual-shots')
 OUT = os.path.join(ROOT, 'docs', 'OkmCat-v2.2.4-文档鉴别材料-操作说明书.pdf')
 SOFT = 'OK猫桌面智能宠物软件(OkmCat) V2.2.4'
 
