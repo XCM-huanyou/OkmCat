@@ -78,6 +78,7 @@ export interface FurPalette3D {
   accentSide: string;
 }
 
+// 把猫种皮肤配置解析为 3D 毛发调色板
 export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): FurPalette3D {
   const is3D = style === '3d';
   const accent = skin.accentColor || '#3d8bff';
@@ -422,6 +423,7 @@ export type FurPart = 'CAT_BODY' | 'EAR' | 'TAIL' | 'ARM' | 'PAW';
 export class FurShaderSystem {
   public readonly uniforms: Record<string, THREE.IUniform>;
 
+  // 构造毛发着色系统(编译着色器、准备形变 uniform)
   constructor() {
     this.uniforms = {
       uFur: { value: new THREE.Color('#141315') },
@@ -454,6 +456,7 @@ export class FurShaderSystem {
     };
   }
 
+  // 设置身体形变参数(脊柱弯曲/呼吸/下压)
   public setBodyDeform(
     bx: number,
     bz: number,
@@ -841,6 +844,7 @@ export class FurShaderSystem {
     });
   }
 
+  // 应用调色板与自定义斑点到着色器 uniform
   public applyPalette(p: FurPalette3D, spots: CatSpot[] = []): void {
     const setColor = (key: string, hex: string) => {
       (this.uniforms[key].value as THREE.Color).set(hex);

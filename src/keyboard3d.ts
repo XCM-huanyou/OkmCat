@@ -23,6 +23,7 @@ export class Spring1D {
     this.damping = damping;
   }
 
+  // 弹簧积分步进(平滑逼近目标值)
   public step(target: number, dt: number): number {
     const w = 2 * Math.PI * this.hz;
     const n = Math.max(1, Math.ceil(dt * 240));
@@ -34,10 +35,12 @@ export class Spring1D {
     return this.x;
   }
 
+  // 给弹簧一个冲量(拍键回弹动效)
   public kick(v: number): void {
     this.v += v;
   }
 
+  // 直接设置弹簧当前值
   public set(x: number): void {
     this.x = x;
     this.v = 0;
@@ -80,6 +83,7 @@ export const smoothstep = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+// 合并多个静态几何为一个(减少绘制调用)
 export function mergeStaticGeometries(
   parts: Array<{ geo: THREE.BufferGeometry; matrix?: THREE.Matrix4; color?: string }>,
 ): THREE.BufferGeometry {
@@ -204,6 +208,7 @@ export class TaperTube3D {
     this.pts = Array.from({ length: segments + 1 }, () => new THREE.Vector3());
   }
 
+  // 更新肢体管状网格的弯曲路径
   public update(
     point: (t: number, out: THREE.Vector3) => void,
     radius: (t: number) => number,
@@ -276,6 +281,7 @@ interface KeyAtlasData {
 
 const keyAtlasCache = new Map<string, KeyAtlasData>();
 let keyAtlasAccent = '#2fa8f5';
+// 设置键帽图集的主题强调色并重建图集
 export function setKeyAtlasAccent(css: string): void {
   if (keyAtlasAccent !== css) {
     keyAtlasAccent = css;
@@ -284,6 +290,7 @@ export function setKeyAtlasAccent(css: string): void {
 }
 const miscTextureCache = new Map<string, THREE.CanvasTexture>();
 
+// 获取/构建键帽贴图图集(键名+配色)
 function getKeycapAtlas(
   layoutId: KeyboardLayoutId,
   keys: readonly KeySpec[],
@@ -758,6 +765,7 @@ export class KeyboardAndMouse3D {
     this.rebuildBoard('65', 'cat');
   }
 
+  // 设置左右键区强调色
   public setAccentColors(primaryHex: string, rightHex: string): void {
     this.hitColor.set(primaryHex);
     this.rightBtnColor.set(rightHex);
@@ -765,6 +773,7 @@ export class KeyboardAndMouse3D {
     this.rightBtnMat.color.set(rightHex);
   }
 
+  // 设置键盘整体主题(键帽/底座/鼠标配色,深色猫种专属分支)
   public setTheme(deepHex: string, tintHex: string): void {
     setKeyAtlasAccent(deepHex);
     this.sideColorOrange.set(deepHex);
@@ -796,6 +805,7 @@ export class KeyboardAndMouse3D {
     this.rebuildBoard(this.layoutId, this.orientation);
   }
 
+  // 切换 3D/2D 材质风格
   public setStyle(style: '3d' | '2d'): void {
     const is3D = style === '3d';
     this.styleIs3d = is3D;
@@ -805,6 +815,7 @@ export class KeyboardAndMouse3D {
     this.mouseBodyMat.needsUpdate = true;
   }
 
+  // 按配列与朝向重建整个键盘模型
   public rebuildBoard(layoutId: KeyboardLayoutId, orientation: KeyboardOrientation): void {
     if (
       this.sideInstanced &&
@@ -972,28 +983,34 @@ export class KeyboardAndMouse3D {
     this.boardGroup.updateMatrixWorld(false);
   }
 
+  // 获取当前配列 ID
   public getLayoutId(): KeyboardLayoutId {
     return this.layoutId;
   }
 
+  // 获取当前朝向
   public getOrientation(): KeyboardOrientation {
     return this.orientation;
   }
 
+  // 获取键盘总宽度(世界坐标)
   public getBoardWidth(): number {
     return this.boardWidth;
   }
 
+  // 把虚拟键码解析为 3D 键对象
   public resolveKey(vk: number): KeyEntry3D | null {
     const spec = resolveKeyByVk(vk, this.layoutId);
     if (!spec) return null;
     return this.keys.get(spec.id) || null;
   }
 
+  // 按键位 ID 获取 3D 键对象
   public getKeyById(id: string): KeyEntry3D | null {
     return this.keys.get(id) || null;
   }
 
+  // 设置某键按下/弹起(下沉动画)
   public setKeyDown(id: string, down: boolean): void {
     const k = this.keys.get(id);
     if (!k) return;
@@ -1005,6 +1022,7 @@ export class KeyboardAndMouse3D {
     }
   }
 
+  // 释放所有按下的键
   public releaseAllKeys(): void {
     for (const k of this.keys.values()) {
       if (k.down) {
@@ -1024,16 +1042,19 @@ export class KeyboardAndMouse3D {
       .applyMatrix4(this.boardGroup.matrixWorld);
   }
 
+  // 判断是否为右边缘的尾巴专属键
   public isRightEdgeTailKey(id: string): boolean {
     const k = this.keys.get(id);
     if (!k) return false;
     return k.x >= this.boardWidth * 0.22;
   }
 
+  // 设置鼠标指针归一化位置(驱动 3D 鼠标移动)
   public setMouseNormalized(nx: number, ny: number): void {
     this.mouseTarget.set((nx - 0.5) * 0.22, 0, (ny - 0.5) * 0.14);
   }
 
+  // 滚轮脉冲动画
   public pulseScrollWheel(): void {
     this.wheelGlow = 1;
   }

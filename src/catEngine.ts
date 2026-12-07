@@ -100,12 +100,14 @@ class Spring {
   public hz: number;
   public damping: number;
 
+  // 构造 2D 引擎:画布、布局缓存与状态机
   constructor(initial = 0, hz = 2.4, damping = 0.72) {
     this.x = initial;
     this.hz = hz;
     this.damping = damping;
   }
 
+  // 弹簧积分步进(平滑逼近目标)
   public step(target: number, dt: number): number {
     const w = 2 * Math.PI * this.hz;
     const n = Math.max(1, Math.ceil(dt * 240));
@@ -117,16 +119,19 @@ class Spring {
     return this.x;
   }
 
+  // 给弹簧一个冲量
   public kick(dv: number): void {
     this.v += dv;
   }
 
+  // 直接设置弹簧值
   public set(val: number): void {
     this.x = val;
     this.v = 0;
   }
 }
 
+// 解析十六进制颜色为 RGB 分量
 function parseHexRgb(color: string): [number, number, number] | null {
   const c = color.trim();
   const hex = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
@@ -146,6 +151,7 @@ function parseHexRgb(color: string): [number, number, number] | null {
   return null;
 }
 
+// 两种颜色按比例混合
 function blendHex(colorA: string, colorB: string, t: number): string {
   const a = parseHexRgb(colorA);
   const b = parseHexRgb(colorB);
@@ -157,6 +163,7 @@ function blendHex(colorA: string, colorB: string, t: number): string {
   return `rgb(${r}, ${g}, ${bl})`;
 }
 
+// 给颜色附加透明度
 function colorWithAlpha(color: string, alpha: number): string {
   const a = Math.max(0, Math.min(1, alpha));
   const c = color.trim();
@@ -264,6 +271,7 @@ export class OkmCatEngine {
   private lastMouseNX = 0.5;
   private lastDt = 1 / 60;
 
+  // 设置隐私防偷窥模式(闭眼)
   public setPrivacyMode(active: boolean): void {
     this.wakeRendering();
     this.privacyMode = active;
@@ -280,25 +288,30 @@ export class OkmCatEngine {
     }
   }
 
+  // 隐私模式下输入时的身体反馈
   public onPrivacyTyping(): void {
     this.privacyTypingAt = performance.now();
     this.wakeRendering(this.privacyTypingAt);
   }
 
+  // 设置渲染缩放
   public setRenderScale(scale: number): void {
     this.renderScale = Math.max(0.2, Math.min(1.5, scale));
     this.wakeRendering();
   }
 
+  // 设置顶部预留高度(钢琴面板占位)
   public setTopReserved(px: number): void {
     this.topReservedPx = Math.max(0, px);
     this.wakeRendering();
   }
 
+  // 获取画布逻辑尺寸
   public getLogicalSize(): { w: number; h: number } {
     return { w: this.logicalW, h: this.logicalH };
   }
 
+  // 设置尾巴拍键模式与按键集合
   public setTailKeyConfig(mode: TailKeyMode, keyIds: readonly string[]): void {
     const valid: TailKeyMode =
       mode === 'custom' || mode === 'edge' || mode === 'off' ? mode : 'smart';
@@ -314,6 +327,7 @@ export class OkmCatEngine {
     this.wakeRendering();
   }
 
+  // 进入/退出尾巴选键模式
   public setTailPickerActive(active: boolean, selection?: ReadonlySet<string>): void {
     this.tailPickerActive = Boolean(active);
     this.tailPickerSelection = this.tailPickerActive ? selection ?? null : null;
@@ -323,6 +337,7 @@ export class OkmCatEngine {
     this.wakeRendering();
   }
 
+  // 设置选键模式下悬停的按键
   public setTailPickerHover(specId: string | null): void {
     if (this.tailPickerHoverId !== specId) {
       this.tailPickerHoverId = specId;
@@ -330,6 +345,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 计算尾巴拍向某键的目标点
   private getTailTargetPoint(spec: KeySpec): Vec2 {
     if (spec.id === 'space') {
       const isCatFacing = this.keyboardOrientation === 'cat';
@@ -342,6 +358,7 @@ export class OkmCatEngine {
     return this.clampToKeyboardSurface(this.getKeyWorldCenter(spec));
   }
 
+  // 预览尾巴拍向某键
   public previewTailTap(specId: string): void {
     const layout = getKeyboardLayout(this.keyboardLayout);
     const spec = layout.keys.find((k) => k.id === specId);
@@ -369,6 +386,7 @@ export class OkmCatEngine {
     this.squashSpring.kick(0.9);
   }
 
+  // 计算画布视口变换(居中+等比缩放)
   private getViewportTransform(): { offsetX: number; offsetY: number; uniformScale: number } {
     const cw = this.canvas.width;
     const ch = this.canvas.height;
@@ -408,6 +426,7 @@ export class OkmCatEngine {
     };
   }
 
+  // 获取键盘在窗口中的包围盒
   public getKeyboardClientBounds(): DOMRect {
     const rect = this.canvas.getBoundingClientRect();
     const { offsetX, offsetY, uniformScale } = this.getViewportTransform();
@@ -429,6 +448,7 @@ export class OkmCatEngine {
     );
   }
 
+  // 命中测试:窗口坐标落在哪个按键上
   public hitTestKeyAtClientPoint(clientX: number, clientY: number): KeySpec | null {
     const rect = this.canvas.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return null;
@@ -497,6 +517,7 @@ export class OkmCatEngine {
     return null;
   }
 
+  // 判断某键是否应由尾巴负责拍打
   private shouldUseTailForKey(
     spec: KeySpec,
     targetPoint: Vec2,
@@ -542,6 +563,7 @@ export class OkmCatEngine {
     return false;
   }
 
+  // 按当前配列同步按键坐标缓存
   private syncLayoutPositions(): void {
     if (this.keyboardLayout === '108') {
       this.logicalW = 540;
@@ -572,6 +594,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 应用猫种外观皮肤
   public setCatAppearance(breedId: string, skin?: CatSkinConfig | null): void {
     if ((breedId === 'black' || breedId === 'ragdoll') && (!skin || skin.builtin)) {
       this.catBreed = breedId;
@@ -587,6 +610,7 @@ export class OkmCatEngine {
     this.wakeRendering();
   }
 
+  // 戴上/摘下耳机
   public setHeadphones(active: boolean): void {
     const next = Boolean(active);
     if (next !== this.headphonesOn) {
@@ -598,6 +622,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 设置键盘配列与朝向
   public setKeyboardConfig(layout: KeyboardLayoutId, orientation: KeyboardOrientation): void {
     const nextLayout: KeyboardLayoutId = layout === '108' ? '108' : '65';
     const nextOrientation: KeyboardOrientation = orientation === 'viewer' ? 'viewer' : 'cat';
@@ -810,6 +835,7 @@ export class OkmCatEngine {
     window.addEventListener('resize', () => this.resize());
   }
 
+  // 按窗口重设画布尺寸
   public resize(): void {
     const dpr = Math.max(window.devicePixelRatio || 1, 1);
     const cssW = Math.max(1, this.embedded ? (this.canvas.clientWidth || 420) : window.innerWidth);
@@ -819,6 +845,7 @@ export class OkmCatEngine {
     this.wakeRendering();
   }
 
+  // 启动渲染循环
   public start(): void {
     if (this.rafId !== null || this.idleFrameTimer !== null) return;
     this.lastTime = this.lastActivityAt = performance.now();
@@ -827,6 +854,7 @@ export class OkmCatEngine {
     this.rafId = requestAnimationFrame(this.renderFrame);
   }
 
+  // 停止渲染循环
   public stop(): void {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     if (this.idleFrameTimer !== null) window.clearTimeout(this.idleFrameTimer);
@@ -835,10 +863,12 @@ export class OkmCatEngine {
     this.isIdlePacing = false;
   }
 
+  // 设置游戏状态
   public setGameActive(active: boolean): void {
     this.gameActive = Boolean(active);
   }
 
+  // 演奏模式音频优先(降低渲染开销)
   public setAudioPriority(on: boolean): void {
     this.audioPriority = on;
   }
@@ -902,6 +932,7 @@ export class OkmCatEngine {
     this.rafId = requestAnimationFrame(this.renderFrame);
   }
 
+  // 累积烦躁值(快速连击逗猫)
   private pokeAnnoy(amount: number, now: number): void {
     if (this.privacyMode) return;
     this.annoy = Math.max(0, Math.min(1, this.annoy + amount));
@@ -920,6 +951,7 @@ export class OkmCatEngine {
     this.nextIdleActAt = now + 4200 + Math.random() * 4200;
   }
 
+  // 记录指针速度样本(好奇判定)
   private recordPointerSpeed(nx: number, ny: number, now: number): void {
     if (this.privacyMode) return;
     const gapMs = now - this.lastPointerSampleAt;
@@ -939,11 +971,13 @@ export class OkmCatEngine {
     this.lastPointerSampleAt = now;
   }
 
+  // 接收指针速度样本
   public onPointerSpeedSample(sx: number, sy: number): void {
     const now = performance.now();
     this.recordPointerSpeed(sx, sy, now);
   }
 
+  // 触发好奇演示(睁大眼)
   public triggerCuriousDemo(durationMs = 3500): void {
     const now = performance.now();
     this.wakeCat(now);
@@ -954,6 +988,7 @@ export class OkmCatEngine {
     this.earPerkSpring.kick(2.2);
   }
 
+  // 触发生气演示
   public triggerCrossDemo(): void {
     const now = performance.now();
     this.wakeCat(now);
@@ -966,6 +1001,7 @@ export class OkmCatEngine {
     this.thumpPhase = 0;
   }
 
+  // 触发睡眠演示
   public triggerSleepDemo(): void {
     const now = performance.now();
     this.wakeRendering(now);
@@ -978,6 +1014,7 @@ export class OkmCatEngine {
     this.nextZAt = now + 400;
   }
 
+  // 计算脊柱曲线上的点(身体起伏)
   private spinePoint(t: number, breath: number): Vec2 {
     const u = Math.max(0, Math.min(1, 1 - t));
     const shearCurve = u * u * (3 - 2 * u);
@@ -994,6 +1031,7 @@ export class OkmCatEngine {
     };
   }
 
+  // 获取某只爪子的肩部活动点
   private getLiveShoulder(paw: PawState, breath: number): Vec2 {
     const sp = this.spinePoint(paw.shoulderNormY, breath);
     return {
@@ -1002,6 +1040,7 @@ export class OkmCatEngine {
     };
   }
 
+  // 获取爪子蜷缩时的位置
   private getLiveCurledPawPos(paw: PawState, breath: number): Vec2 {
     const sp = this.spinePoint(0.84, breath);
     const bob = Math.sin(this.elapsed * 12 + (paw.side === 'left' ? 0 : Math.PI)) * (1.5 + this.typingEnergy * 2.0);
@@ -1012,6 +1051,7 @@ export class OkmCatEngine {
     };
   }
 
+  // 按键按下:选爪拍键、气泡、统计与尾巴调度
   public onKeyDown(vk: number, repeat: boolean): void {
     if (this.privacyMode) {
       if (!repeat) this.onPrivacyTyping();
@@ -1196,6 +1236,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 按键抬起
   public onKeyUp(vk: number): void {
     this.heldKeys.delete(vk);
     if (this.catTail.heldVks.has(vk)) {
@@ -1222,6 +1263,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 全局鼠标移动:注视/好奇/摸头
   public onGlobalMouseMove(nx: number, ny: number): void {
     const now = performance.now();
     const moveDelta = Math.hypot(nx - this.lastMouseNX, ny - this.lastMouseNY);
@@ -1251,6 +1293,7 @@ export class OkmCatEngine {
     this.leftPaw.lastActiveAt = now;
   }
 
+  // 获取鼠标三键的配色
   private getMouseButtonColors(): { left: string; right: string; middle: string } {
     const primary = this.customSkin
       ? this.customSkin.accentColor
@@ -1268,6 +1311,7 @@ export class OkmCatEngine {
     return { left: primary, right: rightColor, middle: scroll };
   }
 
+  // 生成鼠标按键提示徽章
   private spawnMouseBadge(button: 'left' | 'right' | 'middle', now: number): void {
     if (!this.showKeyBubbles) return;
     const colors = this.getMouseButtonColors();
@@ -1301,6 +1345,7 @@ export class OkmCatEngine {
     });
   }
 
+  // 鼠标按下
   public onMouseDown(button: string): void {
     const now = performance.now();
     this.wakeCat(now);
@@ -1329,6 +1374,7 @@ export class OkmCatEngine {
     this.leftPaw.lastActiveAt = now;
   }
 
+  // 鼠标抬起
   public onMouseUp(button: string): void {
     this.wakeRendering();
     if (button === 'left') {
@@ -1343,6 +1389,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 滚轮事件
   public onMouseWheel(): void {
     const now = performance.now();
     this.wakeCat(now);
@@ -1353,6 +1400,7 @@ export class OkmCatEngine {
     this.leftPaw.lastActiveAt = now;
   }
 
+  // 重置抚摸轨迹
   private resetPetStrokes(): void {
     this.lastPetCursorX = null;
     this.lastPetCursorY = null;
@@ -1365,6 +1413,7 @@ export class OkmCatEngine {
     this.petStrokeCount = 0;
   }
 
+  // 窗口内光标位置更新
   public onWindowCursor(relX: number, relY: number, overCat: boolean): void {
     const now = performance.now();
     const cursorDelta = Math.hypot(relX - this.cursorRelX, relY - this.cursorRelY);
@@ -1442,6 +1491,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 把键盘平面坐标投影到画布
   private projectKeyboardPoint(uCol: number, rowPos: number): Vec2 {
     const layout = getKeyboardLayout(this.keyboardLayout);
     const isCatFacing = this.keyboardOrientation === 'cat';
@@ -1467,6 +1517,7 @@ export class OkmCatEngine {
     };
   }
 
+  // 获取按键中心的世界坐标
   private getKeyWorldCenter(spec: KeySpec): Vec2 {
     const layout = getKeyboardLayout(this.keyboardLayout);
     const isCatFacing = this.keyboardOrientation === 'cat';
@@ -1482,6 +1533,7 @@ export class OkmCatEngine {
     return this.projectKeyboardPoint(uClamped, rowPos);
   }
 
+  // 把点约束到键盘表面范围内
   private clampToKeyboardSurface(pt: Vec2): Vec2 {
     const dx = pt.x - this.kbCenterX;
     const dy = pt.y - this.kbCenterY;
@@ -1504,6 +1556,7 @@ export class OkmCatEngine {
     };
   }
 
+  // 生成击键气泡
   private spawnBubble(label: string, isSpace: boolean, keyX: number, now: number): void {
     if (this.bubbles.length >= 6) {
       this.bubbles.shift();
@@ -1527,6 +1580,7 @@ export class OkmCatEngine {
     this.layoutBubbles();
   }
 
+  // 排布气泡避免重叠
   private layoutBubbles(): void {
     const count = this.bubbles.length;
     if (count === 0) return;
@@ -1546,6 +1600,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 每帧更新:情绪/姿态/爪子/尾巴/气泡状态机
   private update(dt: number, now: number): void {
     this.elapsed += dt;
 
@@ -1983,6 +2038,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 获取某只爪子最近按住的键
   private latestHeldKeyFor(
     side: 'left' | 'right',
   ): { side: 'left' | 'right'; specId: string; x: number; y: number; at: number } | null {
@@ -1996,6 +2052,7 @@ export class OkmCatEngine {
     return best;
   }
 
+  // 更新单只爪子的拍键动画
   private updatePaw(paw: PawState, dt: number, now: number): void {
     const liveMouseX = this.mouseBaseX + this.mouseOffsetX;
     const liveMouseY = this.mouseBaseY + this.mouseOffsetY;
@@ -2082,6 +2139,7 @@ export class OkmCatEngine {
     paw.smears = paw.smears.filter((s) => s.alpha > 0.02);
   }
 
+  // 渲染整帧
   private render(): void {
     const ctx = this.ctx;
     const cw = this.canvas.width;
@@ -2117,6 +2175,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 尾巴拍桌特效
   private onTailDeskSlam(now: number): void {
     this.lastSlamAt = now;
     const hipRight = this.spinePoint(0.84, 0);
@@ -2149,6 +2208,7 @@ export class OkmCatEngine {
     this.squashSpring.kick(2.4);
   }
 
+  // 绘制猫咪活力特效(呼吸光晕等)
   private drawCatAliveFx(ctx: CanvasRenderingContext2D, now: number, breath: number): void {
     if (this.crossAmount > 0.12 && !this.privacyMode) {
       const headPt = this.spinePoint(0.18, breath);
@@ -2236,6 +2296,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 绘制尾巴(贝塞尔曲线+拍键姿态)
   private drawTail(ctx: CanvasRenderingContext2D): void {
     const now = performance.now();
     const act = this.idleAct;
@@ -2515,6 +2576,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制默认猫身体
   private drawCatBody(ctx: CanvasRenderingContext2D, breath: number, purrShift: number): void {
     if (this.customSkin) {
       this.drawCustomCatBody(ctx, this.customSkin, breath, purrShift);
@@ -2868,6 +2930,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 获取耳机灯效颜色
   private getHeadphoneLedColors(): { ring: string; glow: string; mic: string } {
     const rgbMix = 0.5 + 0.5 * Math.sin(this.elapsed * 2.3 + this.typingEnergy * 2.0);
     const pulse = 0.88 + 0.12 * Math.sin(this.elapsed * 5.2) + this.typingEnergy * 0.14;
@@ -2882,6 +2945,7 @@ export class OkmCatEngine {
     };
   }
 
+  // 绘制耳机后半部分
   private drawHeadphonesBack(ctx: CanvasRenderingContext2D): void {
     const hs = Math.max(0, Math.min(1.18, this.headsetSpring.x));
     if (hs <= 0.015) return;
@@ -2942,6 +3006,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制耳机前半部分(耳罩/麦克风)
   private drawHeadphonesFront(ctx: CanvasRenderingContext2D): void {
     const hs = Math.max(0, Math.min(1.18, this.headsetSpring.x));
     if (hs <= 0.015) return;
@@ -3044,6 +3109,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制默认猫眼(睁眼/闭眼/情绪)
   private drawEyes(ctx: CanvasRenderingContext2D, cx: number, eyeY: number): void {
     const isRagdoll = this.catBreed === 'ragdoll';
     const nowEye = performance.now();
@@ -3202,6 +3268,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 绘制小猫面前的鼠标
   private drawMiniMouse(ctx: CanvasRenderingContext2D): void {
     const mx = this.mouseBaseX + this.mouseOffsetX;
     const my = this.mouseBaseY + this.mouseOffsetY + this.deskHopY * 1.35;
@@ -3331,6 +3398,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制 2D 键盘与键帽
   private drawKeyboard(ctx: CanvasRenderingContext2D): void {
     const layout = getKeyboardLayout(this.keyboardLayout);
     const isCatFacing = this.keyboardOrientation === 'cat';
@@ -3577,6 +3645,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制圆润猫手臂(拍键姿态)
   private drawPlumpCatArm(
     ctx: CanvasRenderingContext2D,
     side: 'left' | 'right',
@@ -3798,6 +3867,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制弯曲收拢的手臂
   private drawBentCurledArm(ctx: CanvasRenderingContext2D, paw: PawState, breath: number, alpha: number): void {
     const sh = this.getLiveShoulder(paw, breath);
     const cp = this.getLiveCurledPawPos(paw, breath);
@@ -3861,6 +3931,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制猫爪
   private drawPaw(ctx: CanvasRenderingContext2D, paw: PawState, breath: number): void {
     if (paw.idleWeight > 0.05) {
       ctx.save();
@@ -3959,6 +4030,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 绘制击键气泡层
   private drawKeyBubbles(ctx: CanvasRenderingContext2D): void {
     const now = performance.now();
 
@@ -4026,6 +4098,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 绘制鼠标键提示徽章
   private drawMouseBadges(ctx: CanvasRenderingContext2D): void {
     const now = performance.now();
     for (let i = 0; i < this.mouseBadges.length; i++) {
@@ -4076,6 +4149,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 绘制自定义皮肤的猫身体
   private drawCustomCatBody(
     ctx: CanvasRenderingContext2D,
     s: ResolvedSkin,
@@ -4519,6 +4593,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制自定义皮肤的眼睛
   private drawCustomEyes(ctx: CanvasRenderingContext2D, s: ResolvedSkin, cx: number, eyeY: number): void {
     const nowEye = performance.now();
     const slowBlinkVal =
@@ -4682,6 +4757,7 @@ export class OkmCatEngine {
     }
   }
 
+  // 绘制自定义皮肤的手臂
   private drawCustomPlumpArm(
     ctx: CanvasRenderingContext2D,
     s: ResolvedSkin,
@@ -4881,6 +4957,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制自定义皮肤的弯曲手臂
   private drawCustomBentArm(
     ctx: CanvasRenderingContext2D,
     s: ResolvedSkin,
@@ -4970,6 +5047,7 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  // 绘制自定义皮肤的腿部细节
   private drawCustomIdleLegDetails(
     ctx: CanvasRenderingContext2D,
     s: ResolvedSkin,
@@ -5018,6 +5096,7 @@ export class OkmCatEngine {
     ctx.stroke();
   }
 
+  // 圆角矩形路径工具
   private roundRect(
     ctx: CanvasRenderingContext2D,
     x: number,
@@ -5036,6 +5115,7 @@ export class OkmCatEngine {
     ctx.closePath();
   }
 
+  // 梯形路径工具
   private trapezoidPath(
     ctx: CanvasRenderingContext2D,
     topHalfW: number,

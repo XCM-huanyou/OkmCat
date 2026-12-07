@@ -90,6 +90,7 @@ interface SimpleLimb3D {
 
 const CAP_GEO = new THREE.SphereGeometry(1, 10, 8);
 
+// 创建一段干净的圆柱肢体网格(手臂/腿通用)
 function createCleanLimb(
   parent: THREE.Object3D,
   opts: {
@@ -120,6 +121,7 @@ function createCleanLimb(
   return {
     fill,
     caps,
+    // 每帧更新:姿态/情绪/尾巴/爪子/特效的全部动画状态机
     update(point, radius) {
       fill.update(point, radius);
       capTs.forEach((t, idx) => {
@@ -453,6 +455,7 @@ function createEyeShaderMaterial(side: -1 | 1): THREE.ShaderMaterial {
   });
 }
 
+// 创建电竞耳机用的渐变材质
 function createHeadsetMaterial(
   hexColor: string,
   specStrength = 0.22,
@@ -772,6 +775,7 @@ export class OkmCatEngine3D {
   private readonly tmpArmOff = new THREE.Vector3();
   private readonly tmpFxPos = new THREE.Vector3();
 
+  // 构造 3D 引擎:渲染器、相机、场景、猫体、键盘与全部子系统
   constructor(canvas: HTMLCanvasElement, options?: { embedded?: boolean }) {
     this.canvas = canvas;
     this.embedded = Boolean(options?.embedded);
@@ -1136,6 +1140,7 @@ export class OkmCatEngine3D {
     this.resize();
   }
 
+  // 构建毛线球模型(球体+缠绕线圈)
   private buildYarnBall(): void {
     const ballMat = this.yarnBallMat;
     const ringMat = this.yarnRingMat;
@@ -1162,6 +1167,7 @@ export class OkmCatEngine3D {
     this.scene.add(this.yarnGroup);
   }
 
+  // 构建电竞耳机模型(头梁、耳罩、麦克风)
   private buildGamingHeadset(): void {
     const shellMat = createHeadsetMaterial('#242934', 0.28, 0.28, '#8da4c9');
     const padMat = createHeadsetMaterial('#384050', 0.12, 0.16, '#7f8da6');
@@ -1334,6 +1340,7 @@ export class OkmCatEngine3D {
     return g;
   }
 
+  // 猫体轮廓在某高度的半径(用于贴合面部贴片)
   private radiusAtY(y: number): number {
     const cy = clamp(y, 0, BODY_H);
     const pts = this.outlineSamplePts;
@@ -1349,6 +1356,7 @@ export class OkmCatEngine3D {
     return pts[pts.length - 1].x;
   }
 
+  // 猫体表面在(x,y)处的前后深度(贴片贴合用)
   private surfaceZ(x: number, y: number): number {
     const ly = HEAD_CY + y;
     const R = Math.max(0.05, this.radiusAtY(ly));
@@ -1356,6 +1364,7 @@ export class OkmCatEngine3D {
     return R * Z_SCALE * Math.sqrt(Math.max(0, 1 - ux * ux));
   }
 
+  // 生成贴合猫脸曲面的贴片几何(眼睛/腮红等)
   private makeCurvedFacePatchGeo(
     cx: number,
     cy: number,
@@ -1378,10 +1387,12 @@ export class OkmCatEngine3D {
     return geo;
   }
 
+  // 脊柱弯曲权重(身体前倾时各高度受影响程度)
   private spineWeight(y: number): number {
     return smoothstep(0.14, 1.75, y) ** 1.45;
   }
 
+  // 下压权重(拍键时身体下沉形变)
   private sinkWeight(y: number): number {
     return smoothstep(0.18, BODY_H, y);
   }
@@ -1400,6 +1411,7 @@ export class OkmCatEngine3D {
       .applyMatrix4(this.catRoot.matrixWorld);
   }
 
+  // 把脊柱/呼吸/下压形变应用到猫体网格
   private deformCatBody(): void {
     this.furSystem.setBodyDeform(
       this.bend.x,
@@ -1412,6 +1424,7 @@ export class OkmCatEngine3D {
     );
   }
 
+  // 按身体形变放置头部与项圈位置
   private placeHeadAndCollar(): void {
     const wHead = this.spineWeight(HEAD_CY);
     const sHead = this.sinkWeight(HEAD_CY);
@@ -1439,6 +1452,7 @@ export class OkmCatEngine3D {
     this.bellGroup.rotation.set(-tx, 0, -tz);
   }
 
+  // 按窗口尺寸重设渲染尺寸与相机
   public resize(): void {
     const parent = this.canvas.parentElement;
     const w = Math.max(1, parent ? parent.clientWidth : this.canvas.clientWidth || 640);
@@ -1449,6 +1463,7 @@ export class OkmCatEngine3D {
     this.lastCamKey = '';
   }
 
+  // 启动渲染循环
   public start(): void {
     if (this.rafId !== null || this.idleTimer !== null) return;
     this.lastFrameMs = performance.now();
@@ -1457,6 +1472,7 @@ export class OkmCatEngine3D {
     this.rafId = requestAnimationFrame(this.renderFrame);
   }
 
+  // 停止渲染循环
   public stop(): void {
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
@@ -1469,6 +1485,7 @@ export class OkmCatEngine3D {
     this.isIdlePacing = false;
   }
 
+  // 设置游戏状态(联动耳机自动佩戴)
   public setGameActive(active: boolean): void {
     this.gameActive = Boolean(active);
   }
@@ -1552,6 +1569,7 @@ export class OkmCatEngine3D {
     }, sleepMs);
   };
 
+  // 应用猫种皮肤(配色、斑纹、眼睛、体型细节)
   public setCatSkin(skin: CatSkinConfig): void {
     this.currentSkin = skin;
     const p = resolveFurPalette3D(skin, this.renderStyle);
@@ -1585,6 +1603,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 切换渲染风格(3D 手办/2D 手绘质感)
   public setRenderStyle(style: RenderStyle3D): void {
     this.renderStyle = style;
     const is3d = style === '3d' ? 1 : 0;
@@ -1596,6 +1615,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 更换毛线项圈颜色
   public setCollar(id: CollarColorId): void {
     this.collarId = id;
     if (id === 'none') {
@@ -1607,6 +1627,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 戴上/摘下电竞耳机
   public setHeadphones(active: boolean): void {
     const next = Boolean(active);
     if (next !== this.headsetOn) {
@@ -1618,6 +1639,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 设置键盘配列与朝向
   public setKeyboardConfig(layout: KeyboardLayoutId, orient: KeyboardOrientation): void {
     this.desk.rebuildBoard(layout, orient);
     this.paws.L.keyId = null;
@@ -1625,6 +1647,7 @@ export class OkmCatEngine3D {
     this.tailTap.keyId = null;
   }
 
+  // 设置尾巴拍键模式与负责的按键
   public setTailKeyConfig(mode: TailKeyMode, keyIds: readonly string[]): void {
     this.tailKeyMode =
       mode === 'custom' || mode === 'edge' || mode === 'off' ? mode : 'smart';
@@ -1637,25 +1660,30 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 设置整体缩放比例
   public setRenderScale(scale: number): void {
     this.renderScale = clamp(scale, 0.2, 2.0);
     this.lastCamKey = '';
   }
 
+  // 设置顶部预留高度(钢琴面板占位时猫下移)
   public setTopReserved(px: number): void {
     this.topReservedPx = Math.max(0, px);
     this.lastCamKey = '';
   }
 
+  // 设置 3D 键盘主题色(跟随猫种)
   public setKeyboardTheme(deepHex: string, tintHex: string): void {
     this.desk.setTheme(deepHex, tintHex);
   }
 
+  // 设置毛线球颜色(跟随项圈)
   public setYarnTheme(deepHex: string, tintHex: string): void {
     this.yarnBallMat.color.set(tintHex).lerp(new THREE.Color(deepHex), 0.35);
     this.yarnRingMat.color.set(deepHex).multiplyScalar(0.85);
   }
 
+  // 演奏模式音频优先:降渲染分辨率与帧率保音质
   public setAudioPriority(on: boolean): void {
     if (this.audioPriority === on) return;
     this.audioPriority = on;
@@ -1663,6 +1691,7 @@ export class OkmCatEngine3D {
     this.resize();
   }
 
+  // 隐私模式下检测到输入(身体轻微起伏反馈)
   public onPrivacyTyping(): void {
     if (this.privacyMode) {
       this.sSquash.kick(0.22);
@@ -1670,6 +1699,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 获取睡眠状态(是否睡着/入睡进度/空闲秒数)
   public getSleepStatus(): { asleep: boolean; sleepAmt: number; idleSec: number; sleepAfterSec: number } {
     return {
       asleep: this.asleep,
@@ -1679,6 +1709,7 @@ export class OkmCatEngine3D {
     };
   }
 
+  // 设置隐私防偷窥模式(闭眼捂眼)
   public setPrivacyMode(active: boolean): void {
     this.privacyMode = active;
     if (active) {
@@ -1691,12 +1722,14 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 增加观察轨道角度(拖拽旋转视角)
   public addOrbitDelta(dAzDeg: number, dElDeg: number): void {
     this.orbitAzimuthTarget = clamp(this.orbitAzimuthTarget + dAzDeg, -165, 165);
     this.orbitElevTarget = clamp(this.orbitElevTarget + dElDeg, 6, 58);
     this.wakeRendering();
   }
 
+  // 复位观察视角到正面
   public resetOrbit(): void {
     this.orbitAzimuthTarget = 0;
     this.orbitElevTarget = 24.5;
@@ -1712,6 +1745,7 @@ export class OkmCatEngine3D {
     this.sEars.kick(2.2);
   }
 
+  // 播放喂食动画(探头张嘴+爱心)
   public triggerFeedDemo(): void {
     this.triggerCuriousDemo(2.4);
     this.sSquash.kick(0.3);
@@ -1719,6 +1753,7 @@ export class OkmCatEngine3D {
     this.wakeRendering();
   }
 
+  // 生成一串爱心飘出特效
   private spawnHeartsBurst(): void {
     const bx = this.catRoot.position.x;
     const by = this.catRoot.position.y + 2.25;
@@ -1735,6 +1770,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 触发生气演示(飞机耳+甩尾)
   public triggerCrossDemo(): void {
     this.wake();
     this.curiousUntil = -100;
@@ -1746,6 +1782,7 @@ export class OkmCatEngine3D {
     this.thumpPhase = 0;
   }
 
+  // 触发睡眠演示
   public triggerSleepDemo(): void {
     this.isCross = false;
     this.annoy = 0;
@@ -1756,6 +1793,7 @@ export class OkmCatEngine3D {
     this.nextZ = this.elapsed + 0.45;
   }
 
+  // 触发尾巴拍键演示
   public triggerTailPatDemo(): void {
     this.wake();
     this.isCross = false;
@@ -1766,6 +1804,7 @@ export class OkmCatEngine3D {
     }, 180);
   }
 
+  // 全局按键按下:猫爪/尾巴拍向对应键,记录连击与统计
   public onKeyDown(vk: number, repeat = false): void {
     if (this.privacyMode) {
       if (!repeat) {
@@ -1818,6 +1857,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 全局按键抬起:释放对应猫爪
   public onKeyUp(vk: number): void {
     const k = this.desk.resolveKey(vk);
     if (!k) return;
@@ -1832,6 +1872,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 全局鼠标移动:转头注视/好奇判定/摸头检测
   public onGlobalMouseMove(nx: number, ny: number): void {
     const moveDelta = Math.hypot(nx - this.lastMouseNX, ny - this.lastMouseNY);
     const jitterThreshold = this.asleep || this.sleepAmt > 0.35 ? 0.006 : 0.0028;
@@ -1864,6 +1905,7 @@ export class OkmCatEngine3D {
     this.paws.L.lastActive = this.elapsed;
   }
 
+  // 窗口内光标位置(用于摸头命中与视线)
   public onWindowCursor(relX: number, relY: number, overCat: boolean): void {
     const delta = Math.hypot(relX - this.lastCursorRelX, relY - this.lastCursorRelY);
     this.lastCursorRelX = relX;
@@ -1881,6 +1923,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 鼠标按下:记录并可能触发拍击/拖拽
   public onMouseDown(btn: string): void {
     this.wake();
     this.lastMouse = this.elapsed;
@@ -1891,11 +1934,13 @@ export class OkmCatEngine3D {
     this.sSquash.kick(0.24);
   }
 
+  // 鼠标抬起
   public onMouseUp(btn: string): void {
     if (btn === 'left') this.leftMouseDown = false;
     if (btn === 'right') this.rightMouseDown = false;
   }
 
+  // 滚轮:尾巴卷动鼠标滚轮动画
   public onMouseWheel(): void {
     this.wake();
     this.lastMouse = this.elapsed;
@@ -1903,6 +1948,7 @@ export class OkmCatEngine3D {
     this.desk.pulseScrollWheel();
   }
 
+  // 窗口指针移动:抚摸判定与视线跟随
   public onPointerMove(
     clientX: number,
     clientY: number,
@@ -1954,6 +2000,7 @@ export class OkmCatEngine3D {
     return overHead;
   }
 
+  // 获取当前状态摘要(调试面板用)
   public getStateSummary(): {
     mood: string;
     orbitAz: number;
@@ -1981,6 +2028,7 @@ export class OkmCatEngine3D {
     };
   }
 
+  // 从空闲降帧中唤醒渲染
   private wakeRendering(): void {
     if (this.idleTimer === null || !this.isIdlePacing) return;
     window.clearTimeout(this.idleTimer);
@@ -1989,6 +2037,7 @@ export class OkmCatEngine3D {
     this.rafId = requestAnimationFrame(this.renderFrame);
   }
 
+  // 记录输入活动并重置睡眠计时
   private wake(): void {
     this.lastInput = this.elapsed;
     this.wakeRendering();
@@ -1999,6 +2048,7 @@ export class OkmCatEngine3D {
     }
   }
 
+  // 判断鼠标是否正在被操作
   private isMousing(): boolean {
     return (
       !this.privacyMode &&
@@ -2007,11 +2057,13 @@ export class OkmCatEngine3D {
     );
   }
 
+  // 累积烦躁值(快速连击逗猫会生气)
   private pokeAnnoy(amount: number): void {
     this.annoy = Math.min(1, this.annoy + amount);
     this.lastPoke = this.elapsed;
   }
 
+  // 让尾巴拍向指定按键
   private triggerTailKey(keyId: string, bubbleLabel: string): void {
     this.tailTap.keyId = keyId;
     this.tailTap.from = this.tailTap.reach;
@@ -2029,6 +2081,7 @@ export class OkmCatEngine3D {
     }, 170);
   }
 
+  // 在按键处弹出键名气泡
   private spawnKeyPopup(keyId: string, label: string, side: -1 | 1): void {
     const clean = label.length > 6 ? label.slice(0, 6) : label;
     const { tex, aspect } = getPopupTexture(clean);
@@ -2071,6 +2124,7 @@ export class OkmCatEngine3D {
     this.fxList.push({ sprite, kind, vel, t0: this.elapsed, dur, size, baseX: pos.x });
   }
 
+  // 生成拍键冲击波特效
   private spawnSlamFx(): void {
     this.lastSlam = this.elapsed;
     this.sDeskHop.kick(0.70);
