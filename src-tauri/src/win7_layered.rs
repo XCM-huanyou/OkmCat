@@ -61,6 +61,7 @@ struct Win7LayeredHub {
 
 static HUB: OnceLock<Win7LayeredHub> = OnceLock::new();
 
+// 获取 Win7 分层窗口全局中心
 fn hub() -> &'static Win7LayeredHub {
     HUB.get_or_init(|| Win7LayeredHub {
         hwnd: AtomicIsize::new(0),
@@ -83,6 +84,7 @@ fn hub() -> &'static Win7LayeredHub {
     })
 }
 
+// RGBA 转预乘 BGRA(分层窗口像素格式)
 pub fn rgba_to_premultiplied_bgra(rgba: &[u8], out_bgra: &mut [u8]) {
     debug_assert_eq!(rgba.len(), out_bgra.len());
     debug_assert_eq!(rgba.len() % 4, 0);
@@ -118,6 +120,7 @@ struct DibPresenter {
 }
 
 impl DibPresenter {
+    // 创建 DIB 呈现器
     fn new() -> Self {
         Self {
             hdc_mem: std::ptr::null_mut(),
@@ -129,6 +132,7 @@ impl DibPresenter {
         }
     }
 
+    // 释放 DIB 资源
     fn release(&mut self) {
         unsafe {
             if !self.hdc_mem.is_null() {
@@ -152,6 +156,7 @@ impl DibPresenter {
         self.height = 0;
     }
 
+    // 确保 DIB 缓冲区尺寸匹配
     fn ensure_size(&mut self, w: u32, h: u32) -> bool {
         if w == 0 || h == 0 || w > 4096 || h > 4096 {
             return false;
@@ -223,6 +228,7 @@ impl DibPresenter {
         }
     }
 
+    // 把一帧像素呈现到分层窗口(ULW Alpha)
     fn present(&mut self, hwnd: HWND, w: u32, h: u32, bgra: &[u8]) -> bool {
         let Some(expected) = (w as usize)
             .checked_mul(h as usize)
@@ -271,6 +277,7 @@ impl DibPresenter {
 }
 
 impl Drop for DibPresenter {
+    // 析构释放
     fn drop(&mut self) {
         self.release();
     }
@@ -280,6 +287,7 @@ thread_local! {
     static PRESENTER: RefCell<DibPresenter> = RefCell::new(DibPresenter::new());
 }
 
+// 在窗口线程呈现最新帧
 fn present_latest_on_thread(hwnd: HWND) {
     let h = hub();
     h.present_queued.store(false, Ordering::Release);
@@ -312,6 +320,7 @@ fn present_latest_on_thread(hwnd: HWND) {
     }
 }
 
+// 判断当前是否需要交互(非穿透)
 fn is_interactive_now() -> bool {
     let h = hub();
     if let Some(app) = h.app.lock().unwrap().as_ref() {
@@ -324,6 +333,7 @@ fn is_interactive_now() -> bool {
     true
 }
 
+// 持久化窗口位置
 fn persist_hwnd_position(hwnd: HWND) {
     let mut rc = RECT {
         left: 0,
@@ -538,6 +548,7 @@ unsafe extern "system" fn ulw_wnd_proc(
     }
 }
 
+// 初始化 Win7 分层窗口(逐像素透明兼容模式)
 pub fn init(app: AppHandle, x: i32, y: i32, w: u32, h: u32, always_on_top: bool) {
     let hub_ref = hub();
     *hub_ref.app.lock().unwrap() = Some(app);
@@ -617,6 +628,7 @@ pub fn init(app: AppHandle, x: i32, y: i32, w: u32, h: u32, always_on_top: bool)
     let _ = ready_rx.recv_timeout(std::time::Duration::from_secs(3));
 }
 
+// 提交一帧 RGBA 像素(前端渲染结果)
 pub fn submit_rgba_frame(w: u32, h: u32, rgba: &[u8]) {
     if w == 0 || h == 0 || w > 4096 || h > 4096 {
         return;
@@ -651,6 +663,7 @@ pub fn submit_rgba_frame(w: u32, h: u32, rgba: &[u8]) {
     }
 }
 
+// 获取分层窗口句柄
 pub fn hwnd() -> Option<HWND> {
     let raw = hub().hwnd.load(Ordering::Acquire);
     if raw != 0 {
@@ -660,6 +673,7 @@ pub fn hwnd() -> Option<HWND> {
     }
 }
 
+// 查询可见性
 pub fn is_visible() -> bool {
     let hub_ref = hub();
     if let Some(h) = hwnd() {
@@ -669,6 +683,7 @@ pub fn is_visible() -> bool {
     }
 }
 
+// 设置可见性
 pub fn set_visible(visible: bool) {
     hub().visible.store(visible, Ordering::Relaxed);
     if let Some(h) = hwnd() {
@@ -678,6 +693,7 @@ pub fn set_visible(visible: bool) {
     }
 }
 
+// 设置窗口位置
 pub fn set_position(x: i32, y: i32) {
     if let Some(h) = hwnd() {
         unsafe {
@@ -686,6 +702,7 @@ pub fn set_position(x: i32, y: i32) {
     }
 }
 
+// 设置置顶
 pub fn set_always_on_top(on_top: bool) {
     hub().always_on_top.store(on_top, Ordering::Relaxed);
     if let Some(h) = hwnd() {
@@ -695,6 +712,7 @@ pub fn set_always_on_top(on_top: bool) {
     }
 }
 
+// 设置鼠标穿透
 pub fn set_click_through(ignore: bool) {
     hub().click_through.store(ignore, Ordering::Relaxed);
     if let Some(h) = hwnd() {
@@ -704,24 +722,29 @@ pub fn set_click_through(ignore: bool) {
     }
 }
 
+// 查询鼠标穿透状态
 pub fn is_click_through() -> Option<bool> {
     let h = hwnd()?;
     let ex = unsafe { GetWindowLongPtrW(h, GWL_EXSTYLE) };
     Some((ex & (WS_EX_TRANSPARENT as isize)) != 0)
 }
 
+// 标记光标是否在猫身上
 pub fn set_over_cat(over: bool) {
     hub().over_cat.store(over, Ordering::Relaxed);
 }
 
+// 设置覆盖层激活状态
 pub fn set_overlay_active(active: bool) {
     hub().overlay_active.store(active, Ordering::Relaxed);
 }
 
+// 查询覆盖层激活状态
 pub fn is_overlay_active() -> bool {
     hub().overlay_active.load(Ordering::Relaxed)
 }
 
+// 重新断言置顶(防被抢)
 pub fn reassert_topmost() {
     if let Some(h) = hwnd() {
         unsafe {
@@ -730,6 +753,7 @@ pub fn reassert_topmost() {
     }
 }
 
+// 关闭分层窗口
 pub fn shutdown() {
     if let Some(h) = hwnd() {
         unsafe {
@@ -738,6 +762,7 @@ pub fn shutdown() {
     }
 }
 
+// 获取窗口矩形
 pub fn get_rect() -> Option<(i32, i32, i32, i32)> {
     let h = hwnd()?;
     let mut rc = RECT {
@@ -760,6 +785,7 @@ mod tests {
     use super::*;
 
     #[test]
+    // 测试:像素格式转换正确性
     fn premultiplies_straight_rgba_to_bgra_accurately() {
         let rgba: [u8; 16] = [
             255, 128, 64, 0,
@@ -777,6 +803,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:DIB 呈现真实窗口
     fn dib_presenter_updates_real_win32_layered_window_with_ulw_alpha() {
         let class_name: Vec<u16> = "STATIC\0".encode_utf16().collect();
         let title: Vec<u16> = "OkmCatULWUnitTest\0".encode_utf16().collect();

@@ -12,6 +12,7 @@ use tauri::{AppHandle, Emitter};
 
 static GAME_ACTIVE: AtomicBool = AtomicBool::new(false);
 
+// 查询当前是否检测到游戏运行
 pub fn is_game_active() -> bool {
     GAME_ACTIVE.load(Ordering::Relaxed)
 }
@@ -248,6 +249,7 @@ const NON_GAME_HELPER_WORDS: &[&str] = &[
     "patcher",
 ];
 
+// 清洗游戏显示名(去扩展名/修饰)
 fn clean_display_name(exe_name: &str, window_title: &str) -> String {
     let title = window_title.trim();
     if !title.is_empty() && title.chars().count() <= 48 {
@@ -259,6 +261,7 @@ fn clean_display_name(exe_name: &str, window_title: &str) -> String {
         .to_string()
 }
 
+// Windows:按进程与窗口标题识别游戏
 pub fn classify_windows_foreground(
     exe_path: &str,
     window_title: &str,
@@ -308,6 +311,7 @@ pub fn classify_windows_foreground(
 }
 
 #[cfg(any(target_os = "macos", test))]
+// macOS:按 Bundle ID 识别游戏
 pub fn classify_macos_foreground(bundle_id: &str, app_name: &str) -> Option<String> {
     let bid = bundle_id.trim().to_ascii_lowercase();
     let name = app_name.trim();
@@ -369,6 +373,7 @@ pub fn classify_macos_foreground(bundle_id: &str, app_name: &str) -> Option<Stri
     None
 }
 
+// 启动前台游戏检测线程(自动戴耳机联动)
 pub fn start_game_detection_watcher(
     app: AppHandle,
     _settings: Arc<Mutex<AppSettings>>,
@@ -466,6 +471,7 @@ mod win_impl {
         last_result: Option<String>,
     }
 
+    // 带缓存的前台游戏检测
     pub fn detect_foreground_game_cached(cache: &mut ForegroundCache) -> Option<String> {
         unsafe {
             let fg = GetForegroundWindow();
@@ -537,6 +543,7 @@ mod mac_impl {
     use objc2::runtime::{AnyClass, AnyObject};
     use objc2_foundation::NSString;
 
+    // 检测当前前台是否为游戏
     pub fn detect_foreground_game() -> Option<String> {
         unsafe {
             let cls = AnyClass::get(c"NSWorkspace")?;
@@ -570,6 +577,7 @@ mod tests {
     use super::{classify_macos_foreground, classify_windows_foreground};
 
     #[test]
+    // 测试:识别常见游戏与引擎路径
     fn recognizes_known_games_and_engine_paths() {
         assert_eq!(
             classify_windows_foreground(r"C:\Riot Games\VALORANT\live\ShooterGame\Binaries\Win64\VALORANT-Win64-Shipping.exe", "VALORANT  ", false).as_deref(),
@@ -597,6 +605,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:排除浏览器/播放器/办公软件
     fn rejects_browsers_video_players_office_and_launchers() {
         assert!(classify_windows_foreground(r"C:\Program Files\Google\Chrome\Application\chrome.exe", "YouTube", true).is_none());
         assert!(classify_windows_foreground(r"C:\Program Files\VideoLAN\VLC\vlc.exe", "Movie.mp4", true).is_none());

@@ -37,6 +37,7 @@ struct Display {
 
 struct DisplayMenu(Submenu<tauri::Wry>);
 
+// 枚举 macOS 显示器
 fn displays(mtm: MainThreadMarker) -> Vec<Display> {
     NSScreen::screens(mtm)
         .iter()
@@ -61,12 +62,14 @@ fn displays(mtm: MainThreadMarker) -> Vec<Display> {
         .collect()
 }
 
+// 选择目标显示器
 fn target_display<'a>(displays: &'a [Display], preferred: Option<&str>) -> Option<&'a Display> {
     preferred
         .and_then(|id| displays.iter().find(|display| display.id == id))
         .or_else(|| displays.first())
 }
 
+// 获取原生 NSWindow 并执行闭包
 fn with_native_window<T>(
     window: &WebviewWindow,
     action: impl FnOnce(MainThreadMarker, &NSWindow) -> T,
@@ -77,6 +80,7 @@ fn with_native_window<T>(
     Some(action(mtm, native))
 }
 
+// 计算右下角窗口 frame
 fn bottom_right_frame(visible: NSRect, size: NSSize) -> NSRect {
     const RIGHT_MARGIN: f64 = 28.0;
     const BOTTOM_MARGIN: f64 = 16.0;
@@ -90,6 +94,7 @@ fn bottom_right_frame(visible: NSRect, size: NSSize) -> NSRect {
     )
 }
 
+// 摆放窗口到指定显示器右下角
 pub fn place(window: &WebviewWindow, preferred: Option<&str>) -> bool {
     with_native_window(window, |mtm, native| {
         let connected = displays(mtm);
@@ -103,6 +108,7 @@ pub fn place(window: &WebviewWindow, preferred: Option<&str>) -> bool {
     .unwrap_or(false)
 }
 
+// 保持锚点调整尺寸
 pub fn resize_pinned(window: &WebviewWindow, width: f64, height: f64) {
     let window = window.clone();
     let _ = window.clone().run_on_main_thread(move || {
@@ -131,6 +137,7 @@ pub fn resize_pinned(window: &WebviewWindow, width: f64, height: f64) {
     });
 }
 
+// 判断窗口是否在某显示器角落
 pub fn is_at_display_corner(window: &WebviewWindow, preferred: &str) -> bool {
     with_native_window(window, |mtm, native| {
         let connected = displays(mtm);
@@ -144,6 +151,7 @@ pub fn is_at_display_corner(window: &WebviewWindow, preferred: &str) -> bool {
     .unwrap_or(true)
 }
 
+// 配置全屏空间行为与置顶
 pub fn configure_fullscreen(window: &WebviewWindow, always_on_top: bool) {
     let window = window.clone();
     let _ = window.clone().run_on_main_thread(move || {
@@ -174,6 +182,7 @@ pub fn configure_fullscreen(window: &WebviewWindow, always_on_top: bool) {
     });
 }
 
+// 创建显示器选择菜单
 pub fn create_display_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     let menu = Submenu::with_id(app, "mac_display_menu", "选择显示器", true)?;
     app.manage(DisplayMenu(menu.clone()));
@@ -195,6 +204,7 @@ pub fn create_display_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>
     Ok(menu)
 }
 
+// 刷新显示器菜单
 pub fn refresh_menu(app: &AppHandle) -> tauri::Result<()> {
     let Some(menu) = app.try_state::<DisplayMenu>() else {
         return Ok(());
@@ -244,6 +254,7 @@ pub fn refresh_menu(app: &AppHandle) -> tauri::Result<()> {
     menu.0.append(&free)
 }
 
+// 恢复记忆中的窗口位置
 pub fn restore_pinned_position(app: &AppHandle) {
     let preferred = app
         .state::<AppState>()
@@ -259,6 +270,7 @@ pub fn restore_pinned_position(app: &AppHandle) {
     }
 }
 
+// 处理显示器菜单点击
 pub fn handle_display_menu(app: &AppHandle, item_id: &str) {
     let preferred = match item_id.strip_prefix(DISPLAY_ITEM_PREFIX) {
         Some(id) => Some(id.to_owned()),
@@ -294,6 +306,7 @@ mod tests {
     use super::*;
 
     #[test]
+    // 测试:角落坐标计算
     fn corners_use_global_appkit_coordinates() {
         let visible = NSRect::new(NSPoint::new(-2304.0, 120.0), NSSize::new(2304.0, 1250.0));
         let frame = bottom_right_frame(visible, NSSize::new(260.0, 410.0));
@@ -301,6 +314,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:显示器断开回退
     fn disconnected_preference_falls_back_to_primary() {
         let screen = |id: &str| Display {
             id: id.to_owned(),

@@ -15,6 +15,7 @@ pub const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 static LATEST_UPDATE_CACHE: OnceLock<Mutex<Option<UpdateInfo>>> = OnceLock::new();
 
+// 获取缓存的更新信息
 pub fn get_cached_update_info() -> Option<UpdateInfo> {
     LATEST_UPDATE_CACHE
         .get_or_init(|| Mutex::new(None))
@@ -23,6 +24,7 @@ pub fn get_cached_update_info() -> Option<UpdateInfo> {
         .and_then(|guard| guard.clone())
 }
 
+// 缓存更新信息到磁盘
 fn store_cached_update_info(info: &UpdateInfo) {
     if let Ok(mut guard) = LATEST_UPDATE_CACHE.get_or_init(|| Mutex::new(None)).lock() {
         *guard = Some(info.clone());
@@ -69,6 +71,7 @@ struct GhAsset {
     digest: Option<String>,
 }
 
+// 解析语义化版本号为三元组
 pub fn parse_semver(raw: &str) -> (u64, u64, u64) {
     let clean = raw.trim().trim_start_matches(['v', 'V']);
     let main = clean.split('-').next().unwrap_or(clean);
@@ -79,10 +82,12 @@ pub fn parse_semver(raw: &str) -> (u64, u64, u64) {
     (major, minor, patch)
 }
 
+// 比较版本号判断是否有新版
 pub fn is_newer_version(latest: &str, current: &str) -> bool {
     parse_semver(latest) > parse_semver(current)
 }
 
+// 从 digest 字段提取 SHA256 校验值
 fn extract_sha256(digest: &Option<String>) -> Option<String> {
     let raw = digest.as_deref()?.trim();
     let hex = raw.strip_prefix("sha256:").unwrap_or(raw).trim().to_ascii_lowercase();
@@ -93,6 +98,7 @@ fn extract_sha256(digest: &Option<String>) -> Option<String> {
     }
 }
 
+// 检测当前安装形态(安装版/便携版)
 fn detect_install_kind() -> &'static str {
     #[cfg(all(windows, feature = "win7"))]
     {
@@ -126,6 +132,7 @@ fn detect_install_kind() -> &'static str {
     }
 }
 
+// 按平台与安装形态选择匹配的更新资产
 fn select_asset<'a>(assets: &'a [GhAsset], install_kind: &str) -> Option<&'a GhAsset> {
     let want_108 = cfg!(feature = "layout-108");
     match install_kind {
@@ -202,6 +209,7 @@ fn select_asset<'a>(assets: &'a [GhAsset], install_kind: &str) -> Option<&'a GhA
     }
 }
 
+// 提取更新日志摘要
 fn summarize_notes(body: Option<&str>) -> String {
     let Some(raw) = body else {
         return String::new();
@@ -218,6 +226,7 @@ fn summarize_notes(body: Option<&str>) -> String {
 }
 
 #[cfg(any(windows, test))]
+// 解析 HTTP(S) URL 为组件
 fn parse_http_url(url: &str) -> Result<(bool, String, u16, String), String> {
     let (is_https, rest) = if let Some(r) = url.strip_prefix("https://") {
         (true, r)
@@ -276,6 +285,7 @@ impl Sha256 {
         0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
     ];
 
+    // 创建 SHA256 计算器
     fn new() -> Self {
         Self {
             state: [
@@ -288,6 +298,7 @@ impl Sha256 {
         }
     }
 
+    // SHA256 压缩函数(纯 Rust 实现)
     fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
         let mut w = [0u32; 64];
         for i in 0..16 {
@@ -340,6 +351,7 @@ impl Sha256 {
         state[7] = state[7].wrapping_add(h);
     }
 
+    // SHA256 输入数据更新
     fn update(&mut self, mut data: &[u8]) {
         self.total_bytes = self.total_bytes.wrapping_add(data.len() as u64);
         if self.buf_len > 0 {
@@ -365,6 +377,7 @@ impl Sha256 {
         }
     }
 
+    // SHA256 输出十六进制摘要
     fn finish_hex(mut self) -> String {
         let bit_len = self.total_bytes.wrapping_mul(8);
         self.buf[self.buf_len] = 0x80;
@@ -416,10 +429,12 @@ mod winhttp_client {
         }
     }
 
+    // 字符串转宽字符(Win32)
     fn to_wide(s: &str) -> Vec<u16> {
         s.encode_utf16().chain(std::iter::once(0)).collect()
     }
 
+    // Windows:WinHTTP 打开下载流
     pub fn get_stream(
         url: &str,
         user_agent: &str,
@@ -584,6 +599,7 @@ mod winhttp_client {
 }
 
 #[cfg(windows)]
+// 拉取 JSON(各平台原生 HTTP 实现)
 fn fetch_json_from_url(url: &str, accept: Option<&str>, timeout_ms: i32) -> Result<String, String> {
     let ua = format!("OkmCat/{}", CURRENT_VERSION);
     let mut body = Vec::with_capacity(8192);
@@ -603,6 +619,7 @@ fn fetch_json_from_url(url: &str, accept: Option<&str>, timeout_ms: i32) -> Resu
 }
 
 #[cfg(windows)]
+// 拉取最新 Release 元数据
 fn fetch_latest_release_json() -> Result<String, String> {
     if let Ok(text) = fetch_json_from_url(QIANYI_API_LATEST, Some("Accept: application/json\r\n"), 8_000) {
         if serde_json::from_str::<GhRelease>(&text).is_ok() {
@@ -667,6 +684,7 @@ fn fetch_latest_release_json() -> Result<String, String> {
     fetch_json_from_url(REPO_API_LATEST, "Accept: application/vnd.github+json", "10", "20")
 }
 
+// 检查最新版本并组装更新信息
 pub fn check_latest_update() -> Result<UpdateInfo, String> {
     let raw_json = fetch_latest_release_json()?;
     let rel: GhRelease = serde_json::from_str(&raw_json)
@@ -699,6 +717,7 @@ pub fn check_latest_update() -> Result<UpdateInfo, String> {
     Ok(info)
 }
 
+// 向前端广播更新进度事件
 fn emit_progress(app: &AppHandle, stage: &str, message: impl Into<String>, info: Option<UpdateInfo>) {
     let _ = app.emit(
         "okm-update-status",
@@ -710,6 +729,7 @@ fn emit_progress(app: &AppHandle, stage: &str, message: impl Into<String>, info:
     );
 }
 
+// 在系统浏览器打开链接
 pub fn open_url_in_browser(url: &str) {
     #[cfg(windows)]
     {
@@ -741,6 +761,7 @@ pub fn open_url_in_browser(url: &str) {
 }
 
 #[cfg(windows)]
+// 下载更新包并校验 SHA256
 fn download_and_verify_windows(url: &str, dest: &PathBuf, expected_sha256: Option<&str>) -> Result<(), String> {
     use std::io::Write;
 
@@ -792,6 +813,7 @@ fn download_and_verify_windows(url: &str, dest: &PathBuf, expected_sha256: Optio
 }
 
 #[cfg(windows)]
+// Windows:静默安装更新并重启
 fn install_windows_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), String> {
     use std::process::Command;
 
@@ -890,6 +912,7 @@ fn install_windows_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), Stri
 }
 
 #[cfg(target_os = "macos")]
+// macOS:定位当前 .app 包路径
 fn find_current_macos_app_bundle() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     for ancestor in exe.ancestors() {
@@ -901,6 +924,7 @@ fn find_current_macos_app_bundle() -> Option<PathBuf> {
 }
 
 #[cfg(target_os = "macos")]
+// macOS:解压替换 .app 并重启
 fn install_macos_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), String> {
     use std::process::Command;
 
@@ -1049,6 +1073,7 @@ fn install_macos_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), String
     Ok(())
 }
 
+// 执行更新安装(按平台分发)
 pub fn perform_update_install(app: &AppHandle, info: UpdateInfo) -> Result<(), String> {
     if !info.has_update {
         emit_progress(
@@ -1084,6 +1109,7 @@ pub fn perform_update_install(app: &AppHandle, info: UpdateInfo) -> Result<(), S
     }
 }
 
+// 启动后台定时更新检查
 pub fn start_background_update_checker(app: AppHandle) {
     std::thread::spawn(move || {
         std::thread::sleep(std::time::Duration::from_secs(8));
@@ -1108,6 +1134,7 @@ mod tests {
     use super::*;
 
     #[test]
+    // 测试:版本比较
     fn semver_comparison_works() {
         assert!(is_newer_version("4.4.0", "4.3.0"));
         assert!(is_newer_version("v4.10.0", "4.4.0"));
@@ -1117,6 +1144,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:SHA256 提取校验
     fn sha256_extraction_validates_hex() {
         let valid = Some("sha256:05c1be2c444f5303770f6d59e216bc0ed7b69321fc44368e4ec231405570f950".to_string());
         assert_eq!(
@@ -1127,6 +1155,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:镜像源 JSON 解析
     fn qianyi_mirror_latest_json_parses_assets_and_digest() {
         let sample = r#"{
             "tag_name": "v9.9.9",
@@ -1160,6 +1189,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:SHA256 符合 NIST 向量
     fn pure_rust_sha256_matches_nist_vectors() {
         let h_empty = Sha256::new();
         assert_eq!(
@@ -1182,6 +1212,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:URL 解析
     fn http_url_parser_handles_github_endpoints() {
         let (https, host, port, path) =
             parse_http_url("https://api.github.com/repos/XCM-huanyou/OkmCat/releases/latest").unwrap();
@@ -1200,6 +1231,7 @@ mod tests {
 
     #[test]
     #[ignore = "requires live internet access to GitHub API"]
+    // 测试:真实网络检查更新
     fn live_check_latest_update_uses_native_http() {
         let info = check_latest_update().expect("native WinHTTP release check should succeed");
         assert!(!info.latest_version.is_empty());

@@ -34,6 +34,7 @@ pub struct Placement {
 
 struct DisplayMenu(Submenu<tauri::Wry>);
 
+// 解码 Win32 宽字符串
 fn decode_windows_string(value: &[u16]) -> String {
     let end = value
         .iter()
@@ -42,6 +43,7 @@ fn decode_windows_string(value: &[u16]) -> String {
     String::from_utf16_lossy(&value[..end])
 }
 
+// 生成显示器唯一标识
 fn display_identity(name: &str) -> (String, String) {
     let device_name: Vec<u16> = name.encode_utf16().chain([0]).collect();
     let mut target: DISPLAY_DEVICEW = unsafe { std::mem::zeroed() };
@@ -64,6 +66,7 @@ fn display_identity(name: &str) -> (String, String) {
     (id, label)
 }
 
+// 枚举已连接显示器
 fn connected_displays(window: &WebviewWindow) -> Vec<Display> {
     let primary = window.primary_monitor().ok().flatten();
     let mut displays: Vec<_> = window
@@ -94,12 +97,14 @@ fn connected_displays(window: &WebviewWindow) -> Vec<Display> {
     displays
 }
 
+// 按偏好选择目标显示器(缺省主屏)
 fn target_display<'a>(displays: &'a [Display], preferred: Option<&str>) -> Option<&'a Display> {
     preferred
         .and_then(|id| displays.iter().find(|display| display.id == id))
         .or_else(|| displays.first())
 }
 
+// 计算显示器右下角摆放位置
 fn bottom_right(display: &Display, width: f64, height: f64) -> Placement {
     let scale = display.scale_factor;
     let size = PhysicalSize::new(
@@ -124,6 +129,7 @@ fn bottom_right(display: &Display, width: f64, height: f64) -> Placement {
     }
 }
 
+// 计算宠物窗口摆放(含 DPI 与工作区)
 fn placement(
     displays: &[Display],
     preferred: Option<&str>,
@@ -137,6 +143,7 @@ fn placement(
     ))
 }
 
+// 计算初始摆放(启动时)
 pub fn initial_placement(window: &WebviewWindow, settings: &AppSettings) -> Option<Placement> {
     let preferred = settings.windows_display_id.as_deref();
     if preferred.is_none() && settings.x.is_some() && settings.y.is_some() {
@@ -145,6 +152,7 @@ pub fn initial_placement(window: &WebviewWindow, settings: &AppSettings) -> Opti
     placement(&connected_displays(window), preferred, settings)
 }
 
+// 应用窗口摆放
 fn apply(window: &WebviewWindow, target: Placement) -> tauri::Result<()> {
     if win_needs_win7_ulw() {
         window.set_size(target.size)?;
@@ -159,6 +167,7 @@ fn apply(window: &WebviewWindow, target: Placement) -> tauri::Result<()> {
     Ok(())
 }
 
+// 保持锚点调整窗口尺寸
 pub fn resize_pinned(
     window: &WebviewWindow,
     preferred: &str,
@@ -171,6 +180,7 @@ pub fn resize_pinned(
     Some((target.position.x, target.position.y))
 }
 
+// 重置到右下角
 pub fn reset_position(app: &AppHandle, window: &WebviewWindow) -> bool {
     let state = app.state::<AppState>();
     let mut settings = state.settings.lock().unwrap();
@@ -190,6 +200,7 @@ pub fn reset_position(app: &AppHandle, window: &WebviewWindow) -> bool {
     true
 }
 
+// 记住拖拽后的位置
 pub fn remember_dragged_position(app: &AppHandle, position: PhysicalPosition<i32>) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -225,6 +236,7 @@ pub fn remember_dragged_position(app: &AppHandle, position: PhysicalPosition<i32
     });
 }
 
+// 刷新显示器选择菜单
 fn refresh_menu(app: &AppHandle, displays: &[Display]) -> tauri::Result<()> {
     let menu = app.state::<DisplayMenu>();
     let preferred = app
@@ -270,6 +282,7 @@ fn refresh_menu(app: &AppHandle, displays: &[Display]) -> tauri::Result<()> {
     )?)
 }
 
+// 创建显示器选择子菜单
 pub fn create_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     let menu = Submenu::with_id(app, "win_display_menu", "选择显示器", true)?;
     app.manage(DisplayMenu(menu.clone()));
@@ -281,6 +294,7 @@ pub fn create_menu(app: &AppHandle) -> tauri::Result<Submenu<tauri::Wry>> {
     Ok(menu)
 }
 
+// 监视显示器拓扑变化(热插拔重摆)
 fn watch_topology(app: AppHandle, mut previous: Vec<Display>) {
     thread::spawn(move || loop {
         thread::sleep(Duration::from_secs(1));
@@ -309,6 +323,7 @@ fn watch_topology(app: AppHandle, mut previous: Vec<Display>) {
     });
 }
 
+// 拓扑变化后更新摆放
 fn update_placement(app: &AppHandle, window: &WebviewWindow, displays: &[Display]) {
     let snapshot = app.state::<AppState>().settings.lock().unwrap().clone();
     if let Some(id) = snapshot.windows_display_id.as_deref() {
@@ -319,6 +334,7 @@ fn update_placement(app: &AppHandle, window: &WebviewWindow, displays: &[Display
     let _ = refresh_menu(app, displays);
 }
 
+// 刷新窗口摆放
 pub fn refresh_placement(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
@@ -328,6 +344,7 @@ pub fn refresh_placement(app: &AppHandle) {
     });
 }
 
+// 处理显示器菜单点击
 pub fn handle_menu(app: &AppHandle, item_id: &str) {
     let preferred = match item_id.strip_prefix(DISPLAY_ITEM_PREFIX) {
         Some(id) => Some(id.to_owned()),
@@ -371,6 +388,7 @@ pub fn handle_menu(app: &AppHandle, item_id: &str) {
 mod tests {
     use super::*;
 
+    // 测试构造显示器
     fn display(id: &str, x: i32, primary: bool, scale_factor: f64) -> Display {
         Display {
             id: id.into(),
@@ -383,6 +401,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:副屏 DPI 与工作区
     fn uses_target_dpi_and_work_area_on_a_display_left_of_primary() {
         let placement = bottom_right(&display("external", -1920, false, 1.5), 420.0, 440.0);
         assert_eq!(placement.size, PhysicalSize::new(630, 660));
@@ -390,6 +409,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:偏好缺失回退主屏
     fn missing_preference_falls_back_to_primary() {
         let connected = [
             display("main", 0, true, 1.0),

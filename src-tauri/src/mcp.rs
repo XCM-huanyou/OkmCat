@@ -16,6 +16,7 @@ use std::sync::Arc;
 const SERVER_NAME: &str = "okmcat";
 const SERVER_VERSION: &str = env!("CARGO_PKG_VERSION");
 
+// 定义 MCP 工具清单(列猫/换猫/捏猫/删猫/改设置)
 fn tool_definitions() -> Value {
     json!([
         {
@@ -175,6 +176,7 @@ fn tool_definitions() -> Value {
     ])
 }
 
+// 构造成功文本响应
 fn ok_text(payload: Value) -> Value {
     let text = serde_json::to_string_pretty(&payload).unwrap_or_else(|_| payload.to_string());
     json!({
@@ -183,6 +185,7 @@ fn ok_text(payload: Value) -> Value {
     })
 }
 
+// 构造错误文本响应
 fn err_text(msg: &str) -> Value {
     json!({
         "content": [{ "type": "text", "text": msg }],
@@ -190,6 +193,7 @@ fn err_text(msg: &str) -> Value {
     })
 }
 
+// 执行 MCP 工具调用
 fn execute_tool(name: &str, args: &Value, on_change: &dyn Fn()) -> Value {
     match name {
         "list_cats" => {
@@ -342,6 +346,7 @@ fn execute_tool(name: &str, args: &Value, on_change: &dyn Fn()) -> Value {
     }
 }
 
+// 处理 JSON-RPC 请求(initialize/tools 等)
 pub fn handle_jsonrpc(req: &Value, on_change: &dyn Fn()) -> Option<Value> {
     let id = req.get("id").cloned();
     let method = req.get("method").and_then(|m| m.as_str()).unwrap_or("");
@@ -398,6 +403,7 @@ pub fn handle_jsonrpc(req: &Value, on_change: &dyn Fn()) -> Option<Value> {
     })
 }
 
+// 以 stdio 方式运行 MCP 服务
 pub fn run_stdio_mcp() {
     let stdin = std::io::stdin();
     let stdout = std::io::stdout();
@@ -433,6 +439,7 @@ pub fn run_stdio_mcp() {
     }
 }
 
+// 启动 HTTP 方式 MCP 服务
 pub fn start_http_mcp_server<F>(port: u16, enabled: Arc<AtomicBool>, on_change: F)
 where
     F: Fn() + Send + Sync + 'static,
@@ -456,6 +463,7 @@ where
     });
 }
 
+// 写 HTTP 响应
 fn write_http_response(stream: &mut TcpStream, status: &str, content_type: &str, body: &str) {
     let resp = format!(
         "HTTP/1.1 {}\r\nContent-Type: {}\r\nContent-Length: {}\r\nAccess-Control-Allow-Origin: *\r\nAccess-Control-Allow-Methods: GET, POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type, Accept, Mcp-Session-Id\r\nConnection: close\r\n\r\n{}",
@@ -468,6 +476,7 @@ fn write_http_response(stream: &mut TcpStream, status: &str, content_type: &str,
     let _ = stream.flush();
 }
 
+// 处理 MCP HTTP 连接
 fn handle_http_conn(mut stream: TcpStream, enabled: &AtomicBool, on_change: &dyn Fn()) {
     let _ = stream.set_read_timeout(Some(std::time::Duration::from_secs(5)));
     let mut reader = BufReader::new(match stream.try_clone() {

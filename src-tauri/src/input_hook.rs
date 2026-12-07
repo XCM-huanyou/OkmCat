@@ -75,6 +75,7 @@ static ALT_HELD: AtomicBool = AtomicBool::new(false);
 static HOOKS_PAUSED: AtomicBool = AtomicBool::new(false);
 static PASSWORD_PRIVACY_ACTIVE: AtomicBool = AtomicBool::new(false);
 
+// 设置密码隐私状态(暂停向页面转发按键内容)
 pub fn set_password_privacy_active(active: bool) {
     PASSWORD_PRIVACY_ACTIVE.store(active, Ordering::SeqCst);
 }
@@ -89,10 +90,12 @@ static LAST_HOOK_MOUSE_Y: AtomicI32 = AtomicI32::new(i32::MIN);
 #[cfg(windows)]
 const WM_OKM_PAUSE_TOGGLE: u32 = 0x8007;
 
+// 判断键码是否为 Alt
 fn is_alt_vk(vk: u32) -> bool {
     matches!(vk, 0x12 | 0xA4 | 0xA5)
 }
 
+// 查询 Alt 当前是否按下(临时解锁穿透用)
 pub fn is_alt_pressed() -> bool {
     #[cfg(windows)]
     {
@@ -117,6 +120,7 @@ pub fn is_alt_pressed() -> bool {
     ALT_HELD.load(Ordering::Relaxed)
 }
 
+// 暂停/恢复全局钩子事件转发
 pub fn set_hooks_paused(paused: bool) {
     HOOKS_PAUSED.store(paused, Ordering::SeqCst);
     if paused {
@@ -144,6 +148,7 @@ struct KeyDeduplicator {
 }
 
 impl KeyDeduplicator {
+    // 创建按键去重器
     fn new() -> Self {
         Self {
             logical_pressed: [false; 512],
@@ -151,6 +156,7 @@ impl KeyDeduplicator {
         }
     }
 
+    // 去重:同一按键的重复按下事件合并
     fn on_key_down(&mut self, vk: u32, source: KeySource, now: Instant) -> Option<bool> {
         let idx = vk as usize;
         if idx >= 512 {
@@ -174,6 +180,7 @@ impl KeyDeduplicator {
         Some(false)
     }
 
+    // 去重:按键抬起事件过滤
     fn on_key_up(&mut self, vk: u32, _source: KeySource) -> bool {
         let idx = vk as usize;
         if idx >= 512 {
@@ -188,6 +195,7 @@ impl KeyDeduplicator {
 }
 
 #[allow(dead_code)]
+// 把 HID usage 码映射为 Windows 虚拟键码
 pub fn hid_usage_to_vk(usage: u32) -> Option<u32> {
     let vk = match usage {
         0x04..=0x1D => 0x41 + (usage - 0x04),
@@ -244,6 +252,7 @@ pub fn hid_usage_to_vk(usage: u32) -> Option<u32> {
 }
 
 #[allow(dead_code)]
+// 把 Linux evdev 键码映射为虚拟键码
 pub fn linux_evdev_to_vk(code: u16) -> Option<u32> {
     let vk = match code {
         1 => 0x1B,
@@ -338,6 +347,7 @@ pub fn linux_evdev_to_vk(code: u16) -> Option<u32> {
     Some(vk)
 }
 
+// 启动全局键鼠钩子(按平台分发到各实现)
 pub fn start_global_hooks(app: AppHandle) {
     let (tx, rx) = mpsc::channel::<RawHookMsg>();
     let _ = HOOK_TX.set(tx);
@@ -578,6 +588,7 @@ pub fn start_global_hooks(app: AppHandle) {
 }
 
 #[cfg(windows)]
+// 把屏幕坐标归一化到 0-1(跨平台多实现)
 fn normalize_screen_point(x: i32, y: i32) -> (f64, f64) {
     use std::cell::Cell;
     use windows_sys::Win32::UI::WindowsAndMessaging::{
@@ -734,6 +745,7 @@ unsafe extern "system" fn mouse_hook_proc(code: i32, wparam: usize, lparam: isiz
 }
 
 #[cfg(windows)]
+// Windows:低级键鼠钩子消息循环
 fn run_windows_hook_loop() {
     use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
     use windows_sys::Win32::System::Threading::GetCurrentThreadId;
@@ -1034,6 +1046,7 @@ pub mod macos_hook {
         pub key_events_received: u64,
     }
 
+    // 获取毫秒时间戳
     fn wall_clock_ms() -> u64 {
         SystemTime::now()
             .duration_since(UNIX_EPOCH)
@@ -1041,6 +1054,7 @@ pub mod macos_hook {
             .unwrap_or(0)
     }
 
+    // macOS:获取输入监控权限状态
     pub fn get_macos_input_status() -> MacInputStatus {
         let tap = TAP_PORT.load(Ordering::Acquire);
         let tap_active = !tap.is_null() && unsafe { CGEventTapIsEnabled(tap) };
@@ -1054,6 +1068,7 @@ pub mod macos_hook {
         }
     }
 
+    // macOS:触发钩子重连
     pub fn trigger_macos_reconnect() {
         unsafe {
             if !CGPreflightListenEventAccess() {
@@ -1063,6 +1078,7 @@ pub mod macos_hook {
         RECONNECT_REQUESTED.store(true, Ordering::Release);
     }
 
+    // macOS:打开系统隐私设置面板
     pub fn open_macos_privacy_pane(pane: &str) {
         let url = match pane {
             "input_monitoring" => {
@@ -1073,6 +1089,7 @@ pub mod macos_hook {
         let _ = std::process::Command::new("open").arg(url).spawn();
     }
 
+    // macOS:显示权限诊断对话框
     pub fn show_macos_diagnostics_dialog() {
         let st = get_macos_input_status();
         let ax_txt = if st.accessibility {
@@ -1122,6 +1139,7 @@ pub mod macos_hook {
             .spawn();
     }
 
+    // macOS:获取主屏尺寸
     pub fn main_display_size() -> (f64, f64) {
         unsafe {
             let bounds = CGDisplayBounds(CGMainDisplayID());
@@ -1129,6 +1147,7 @@ pub mod macos_hook {
         }
     }
 
+    // macOS:获取光标位置(点坐标)
     pub fn cursor_pos_points() -> Option<(f64, f64)> {
         unsafe {
             let ev = CGEventCreate(std::ptr::null());
@@ -1141,6 +1160,7 @@ pub mod macos_hook {
         }
     }
 
+    // macOS:一次性请求辅助功能权限
     fn request_permissions_once() {
         unsafe {
             if !AXIsProcessTrusted() {
@@ -1165,6 +1185,7 @@ pub mod macos_hook {
         }
     }
 
+    // macOS:键码映射为虚拟键码
     fn macos_keycode_to_vk(kc: u16) -> Option<u32> {
         let vk = match kc {
             0x00 => 0x41,
@@ -1562,6 +1583,7 @@ pub mod macos_hook {
         (flags & FLAG_OPTION) != 0
     }
 
+    // macOS:CGEventTap 钩子循环
     pub fn run_macos_hook_loop() {
         request_permissions_once();
 
@@ -1727,7 +1749,9 @@ pub mod linux_hook {
 
     #[link(name = "dl")]
     extern "C" {
+        // FFI:动态加载库
         fn dlopen(filename: *const c_char, flag: c_int) -> *mut c_void;
+        // FFI:解析符号地址
         fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
     }
 
@@ -1856,6 +1880,7 @@ pub mod linux_hook {
         }
     }
 
+    // Linux:加载 X11 动态库接口
     fn x11_api() -> Option<&'static X11Api> {
         X11_API
             .get_or_init(|| unsafe {
@@ -1878,6 +1903,7 @@ pub mod linux_hook {
             .as_ref()
     }
 
+    // Linux:加载 XRecord 扩展接口
     fn xrecord_api() -> Option<&'static XRecordApi> {
         XRECORD_API
             .get_or_init(|| unsafe {
@@ -1897,6 +1923,7 @@ pub mod linux_hook {
             .as_ref()
     }
 
+    // Linux:从 X Display 更新屏幕尺寸
     fn update_screen_size_from_display(api: &X11Api, dpy: *mut c_void) -> (i32, i32) {
         unsafe {
             let scr = (api.default_screen)(dpy);
@@ -1912,6 +1939,7 @@ pub mod linux_hook {
         }
     }
 
+    // Linux:获取主屏尺寸
     pub fn primary_screen_size() -> (i32, i32) {
         let cw = SCREEN_W.load(Ordering::Relaxed);
         let ch = SCREEN_H.load(Ordering::Relaxed);
@@ -1938,6 +1966,7 @@ pub mod linux_hook {
     }
 
     impl Drop for X11QueryConn {
+        // 析构:释放原生资源
         fn drop(&mut self) {
             if !self.dpy.is_null() {
                 unsafe {
@@ -1951,6 +1980,7 @@ pub mod linux_hook {
         static QUERY_CONN: RefCell<Option<Option<X11QueryConn>>> = const { RefCell::new(None) };
     }
 
+    // Linux:获取光标位置
     pub fn cursor_pos() -> Option<(i32, i32)> {
         if let Some(api) = x11_api() {
             let queried = QUERY_CONN.with(|cell| {
@@ -2129,6 +2159,7 @@ pub mod linux_hook {
         }
     }
 
+    // Linux:尝试 XRecord 钩子循环(X11)
     fn try_run_xrecord_loop() -> bool {
         let (Some(x11), Some(xrec)) = (x11_api(), xrecord_api()) else {
             return false;
@@ -2187,6 +2218,7 @@ pub mod linux_hook {
         }
     }
 
+    // Linux:evdev 设备节点兜底循环(Wayland)
     fn run_evdev_fallback_loop() {
         const O_NONBLOCK: c_int = 0x800;
         const EV_KEY: u16 = 1;
@@ -2299,6 +2331,7 @@ pub mod linux_hook {
         }
     }
 
+    // Linux:钩子入口(XRecord 优先,evdev 兜底)
     pub fn run_linux_hook_loop() {
         let mut retries = 0u8;
         while retries < 3 {
@@ -2319,6 +2352,7 @@ mod tests {
     use super::*;
 
     #[test]
+    // 测试:evdev 键码映射覆盖字母数字修饰键与小键盘
     fn linux_evdev_maps_letters_digits_modifiers_and_numpad() {
         assert_eq!(linux_evdev_to_vk(1), Some(0x1B));
         assert_eq!(linux_evdev_to_vk(2), Some(0x31));
@@ -2339,6 +2373,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:HID usage 映射覆盖
     fn hid_usage_maps_letters_digits_modifiers_and_numpad() {
         assert_eq!(hid_usage_to_vk(0x04), Some(0x41));
         assert_eq!(hid_usage_to_vk(0x1D), Some(0x5A));
@@ -2356,6 +2391,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:并行来源去重且不阻塞快速连按
     fn dedup_suppresses_parallel_hid_and_cgtap_events_without_blocking_fast_repress() {
         let mut dedup = KeyDeduplicator::new();
         let t0 = Instant::now();

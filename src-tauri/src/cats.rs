@@ -21,6 +21,7 @@ pub struct CatSpot {
     pub opacity: f64,
 }
 
+// 斑点默认不透明度
 fn default_opacity() -> f64 {
     0.85
 }
@@ -121,14 +122,17 @@ pub struct CatSkinConfig {
     pub spots: Vec<CatSpot>,
 }
 
+// 默认眼睛顶部颜色
 fn default_eye_top() -> String {
     "#3d8bff".to_string()
 }
 
+// 自定义猫皮肤存储文件路径
 pub fn cats_path() -> PathBuf {
     crate::config::app_data_dir().join("cats.json")
 }
 
+// 清洗猫种 ID(仅保留安全字符)
 pub fn sanitize_cat_id(raw: &str) -> String {
     let cleaned: String = raw
         .trim()
@@ -150,6 +154,7 @@ pub fn sanitize_cat_id(raw: &str) -> String {
     }
 }
 
+// 内置七款猫种皮肤定义
 pub fn builtin_cats() -> Vec<CatSkinConfig> {
     vec![
         CatSkinConfig {
@@ -625,6 +630,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
     ]
 }
 
+// 加载用户自定义猫皮肤
 pub fn load_custom_cats() -> Vec<CatSkinConfig> {
     let path = cats_path();
     if let Ok(content) = fs::read_to_string(&path) {
@@ -639,6 +645,7 @@ pub fn load_custom_cats() -> Vec<CatSkinConfig> {
     vec![]
 }
 
+// 保存用户自定义猫皮肤
 pub fn save_custom_cats(cats: &[CatSkinConfig]) -> Result<(), String> {
     let path = cats_path();
     if let Some(parent) = path.parent() {
@@ -648,6 +655,7 @@ pub fn save_custom_cats(cats: &[CatSkinConfig]) -> Result<(), String> {
     fs::write(path, json).map_err(|e| e.to_string())
 }
 
+// 合并内置与自定义猫皮肤列表
 pub fn all_cats() -> Vec<CatSkinConfig> {
     let mut list = builtin_cats();
     let custom = load_custom_cats();
@@ -663,6 +671,7 @@ pub fn all_cats() -> Vec<CatSkinConfig> {
     list
 }
 
+// 新增或更新自定义猫皮肤(MCP 捏猫入口)
 pub fn upsert_custom_cat(mut cat: CatSkinConfig) -> Result<CatSkinConfig, String> {
     cat.id = sanitize_cat_id(&cat.id);
     if cat.name.trim().is_empty() {
@@ -680,6 +689,7 @@ pub fn upsert_custom_cat(mut cat: CatSkinConfig) -> Result<CatSkinConfig, String
     Ok(cat)
 }
 
+// 删除自定义猫皮肤
 pub fn delete_custom_cat(id: &str) -> Result<bool, String> {
     let clean_id = sanitize_cat_id(id);
     let mut custom = load_custom_cats();
@@ -692,11 +702,13 @@ pub fn delete_custom_cat(id: &str) -> Result<bool, String> {
     Ok(true)
 }
 
+// 判断猫种是否存在
 pub fn cat_exists(id: &str) -> bool {
     let clean = sanitize_cat_id(id);
     all_cats().iter().any(|c| c.id == clean)
 }
 
+// 生成猫皮肤字段说明(供 AI 工具理解 schema)
 pub fn cat_schema_guide() -> serde_json::Value {
     serde_json::json!({
         "description": "OkmCat Custom Cat Skin Schema. Pass any custom cat JSON to upsert_cat (with activate: true) to immediately add and render it live on the user's desktop!",

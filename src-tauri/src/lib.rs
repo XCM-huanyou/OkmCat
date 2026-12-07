@@ -48,6 +48,7 @@ pub const WIN7_MIN_WINDOW_WIDTH: f64 = 260.0;
 #[cfg(windows)]
 pub const WIN7_MIN_WINDOW_HEIGHT: f64 = 410.0;
 
+// 按键盘配列返回窗口基准尺寸
 pub fn base_dimensions(layout: &str) -> (f64, f64) {
     if layout == "108" {
         (BASE_WIDTH_108, BASE_HEIGHT_108)
@@ -56,6 +57,7 @@ pub fn base_dimensions(layout: &str) -> (f64, f64) {
     }
 }
 
+// 按配列与缩放计算窗口实际尺寸
 pub fn window_dimensions(layout: &str, scale: f64) -> (f64, f64) {
     let (bw, bh) = base_dimensions(layout);
     let s = scale.clamp(0.20, 1.50);
@@ -73,6 +75,7 @@ pub fn window_dimensions(layout: &str, scale: f64) -> (f64, f64) {
     )
 }
 
+// 把拖拽目标位置约束在屏幕可见范围内
 fn clamp_pet_drag_position(
     x: i32,
     y: i32,
@@ -98,6 +101,7 @@ fn clamp_pet_drag_position(
     (x.clamp(min_x, max_x), y.clamp(min_y, max_y))
 }
 
+// 以右下角为锚点调整窗口尺寸(缩放时猫不跑偏)
 fn resize_window_anchored_bottom_right(
     win: &tauri::WebviewWindow,
     layout: &str,
@@ -177,6 +181,7 @@ fn resize_window_anchored_bottom_right(
     None
 }
 
+// 查询宠物窗口是否可见
 pub fn is_pet_visible(app: &AppHandle) -> bool {
     #[cfg(windows)]
     if win_needs_win7_ulw() {
@@ -187,6 +192,7 @@ pub fn is_pet_visible(app: &AppHandle) -> bool {
         .unwrap_or(true)
 }
 
+// 显示/隐藏宠物窗口
 pub fn set_pet_visible(app: &AppHandle, visible: bool) {
     let on_top = app
         .state::<AppState>()
@@ -227,6 +233,7 @@ pub fn set_pet_visible(app: &AppHandle, visible: bool) {
     }
 }
 
+// 设置宠物窗口置顶
 pub fn set_pet_always_on_top(app: &AppHandle, on_top: bool) {
     #[cfg(windows)]
     if win_needs_win7_ulw() {
@@ -240,6 +247,7 @@ pub fn set_pet_always_on_top(app: &AppHandle, on_top: bool) {
     }
 }
 
+// 关闭全部宠物相关窗口(退出时)
 pub fn shutdown_pet_windows() {
     obs::shutdown_obs_server();
     #[cfg(windows)]
@@ -248,6 +256,7 @@ pub fn shutdown_pet_windows() {
     }
 }
 
+// 以 stdio 模式运行 MCP 服务(供 AI 工具拉起)
 pub fn run_mcp_stdio() {
     mcp::run_stdio_mcp();
 }
@@ -304,21 +313,25 @@ struct SnackOverlayBounds {
 }
 
 #[tauri::command]
+// 命令:获取当前全部设置
 fn get_settings(state: State<'_, AppState>) -> AppSettings {
     state.settings.lock().unwrap().clone()
 }
 
 #[tauri::command]
+// 命令:获取全部猫种(内置+定制)
 fn get_cats() -> Vec<CatSkinConfig> {
     all_cats()
 }
 
 #[tauri::command]
+// 命令:查询当前是否检测到游戏运行
 fn get_game_active() -> bool {
     game_detect::is_game_active()
 }
 
 #[tauri::command]
+// 命令:生成 MCP 客户端配置 JSON
 fn get_mcp_config(state: State<'_, AppState>) -> String {
     let port = state.settings.lock().unwrap().mcp_port;
     let exe = std::env::current_exe()
@@ -337,6 +350,7 @@ fn get_mcp_config(state: State<'_, AppState>) -> String {
 }
 
 #[tauri::command]
+// 命令:应用设置补丁并广播/落盘/联动窗口
 fn update_settings(app: AppHandle, state: State<'_, AppState>, mut patch: AppSettings) -> AppSettings {
     patch.scale = patch.scale.clamp(0.20, 1.50);
     let clean_breed = sanitize_cat_id(&patch.cat_breed);
@@ -426,6 +440,7 @@ fn update_settings(app: AppHandle, state: State<'_, AppState>, mut patch: AppSet
 
 const SIDE_MENU_LOGICAL_W: f64 = 266.0;
 
+// 计算右键菜单窗口的弹出位置(贴宠物侧边)
 fn compute_side_menu_pos(
     pet_rect: (i32, i32, i32, i32),
     work_area: (i32, i32, i32, i32),
@@ -468,6 +483,7 @@ fn compute_side_menu_pos(
     (mx, my)
 }
 
+// 获取宠物窗口矩形与所在显示器信息
 fn current_pet_rect_and_monitor(app: &AppHandle) -> Option<((i32, i32, i32, i32), (i32, i32, i32, i32), f64)> {
     let main_win = app.get_webview_window("main")?;
     let sf = main_win.scale_factor().unwrap_or(1.0);
@@ -506,6 +522,7 @@ fn current_pet_rect_and_monitor(app: &AppHandle) -> Option<((i32, i32, i32, i32)
     Some((pet_rect, work_area, sf))
 }
 
+// 计算侧边菜单的几何位置
 fn side_menu_geometry(app: &AppHandle) -> Option<(i32, i32, f64, f64)> {
     let (pet_rect, work_area, sf) = current_pet_rect_and_monitor(app)?;
     let mon_logical_h = work_area.3 as f64 / sf.max(0.5);
@@ -518,6 +535,7 @@ fn side_menu_geometry(app: &AppHandle) -> Option<(i32, i32, f64, f64)> {
     Some((mx, my, SIDE_MENU_LOGICAL_W, menu_logical_h))
 }
 
+// 若菜单开着则随宠物移动重新定位
 fn reposition_context_menu_if_open(app: &AppHandle) {
     let Some(menu_win) = app.get_webview_window("menu") else {
         return;
@@ -532,6 +550,7 @@ fn reposition_context_menu_if_open(app: &AppHandle) {
 }
 
 #[cfg(windows)]
+// Windows:给菜单窗口应用亚克力模糊背景
 fn win_apply_menu_blur(win: &tauri::WebviewWindow) {
     use std::ffi::c_void;
     #[repr(C)]
@@ -584,6 +603,7 @@ fn win_apply_menu_blur(win: &tauri::WebviewWindow) {
 }
 
 #[cfg(windows)]
+// Windows:检查菜单窗口是否仍持有焦点
 fn win_is_menu_still_focused(menu_win: &tauri::WebviewWindow) -> bool {
     use windows_sys::Win32::UI::WindowsAndMessaging::{GetForegroundWindow, IsChild};
     let Ok(raw_hwnd) = menu_win.hwnd() else {
@@ -601,6 +621,7 @@ fn win_is_menu_still_focused(menu_win: &tauri::WebviewWindow) -> bool {
 }
 
 #[tauri::command]
+// 命令:打开右键菜单窗口
 async fn open_context_menu(app: AppHandle) -> Result<(), String> {
     let Some((mx, my, lw, lh)) = side_menu_geometry(&app) else {
         return Err("side_menu_geometry returned None".into());
@@ -705,6 +726,7 @@ async fn open_context_menu(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
+// 命令:关闭右键菜单窗口
 fn close_context_menu(app: AppHandle) {
     if let Some(menu_win) = app.get_webview_window("menu") {
         let _ = menu_win.hide();
@@ -715,6 +737,7 @@ fn close_context_menu(app: AppHandle) {
 }
 
 #[tauri::command]
+// 命令:从菜单进入尾巴选键模式
 fn open_tail_picker_from_menu(app: AppHandle) {
     close_context_menu(app.clone());
     set_pet_visible(&app, true);
@@ -722,38 +745,45 @@ fn open_tail_picker_from_menu(app: AppHandle) {
 }
 
 #[tauri::command]
+// 命令:缩放预览(拖动滑块时实时预览)
 fn preview_scale(app: AppHandle, scale: f64) {
     let clamped = scale.clamp(0.20, 1.50);
     let _ = app.emit("okm-scale-preview", clamped);
 }
 
 #[tauri::command]
+// 命令:获取 OBS 透明源地址
 fn get_obs_url(state: State<'_, AppState>) -> String {
     let port = state.settings.lock().unwrap().obs_port;
     obs::obs_url(port)
 }
 
 #[tauri::command]
+// 命令:同步菜单开合状态(交互区域控制)
 fn set_menu_open(state: State<'_, AppState>, open: bool) {
     state.menu_open.store(open, Ordering::Relaxed);
 }
 
 #[tauri::command]
+// 命令:上报尾巴选键可点击区域
 fn set_tail_picker_bounds(state: State<'_, AppState>, bounds: Option<TailPickerBounds>) {
     *state.tail_picker_bounds.lock().unwrap() = bounds;
 }
 
 #[tauri::command]
+// 命令:上报钢琴面板可点击区域
 fn set_perf_overlay_bounds(state: State<'_, AppState>, bounds: Option<PerfOverlayBounds>) {
     *state.perf_overlay_bounds.lock().unwrap() = bounds;
 }
 
 #[tauri::command]
+// 命令:上报聊天面板可点击区域
 fn set_chat_overlay_bounds(state: State<'_, AppState>, bounds: Option<ChatOverlayBounds>) {
     *state.chat_overlay_bounds.lock().unwrap() = bounds;
 }
 
 #[tauri::command]
+// 命令:上报福袋可点击区域
 fn set_snack_overlay_bounds(state: State<'_, AppState>, bounds: Option<SnackOverlayBounds>) {
     *state.snack_overlay_bounds.lock().unwrap() = bounds;
 }
@@ -765,6 +795,7 @@ struct AuthStatus {
     user: Option<String>,
 }
 
+// 本地账号密码加盐哈希
 fn hash_pass(user: &str, pass: &str) -> String {
     let salt = format!("okmcat-auth:{}:", user);
     let mut h: u64 = 0xcbf29ce484222325;
@@ -783,6 +814,7 @@ fn hash_pass(user: &str, pass: &str) -> String {
 }
 
 #[tauri::command]
+// 命令:查询登录状态
 fn auth_status(state: State<'_, AppState>) -> AuthStatus {
     let s = state.settings.lock().unwrap();
     AuthStatus {
@@ -792,6 +824,7 @@ fn auth_status(state: State<'_, AppState>) -> AuthStatus {
 }
 
 #[tauri::command]
+// 命令:本地账号注册
 fn auth_register(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -820,6 +853,7 @@ fn auth_register(
 }
 
 #[tauri::command]
+// 命令:本地账号登录
 fn auth_login(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -844,6 +878,7 @@ fn auth_login(
 }
 
 #[tauri::command]
+// 命令:退出登录
 fn auth_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
     let mut s = state.settings.lock().unwrap();
     s.auth_logged_in = false;
@@ -857,6 +892,7 @@ fn auth_logout(app: AppHandle, state: State<'_, AppState>) -> Result<(), String>
 
 const OKM_AUTH_API: &str = "http://47.106.10.3/wp-content/themes/modown/action/login.php";
 
+// URL 编码表单字段
 fn urlenc(s: &str) -> String {
     let mut out = String::new();
     for b in s.as_bytes() {
@@ -870,10 +906,12 @@ fn urlenc(s: &str) -> String {
     out
 }
 
+// 发起 HTTP 表单 POST 并返回响应体
 fn http_post_form(url: &str, form: &[(&str, &str)]) -> Result<String, String> {
     http_post_form_full(url, form, None).map(|(_, body)| body)
 }
 
+// 发起 HTTP 表单 POST,同时返回 Set-Cookie 与响应体
 fn http_post_form_full(
     url: &str,
     form: &[(&str, &str)],
@@ -929,6 +967,7 @@ fn http_post_form_full(
     Ok((set_cookies, body))
 }
 
+// 合并新旧 Cookie(保持登录态续期)
 fn merge_cookies(existing: Option<&str>, new_pairs: &[String]) -> Option<String> {
     let mut map: Vec<(String, String)> = Vec::new();
     if let Some(cur) = existing {
@@ -962,6 +1001,7 @@ fn merge_cookies(existing: Option<&str>, new_pairs: &[String]) -> Option<String>
     }
 }
 
+// 去除 HTML 标签取纯文本
 fn strip_html(s: &str) -> String {
     let mut out = String::new();
     let mut in_tag = false;
@@ -988,6 +1028,7 @@ const OKM_STAT_API: &str = "http://47.106.10.3/okmcat/api.php?action=stat";
 const OKM_SYNC_API: &str = "http://47.106.10.3/okmcat/api.php?action=sync";
 const OKM_PULL_API: &str = "http://47.106.10.3/okmcat/api.php?action=pull";
 
+// 从 JSON 响应中提取 msg 字段
 fn json_msg(body: &str) -> String {
     if let Some(i) = body.find("\"msg\"") {
         let rest = &body[i + 5..];
@@ -1005,6 +1046,7 @@ fn json_msg(body: &str) -> String {
 }
 
 #[tauri::command]
+// 命令:上报累计统计到服务器(带登录 Cookie)
 async fn report_stats(
     app: AppHandle,
     typed: u64,
@@ -1066,6 +1108,7 @@ async fn report_stats(
 }
 
 #[tauri::command]
+// 命令:同步个人配置与数据快照到用户中心
 async fn report_pet_sync(
     app: AppHandle,
     typed_today: u64,
@@ -1150,6 +1193,7 @@ async fn report_pet_sync(
 }
 
 #[tauri::command]
+// 命令:拉取当前账号的云端配置与数据快照
 async fn fetch_pet_sync(app: AppHandle) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let cookie = {
@@ -1176,6 +1220,7 @@ async fn fetch_pet_sync(app: AppHandle) -> Result<String, String> {
     .map_err(|e| e.to_string())?
 }
 
+// 标记服务器登录成功并持久化 Cookie
 fn mark_server_logged_in(app: &AppHandle, user: String, cookie: Option<String>) {
     let state = app.state::<AppState>();
     let mut s = state.settings.lock().unwrap();
@@ -1189,6 +1234,7 @@ fn mark_server_logged_in(app: &AppHandle, user: String, cookie: Option<String>) 
 }
 
 #[tauri::command]
+// 命令:服务器账号密码登录
 async fn server_login(app: AppHandle, user: String, pass: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let (set_cookies, body) = http_post_form_full(
@@ -1214,6 +1260,7 @@ async fn server_login(app: AppHandle, user: String, pass: String) -> Result<(), 
 }
 
 #[tauri::command]
+// 命令:发送短信验证码
 async fn server_send_sms(phone: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let body = http_post_form(
@@ -1231,6 +1278,7 @@ async fn server_send_sms(phone: String) -> Result<(), String> {
 }
 
 #[tauri::command]
+// 命令:手机号验证码登录
 async fn server_mobile_login(app: AppHandle, mobile: String, code: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let (set_cookies, body) = http_post_form_full(
@@ -1255,6 +1303,7 @@ async fn server_mobile_login(app: AppHandle, mobile: String, code: String) -> Re
 }
 
 #[tauri::command]
+// 命令:服务器注册(手机+验证码)
 async fn server_register(
     app: AppHandle,
     name: String,
@@ -1292,6 +1341,7 @@ async fn server_register(
 }
 
 #[tauri::command]
+// 命令:保存尾巴选键结果
 fn save_tail_picker_selection(
     app: AppHandle,
     state: State<'_, AppState>,
@@ -1311,11 +1361,13 @@ fn save_tail_picker_selection(
 }
 
 #[tauri::command]
+// 命令:标记宠物正在被拖拽
 fn set_dragging(state: State<'_, AppState>, dragging: bool) {
     state.dragging.store(dragging, Ordering::Relaxed);
 }
 
 #[tauri::command]
+// 命令:开始拖拽宠物窗口(系统级拖拽)
 async fn start_pet_drag(app: AppHandle) -> bool {
     #[cfg(windows)]
     {
@@ -1440,21 +1492,25 @@ async fn start_pet_drag(app: AppHandle) -> bool {
 }
 
 #[tauri::command]
+// 命令:同步更新横幅开合状态
 fn set_update_banner_open(state: State<'_, AppState>, open: bool) {
     state.update_banner_open.store(open, Ordering::Relaxed);
 }
 
 #[tauri::command]
+// 命令:获取应用版本号
 fn get_app_version() -> String {
     updater::CURRENT_VERSION.to_string()
 }
 
 #[tauri::command]
+// 命令:获取缓存的更新信息
 fn get_cached_update_info() -> Option<updater::UpdateInfo> {
     updater::get_cached_update_info()
 }
 
 #[tauri::command]
+// 命令:检查是否有新版本
 async fn check_for_update() -> Result<updater::UpdateInfo, String> {
     tauri::async_runtime::spawn_blocking(updater::check_latest_update)
         .await
@@ -1462,6 +1518,7 @@ async fn check_for_update() -> Result<updater::UpdateInfo, String> {
 }
 
 #[tauri::command]
+// 命令:下载并安装更新
 async fn install_update(app: AppHandle, info: updater::UpdateInfo) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || updater::perform_update_install(&app, info))
         .await
@@ -1469,12 +1526,14 @@ async fn install_update(app: AppHandle, info: updater::UpdateInfo) -> Result<(),
 }
 
 #[tauri::command]
+// 命令:在浏览器打开下载页
 fn open_release_page(url: String) {
     updater::open_url_in_browser(&url);
 }
 
 #[tauri::command]
 #[cfg(windows)]
+// 保存宠物窗口位置
 fn save_window_pos(app: AppHandle) {
     if win_needs_win7_ulw() {
         if let Some((x, y, _, _)) = win7_layered::get_rect() {
@@ -1535,21 +1594,25 @@ fn save_window_pos(app: AppHandle, state: State<'_, AppState>) {
 }
 
 #[tauri::command]
+// 命令:重置宠物到右下角默认位置
 fn reset_position(app: AppHandle) {
     reset_window_position(&app);
 }
 
 #[tauri::command]
+// 命令:创建桌面快捷方式
 fn create_desktop_shortcut() -> Result<String, String> {
     config::create_desktop_shortcut()
 }
 
 #[tauri::command]
+// 命令:退出应用
 fn quit_app(app: AppHandle) {
     shutdown_pet_windows();
     app.exit(0);
 }
 
+// 应用猫种切换并保存设置
 pub fn apply_breed_and_save(app: &AppHandle, breed: &str) {
     let clean = sanitize_cat_id(breed);
     let normalized = if cat_exists(&clean) {
@@ -1567,6 +1630,7 @@ pub fn apply_breed_and_save(app: &AppHandle, breed: &str) {
     let _ = app.emit("okm-settings", updated);
 }
 
+// 重新加载设置并向全部窗口广播
 pub fn reload_and_emit_all(app: &AppHandle) {
     let cats = all_cats();
     let state = app.state::<AppState>();
@@ -1621,10 +1685,12 @@ pub fn reload_and_emit_all(app: &AppHandle) {
     let _ = app.emit("okm-settings", disk_settings);
 }
 
+// 获取文件修改时间
 fn file_mtime(path: &std::path::Path) -> Option<SystemTime> {
     std::fs::metadata(path).ok().and_then(|m| m.modified().ok())
 }
 
+// 监视设置/猫配置文件变化并热更新(供 MCP 修改后生效)
 fn start_storage_watcher(app: AppHandle) {
     std::thread::spawn(move || {
         let c_path = cats_path();
@@ -1645,6 +1711,7 @@ fn start_storage_watcher(app: AppHandle) {
     });
 }
 
+// 应用缩放并保存
 pub fn apply_scale_and_save(app: &AppHandle, scale: f64) {
     let clamped = scale.clamp(0.20, 1.50);
     let state = app.state::<AppState>();

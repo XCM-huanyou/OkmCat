@@ -28,10 +28,12 @@ static OBS_CLIENT_COUNT: AtomicUsize = AtomicUsize::new(0);
 static OBS_PRIVACY_ACTIVE: AtomicBool = AtomicBool::new(false);
 static OBS_GAME_ACTIVE: AtomicBool = AtomicBool::new(false);
 
+// OBS 服务器控制槽(全局单例)
 fn control_slot() -> &'static Mutex<Option<ObsServerControl>> {
     OBS_CONTROL.get_or_init(|| Mutex::new(None))
 }
 
+// SSE 客户端发送端列表
 fn clients_slot() -> &'static Mutex<Vec<mpsc::SyncSender<String>>> {
     OBS_CLIENTS.get_or_init(|| Mutex::new(Vec::new()))
 }
@@ -39,26 +41,31 @@ fn clients_slot() -> &'static Mutex<Vec<mpsc::SyncSender<String>>> {
 struct ClientGuard;
 
 impl Drop for ClientGuard {
+    // 析构:客户端断开时移除
     fn drop(&mut self) {
         OBS_CLIENT_COUNT.fetch_sub(1, Ordering::Relaxed);
     }
 }
 
+// 生成 OBS 浏览器源地址
 pub fn obs_url(port: u16) -> String {
     let p = if port == 0 { 27421 } else { port };
     format!("http://127.0.0.1:{}/obs", p)
 }
 
+// 向 OBS 客户端广播隐私状态
 pub fn set_privacy_active(active: bool) {
     OBS_PRIVACY_ACTIVE.store(active, Ordering::Relaxed);
     broadcast_raw("privacy", if active { "true" } else { "false" });
 }
 
+// 向 OBS 客户端广播游戏状态
 pub fn set_game_active(active: bool, payload_json: &str) {
     OBS_GAME_ACTIVE.store(active, Ordering::Relaxed);
     broadcast_raw("gameActive", payload_json);
 }
 
+// 向全部 OBS 客户端广播输入事件
 pub fn broadcast_input<T: Serialize>(payload: &T) {
     if OBS_CLIENT_COUNT.load(Ordering::Relaxed) == 0 {
         return;
@@ -68,6 +75,7 @@ pub fn broadcast_input<T: Serialize>(payload: &T) {
     }
 }
 
+// 广播原始事件(事件名+JSON)
 pub fn broadcast_raw(event_name: &str, json_data: &str) {
     if OBS_CLIENT_COUNT.load(Ordering::Relaxed) == 0 {
         return;
@@ -82,11 +90,13 @@ pub fn broadcast_raw(event_name: &str, json_data: &str) {
     }
 }
 
+// 格式化 SSE 事件帧
 fn format_sse_frame(event_name: &str, json_data: &str) -> String {
     let clean = json_data.replace('\r', "").replace('\n', " ");
     format!("event: {}\ndata: {}\n\n", event_name, clean)
 }
 
+// 构建当前状态快照 JSON(新客户端接入时下发)
 fn build_state_snapshot_json(app: &AppHandle) -> String {
     let settings = app.state::<AppState>().settings.lock().unwrap().clone();
     let cats = all_cats();
@@ -101,6 +111,7 @@ fn build_state_snapshot_json(app: &AppHandle) -> String {
     .unwrap_or_else(|_| "{}".to_string())
 }
 
+// 停止 OBS 服务器(持锁)
 fn stop_locked(slot: &mut Option<ObsServerControl>) {
     if let Some(ctrl) = slot.take() {
         ctrl.running.store(false, Ordering::SeqCst);
@@ -114,6 +125,7 @@ fn stop_locked(slot: &mut Option<ObsServerControl>) {
     }
 }
 
+// 按设置启停 OBS HTTP/SSE 服务器
 pub fn sync_obs_server(app: &AppHandle, enabled: bool, port: u16) {
     let actual_port = if port == 0 { 27421 } else { port };
     let mut slot = control_slot().lock().unwrap();
@@ -166,11 +178,13 @@ pub fn sync_obs_server(app: &AppHandle, enabled: bool, port: u16) {
     });
 }
 
+// 关闭 OBS 服务器
 pub fn shutdown_obs_server() {
     let mut slot = control_slot().lock().unwrap();
     stop_locked(&mut slot);
 }
 
+// 清洗静态资源路径(防目录穿越)
 fn sanitize_asset_path(raw_path: &str) -> Option<String> {
     let no_query = raw_path.split('?').next().unwrap_or("");
     let trimmed = no_query.trim_start_matches('/');
@@ -183,6 +197,7 @@ fn sanitize_asset_path(raw_path: &str) -> Option<String> {
     Some(trimmed.to_string())
 }
 
+// 按扩展名猜测 MIME 类型
 fn guess_mime(path: &str) -> &'static str {
     let lower = path.to_ascii_lowercase();
     if lower.ends_with(".html") {
@@ -206,6 +221,7 @@ fn guess_mime(path: &str) -> &'static str {
     }
 }
 
+// 加载前端构建产物资源
 fn load_asset(app: &AppHandle, rel_path: &str) -> Option<(Vec<u8>, String)> {
     if let Some(asset) = app.asset_resolver().get(rel_path.to_string()) {
         return Some((asset.bytes, asset.mime_type));
@@ -220,6 +236,7 @@ fn load_asset(app: &AppHandle, rel_path: &str) -> Option<(Vec<u8>, String)> {
     None
 }
 
+// 写 HTTP 响应
 fn write_response(
     stream: &mut TcpStream,
     status: &str,
@@ -239,6 +256,7 @@ fn write_response(
     let _ = stream.flush();
 }
 
+// 处理 HTTP 连接(静态资源/页面)
 fn handle_connection(mut stream: TcpStream, app: &AppHandle, running: &Arc<AtomicBool>) {
     let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
     let mut request_line = String::new();
@@ -336,6 +354,7 @@ fn handle_connection(mut stream: TcpStream, app: &AppHandle, running: &Arc<Atomi
     }
 }
 
+// 处理 SSE 长连接(事件推送)
 fn handle_sse(mut stream: TcpStream, app: &AppHandle, running: &Arc<AtomicBool>) {
     let _ = stream.set_read_timeout(None);
     let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
@@ -394,6 +413,7 @@ mod tests {
     use super::*;
 
     #[test]
+    // 测试:路径清洗防穿越
     fn sanitizes_obs_routes_and_blocks_traversal() {
         assert_eq!(sanitize_asset_path("/"), Some("obs.html".to_string()));
         assert_eq!(sanitize_asset_path("/obs"), Some("obs.html".to_string()));
@@ -407,6 +427,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:SSE 帧格式
     fn formats_valid_sse_frames() {
         let frame = format_sse_frame("input", "{\"kind\":\"keyDown\",\n\"vk\":65}");
         assert_eq!(frame, "event: input\ndata: {\"kind\":\"keyDown\", \"vk\":65}\n\n");

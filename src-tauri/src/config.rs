@@ -7,38 +7,47 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+// 默认猫种:OK蓝猫
 fn default_cat_breed() -> String {
     "okcat".to_string()
 }
 
+// 默认关闭 MCP 扩展
 fn default_mcp_enabled() -> bool {
     true
 }
 
+// 默认开启密码防偷窥
 fn default_privacy_password_guard() -> bool {
     true
 }
 
+// 默认 MCP 端口
 fn default_mcp_port() -> u16 {
     27420
 }
 
+// 默认关闭 OBS 源
 fn default_obs_enabled() -> bool {
     false
 }
 
+// 默认 OBS 端口
 fn default_obs_port() -> u16 {
     27421
 }
 
+// 默认不在 OBS 开启时隐藏桌面猫
 fn default_obs_hide_pet() -> bool {
     false
 }
 
+// 默认渲染模式:3D
 pub fn default_render_mode() -> String {
     "3d".to_string()
 }
 
+// 规范化渲染模式取值
 pub fn normalize_render_mode(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "2d" => "2d".to_string(),
@@ -46,10 +55,12 @@ pub fn normalize_render_mode(raw: &str) -> String {
     }
 }
 
+// 默认项圈颜色
 pub fn default_collar_color() -> String {
     "red".to_string()
 }
 
+// 规范化项圈颜色取值
 pub fn normalize_collar_color(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "red" => "red".to_string(),
@@ -60,14 +71,17 @@ pub fn normalize_collar_color(raw: &str) -> String {
     }
 }
 
+// 默认耳机模式
 pub fn default_headphone_mode() -> String {
     "on".to_string()
 }
 
+// 默认摸头台词"我在"
 fn default_pet_phrase() -> String {
     "我在".to_string()
 }
 
+// 规范化耳机模式取值
 pub fn normalize_headphone_mode(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "auto" => "auto".to_string(),
@@ -76,6 +90,7 @@ pub fn normalize_headphone_mode(raw: &str) -> String {
     }
 }
 
+// 默认键盘配列 65%
 pub fn default_keyboard_layout() -> String {
     if cfg!(feature = "layout-108") {
         "108".to_string()
@@ -84,6 +99,7 @@ pub fn default_keyboard_layout() -> String {
     }
 }
 
+// 规范化键盘配列取值
 pub fn normalize_keyboard_layout(raw: &str) -> String {
     if raw.trim() == "108" {
         "108".to_string()
@@ -92,10 +108,12 @@ pub fn normalize_keyboard_layout(raw: &str) -> String {
     }
 }
 
+// 默认键盘朝向:面向猫咪
 pub fn default_keyboard_orientation() -> String {
     "cat".to_string()
 }
 
+// 规范化键盘朝向取值
 pub fn normalize_keyboard_orientation(raw: &str) -> String {
     if raw.trim() == "viewer" {
         "viewer".to_string()
@@ -104,10 +122,12 @@ pub fn normalize_keyboard_orientation(raw: &str) -> String {
     }
 }
 
+// 默认尾巴拍键模式:智能
 pub fn default_tail_key_mode() -> String {
     "smart".to_string()
 }
 
+// 规范化尾巴拍键模式取值
 pub fn normalize_tail_key_mode(raw: &str) -> String {
     match raw.trim().to_ascii_lowercase().as_str() {
         "custom" => "custom".to_string(),
@@ -117,6 +137,7 @@ pub fn normalize_tail_key_mode(raw: &str) -> String {
     }
 }
 
+// 默认尾巴负责的按键集合
 pub fn default_tail_key_ids() -> Vec<String> {
     vec![
         "enter".to_string(),
@@ -126,6 +147,7 @@ pub fn default_tail_key_ids() -> Vec<String> {
     ]
 }
 
+// 规范化尾巴按键集合(去重+过滤非法)
 pub fn normalize_tail_key_ids(raw: &[String]) -> Vec<String> {
     let mut out = Vec::with_capacity(raw.len().min(120));
     for item in raw {
@@ -206,6 +228,7 @@ pub struct AppSettings {
 }
 
 impl Default for AppSettings {
+    // AppSettings 默认值
     fn default() -> Self {
         Self {
             x: None,
@@ -244,6 +267,7 @@ impl Default for AppSettings {
     }
 }
 
+// 获取应用数据目录(不存在则创建)
 pub fn app_data_dir() -> PathBuf {
     #[cfg(windows)]
     {
@@ -270,10 +294,12 @@ pub fn app_data_dir() -> PathBuf {
     }
 }
 
+// 获取设置文件路径
 pub fn config_path() -> PathBuf {
     app_data_dir().join("settings.json")
 }
 
+// 从磁盘加载设置(失败回退默认值)
 pub fn load_settings() -> AppSettings {
     let path = config_path();
     if let Ok(content) = fs::read_to_string(&path) {
@@ -290,10 +316,12 @@ pub fn load_settings() -> AppSettings {
     AppSettings::default()
 }
 
+// 保存设置到磁盘(忽略错误)
 pub fn save_settings(settings: &AppSettings) {
     let _ = try_save_settings(settings);
 }
 
+// 保存设置到磁盘(返回结果)
 pub fn try_save_settings(settings: &AppSettings) -> std::io::Result<()> {
     static NEXT_WRITE: AtomicUsize = AtomicUsize::new(0);
     let path = config_path();
@@ -311,6 +339,7 @@ pub fn try_save_settings(settings: &AppSettings) -> std::io::Result<()> {
 }
 
 #[cfg(windows)]
+// Windows:设置开机自启动(注册表 Run 项)
 pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
@@ -319,6 +348,7 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
         KEY_SET_VALUE, REG_SZ,
     };
 
+    // 字符串转 UTF-16 宽字符(Win32 API 用)
     fn to_wide(s: &str) -> Vec<u16> {
         OsStr::new(s)
             .encode_wide()
@@ -455,6 +485,7 @@ pub fn set_windows_autostart(enabled: bool) -> Result<(), String> {
 }
 
 #[cfg(windows)]
+// 创建桌面快捷方式(各平台实现)
 pub fn create_desktop_shortcut() -> Result<String, String> {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
@@ -512,6 +543,7 @@ mod tests {
     use super::*;
 
     #[test]
+    // 测试:尾巴模式规范化
     fn tail_key_mode_normalizes_safely() {
         assert_eq!(normalize_tail_key_mode("smart"), "smart");
         assert_eq!(normalize_tail_key_mode(" CUSTOM "), "custom");
@@ -521,6 +553,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:尾巴按键集合去重与过滤
     fn tail_key_ids_dedupes_and_sanitizes() {
         let raw = vec![
             "Enter".to_string(),
@@ -536,6 +569,7 @@ mod tests {
     }
 
     #[test]
+    // 测试:旧版设置 JSON 兼容反序列化
     fn legacy_settings_json_deserializes_with_tail_defaults() {
         let legacy = r#"{
             "x": null,

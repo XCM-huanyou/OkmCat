@@ -22,7 +22,7 @@ def main():
 
     is_rust = target.endswith('.rs')
     if is_rust:
-        pat_tpl = r'^(?P<ind>\s*)(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+{name}\b[^{;]*\{{?\s*$'
+        pat_tpl = r'^(?P<ind>\s*)(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?fn\s+__NAME__\b[^{;]*\{?\s*$'
     else:
         pat_tpl = (r'^(?P<ind>\s*)(?:(?:public|private|protected|static|abstract|override|async|export)\s+)*'
                    r'(?:function\s+)?__NAME__\s*[(<][^;]*\)\s*(?::[^{;]+)?\{\s*$')

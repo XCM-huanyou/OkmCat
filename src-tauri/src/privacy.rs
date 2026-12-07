@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter};
 
+// 启动密码框监视线程(检测到密码输入自动进入隐私模式)
 pub fn start_password_privacy_watcher(
     app: AppHandle,
     settings: Arc<Mutex<AppSettings>>,
@@ -106,6 +107,7 @@ mod win_impl {
     }
 
     impl UiaDetector {
+        // 初始化 UI Automation 检测器
         pub fn new() -> Option<Self> {
             unsafe {
                 let hr = CoInitializeEx(None, COINIT_MULTITHREADED);
@@ -116,6 +118,7 @@ mod win_impl {
             }
         }
 
+        // UIA:判断焦点控件是否为密码框
         pub fn focused_is_password(&self) -> bool {
             unsafe {
                 let Ok(el) = self.uia.GetFocusedElement() else {
@@ -146,6 +149,7 @@ mod win_impl {
     }
 
     impl Drop for UiaDetector {
+        // 析构释放 COM
         fn drop(&mut self) {
             if self.com_inited {
                 unsafe {
@@ -155,6 +159,7 @@ mod win_impl {
         }
     }
 
+    // 经典 Win32:Edit 控件密码样式检测
     fn classic_win32_is_password() -> bool {
         unsafe {
             let fg = GetForegroundWindow();
@@ -184,6 +189,7 @@ mod win_impl {
         }
     }
 
+    // 综合判定焦点是否为密码输入框
     pub fn is_focused_password_field(uia: Option<&UiaDetector>) -> bool {
         if classic_win32_is_password() {
             return true;
@@ -300,6 +306,7 @@ mod mac_impl {
 mod tests {
     #[cfg(windows)]
     #[test]
+    // 测试:检测器初始化与探测
     fn windows_password_detector_initializes_and_probes_safely() {
         let det = super::win_impl::UiaDetector::new();
         assert!(det.is_some(), "CUIAutomation COM object should initialize cleanly on Windows");
@@ -308,6 +315,7 @@ mod tests {
 
     #[cfg(windows)]
     #[test]
+    // 测试:非 Edit 控件不误判
     fn classic_edit_class_filter_rejects_non_edit_win32_controls() {
         assert!(super::win_impl::is_classic_edit_class("Edit"));
         assert!(super::win_impl::is_classic_edit_class("RICHEDIT50W"));

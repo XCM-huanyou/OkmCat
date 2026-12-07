@@ -13,6 +13,7 @@ use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Listener, Manager};
 
+// 默认托盘提示文案
 fn default_tray_tooltip() -> &'static str {
     #[cfg(windows)]
     {
@@ -23,6 +24,7 @@ fn default_tray_tooltip() -> &'static str {
     "OkmCat"
 }
 
+// 创建系统托盘图标与菜单
 pub fn setup_tray(app: &AppHandle, initial: &AppSettings) -> tauri::Result<()> {
     #[cfg(windows)]
     let display_menu = crate::windows_display::create_menu(app)?;
