@@ -247,10 +247,12 @@ for (const layoutId of ['65', '108'] as const) {
   }
 }
 
+// 按配列 ID 获取键盘布局定义(65%/108)
 export function getKeyboardLayout(layoutId: KeyboardLayoutId): KeyboardLayoutDef {
   return KEYBOARD_LAYOUTS[layoutId] ?? KEYBOARD_LAYOUTS['65'];
 }
 
+// 把虚拟键码解析为布局中的按键规格
 export function resolveKeyByVk(vk: number, layoutId: KeyboardLayoutId = '65'): KeySpec | null {
   const direct = vkLookups[layoutId].get(vk);
   if (direct) return direct;
@@ -261,6 +263,7 @@ export function resolveKeyByVk(vk: number, layoutId: KeyboardLayoutId = '65'): K
   return null;
 }
 
+// 生成击键气泡显示的键名文本
 export function formatBubbleForVk(vk: number, fallbackSpec: KeySpec | null): string {
   if (fallbackSpec?.bubble) return fallbackSpec.bubble;
   if (vk >= 0x70 && vk <= 0x7b) {

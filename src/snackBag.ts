@@ -92,6 +92,7 @@ const CANDY_PHRASES = [
   '哇，是棒棒糖！我最喜欢了！',
 ];
 
+// 随机返回一条喂食/吃糖时的台词
 export function randomFeedPhrase(kind: SnackKind): string {
   const pool = kind === 'food' ? FOOD_PHRASES : CANDY_PHRASES;
   return pool[Math.floor(Math.random() * pool.length)];
@@ -120,10 +121,12 @@ export class SnackBag {
   private dragging = false;
   private boundsRaf = 0;
 
+  // 挂载小吃袋到页面(创建悬浮福袋按钮)
   public mount(): void {
     this.ensureOverlay();
   }
 
+  // 确保福袋按钮的 DOM 覆盖层已创建(幂等)
   private ensureOverlay(): void {
     if (this.overlay) return;
     if (!document.getElementById(SNACK_STYLE_ID)) {
@@ -158,6 +161,7 @@ export class SnackBag {
     });
   }
 
+  // 从 localStorage 读取福袋上次的停靠位置
   private loadPos(): void {
     try {
       const raw = localStorage.getItem(POS_KEY);
@@ -173,11 +177,13 @@ export class SnackBag {
     this.pos = { x: -1, y: -1 };
   }
 
+  // 接收猫尾尖屏幕坐标与"是否驮着"状态,驱动福袋跟随
   public setTailAnchor(x: number, y: number, carrying: boolean): void {
     this.anchor = { x, y, carrying };
     if (!this.dragging) this.applyPos();
   }
 
+  // 计算并应用福袋显示位置(尾尖托举/放回角落,带平滑插值)
   private applyPos(): void {
     if (!this.overlay) return;
     const w = Math.max(1, window.innerWidth);
@@ -212,6 +218,7 @@ export class SnackBag {
     this.overlay.style.top = `${Math.round(this.disp.y)}px`;
   }
 
+  // 为福袋按钮绑定拖拽与点击(吸附状态下禁用拖拽)
   private bindDrag(btn: HTMLButtonElement): void {
     let startX = 0;
     let startY = 0;
@@ -264,6 +271,7 @@ export class SnackBag {
     btn.addEventListener('pointercancel', finish);
   }
 
+  // 打开/关闭零食面板,并联动静音与区域上报
   private setOpen(open: boolean): void {
     if (open === this.open && this.panelEl) return;
     this.open = open;
@@ -280,6 +288,7 @@ export class SnackBag {
     this.reportBounds();
   }
 
+  // 根据福袋位置自适应面板展开方向(上/下、左/右)
   private positionPanel(): void {
     if (!this.panelEl) return;
     const w = Math.max(1, window.innerWidth);
@@ -300,6 +309,7 @@ export class SnackBag {
     this.panelEl.style.transformOrigin = `${above ? 'bottom' : 'top'} ${alignRight ? 'right' : 'left'}`;
   }
 
+  // 创建零食面板 DOM(统计行与喂食/吃糖按钮)
   private ensurePanel(): void {
     if (this.panelEl || !this.overlay) return;
     const panel = document.createElement('div');
@@ -338,16 +348,19 @@ export class SnackBag {
     this.renderStats();
   }
 
+  // 更新今日打字与零食库存数据并刷新显示
   public setStats(stats: { today: number; candy: number; food: number }): void {
     this.stats = stats;
     this.renderStats();
     this.reportBounds();
   }
 
+  // 让猫咪说一句话(气泡+可选语音)
   public say(text: string): void {
     this.showSay(text);
   }
 
+  // 把统计数据渲染到面板文本
   private renderStats(): void {
     const total = this.stats.candy + this.stats.food;
     if (this.badgeEl) {
@@ -363,11 +376,13 @@ export class SnackBag {
     if (candyEl) candyEl.textContent = `×${this.stats.candy}`;
   }
 
+  // 执行喂食:触发喂食回调后自动收起面板
   private feed(kind: SnackKind): void {
     this.onFeedRequest?.(kind);
     this.setOpen(false);
   }
 
+  // 创建/复用说话气泡元素并播放飘字动画
   private showSay(text: string): void {
     if (!this.overlay) return;
     if (!this.sayEl) {
@@ -389,6 +404,7 @@ export class SnackBag {
     }, 2450);
   }
 
+  // 把说话气泡定位到猫咪头部(耳机麦克风)位置
   private placeSay(): void {
     if (!this.sayEl || !this.bagBtn) return;
     const bagR = this.bagBtn.getBoundingClientRect();
@@ -402,6 +418,7 @@ export class SnackBag {
     this.sayEl.style.top = `${Math.round(anchorTop - 10)}px`;
   }
 
+  // 节流上报福袋可点击区域
   private scheduleReportBounds(): void {
     if (this.boundsRaf) return;
     this.boundsRaf = requestAnimationFrame(() => {
@@ -410,6 +427,7 @@ export class SnackBag {
     });
   }
 
+  // 向 Rust 上报福袋/面板区域用于窗口点击穿透白名单
   private reportBounds(): void {
     if (!this.onBoundsChanged) return;
     if (!this.overlay || !this.bagBtn) {

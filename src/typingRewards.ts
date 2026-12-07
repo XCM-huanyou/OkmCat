@@ -41,11 +41,13 @@ const TIRED_AT = 100;
 const HUNGRY_AT = 200;
 const STOCK_CAP = 99;
 
+// 返回本地日期字符串 YYYY-MM-DD(用于按天归零)
 function todayStr(): string {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+// 创建一份全新的统计数据初始值
 function freshState(): PersistState {
   return {
     day: todayStr(),
@@ -73,10 +75,12 @@ export class TypingRewards {
   private saveTimer: number | null = null;
   private storeKey = STORE_KEY;
 
+  // 构造时从 localStorage 恢复统计数据
   constructor() {
     this.load();
   }
 
+  // 切换统计数据的账号存储桶(换账号时保存旧的并加载新的)
   public setUser(user: string | null): void {
     const key = user ? `${STORE_KEY}:${user}` : STORE_KEY;
     if (key === this.storeKey) return;
@@ -87,6 +91,7 @@ export class TypingRewards {
     this.emitChanged();
   }
 
+  // 用云端快照覆盖本地统计(登录后恢复该账号数据)
   public hydrateFromCloud(d: Record<string, string>): void {
     const num = (k: string): number | null => {
       const v = parseInt(d[k] ?? '', 10);
@@ -116,6 +121,7 @@ export class TypingRewards {
     this.emitChanged();
   }
 
+  // 立即把当前统计写入当前账号的存储桶
   private saveNow(): void {
     try {
       localStorage.setItem(this.storeKey, JSON.stringify(this.state));
@@ -123,11 +129,13 @@ export class TypingRewards {
     }
   }
 
+  // 获取今日打字与零食库存(供面板显示)
   public getStats(): RewardStats {
     this.rolloverIfNeeded();
     return { today: this.state.today, candy: this.state.candy, food: this.state.food };
   }
 
+  // 每输入一个字符调用:累计并按规则产出奖励事件
   public onChar(): RewardEvent[] {
     this.rolloverIfNeeded();
     const s = this.state;
@@ -169,6 +177,7 @@ export class TypingRewards {
     return events;
   }
 
+  // 消耗一份零食(喂食时调用,库存不足返回 false)
   public consume(kind: SnackKind2): boolean {
     this.rolloverIfNeeded();
     if (kind === 'candy') {
@@ -183,22 +192,26 @@ export class TypingRewards {
     return true;
   }
 
+  // 记录一次喂食行为(猫粮/棒棒糖计数)
   public noteFeed(kind: SnackKind2): void {
     if (kind === 'candy') this.state.fedCandy += 1;
     else this.state.fedFood += 1;
     this.scheduleSave();
   }
 
+  // 记录一次演奏(回放)完成
   public noteSongPlayed(): void {
     this.state.songsPlayed += 1;
     this.scheduleSave();
   }
 
+  // 记录一次求夸
   public notePraise(): void {
     this.state.praises += 1;
     this.scheduleSave();
   }
 
+  // 导出云端同步所需的全部统计字段
   public getSyncSnapshot(): {
     typedToday: number;
     typedTotal: number;
@@ -227,6 +240,7 @@ export class TypingRewards {
     };
   }
 
+  // 获取累计统计(打字/演奏/获得/喂食)
   public getLifetimeStats(): {
     typed: number;
     songs: number;
@@ -246,6 +260,7 @@ export class TypingRewards {
     };
   }
 
+  // 跨天时把"今日打字"归零
   private rolloverIfNeeded(): void {
     const t = todayStr();
     if (this.state.day !== t) {
@@ -256,10 +271,12 @@ export class TypingRewards {
     }
   }
 
+  // 触发统计变化回调(刷新零食面板)
   private emitChanged(): void {
     this.onChanged?.(this.getStats());
   }
 
+  // 防抖保存统计数据到 localStorage
   private scheduleSave(): void {
     if (this.saveTimer !== null) return;
     this.saveTimer = window.setTimeout(() => {
@@ -271,6 +288,7 @@ export class TypingRewards {
     }, 800);
   }
 
+  // 从当前账号存储桶读取统计数据并做字段校验合并
   private load(): void {
     try {
       const raw = localStorage.getItem(this.storeKey);

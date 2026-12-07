@@ -36,6 +36,7 @@ const isTauriRuntime = '__TAURI_INTERNALS__' in window;
 type InvokeArgs = Parameters<typeof tauriInvoke>[1];
 type InvokeOptions = Parameters<typeof tauriInvoke>[2];
 
+// Tauri invoke 封装(浏览器预览时优雅降级)
 function invoke<T>(cmd: string, args?: InvokeArgs, options?: InvokeOptions): Promise<T> {
   if (!isTauriRuntime) {
     const rejected = Promise.reject<T>(new Error(`Tauri IPC unavailable in browser preview: ${cmd}`));
@@ -45,6 +46,7 @@ function invoke<T>(cmd: string, args?: InvokeArgs, options?: InvokeOptions): Pro
   return tauriInvoke<T>(cmd, args, options);
 }
 
+// Tauri 事件监听封装(浏览器预览时返回空取消函数)
 function listen<T>(event: string, handler: EventCallback<T>): Promise<UnlistenFn> {
   if (!isTauriRuntime) {
     return Promise.resolve(() => {});
@@ -120,10 +122,12 @@ interface UpdateProgressEvent {
 
 const DISMISSED_UPDATE_STORAGE_KEY = 'okmcat_dismissed_update_version';
 
+// 判断当前是否 macOS 平台
 function isMacPlatform(): boolean {
   return /Mac/i.test(navigator.platform) || /Macintosh/i.test(navigator.userAgent);
 }
 
+// 读取用户已忽略的版本号
 function loadDismissedVersion(): string | null {
   try {
     const saved = window.localStorage.getItem(DISMISSED_UPDATE_STORAGE_KEY);
@@ -133,6 +137,7 @@ function loadDismissedVersion(): string | null {
   }
 }
 
+// 保存用户忽略的版本号
 function saveDismissedVersion(version: string): void {
   try {
     window.localStorage.setItem(DISMISSED_UPDATE_STORAGE_KEY, version);
@@ -220,6 +225,7 @@ let active3d = false;
 let privacyActive = false;
 let gameActive = false;
 
+// 按耳机模式与游戏状态决定是否佩戴耳机
 function shouldWearHeadphonesNow(): boolean {
   const hm: HeadphoneMode =
     settings.headphoneMode === 'auto' || settings.headphoneMode === 'on'
@@ -230,6 +236,7 @@ function shouldWearHeadphonesNow(): boolean {
   return gameActive;
 }
 
+// 判断当前是否应使用 3D 渲染
 function wants3DNow(): boolean {
   return (
     settings.renderMode !== '2d' &&
@@ -240,10 +247,12 @@ function wants3DNow(): boolean {
 }
 
 let snackBagOpen = false;
+// 统一计算摸头台词静音(零食袋/演奏/夸夸任一打开即静音)
 function updateLoveMute(): void {
   catAudio.setLoveMuted(snackBagOpen || performanceMode.isActive() || praiseChat.isOpen());
 }
 
+// 把全部设置同步到 3D 引擎(皮肤/项圈/键盘/主题/毛线球)
 function syncEngine3DState(): void {
   if (!engine3d) return;
   const activeCat = catList.find((c) => c.id === settings.catBreed) ?? catList[0];
@@ -309,6 +318,7 @@ const COLLAR_DEEP_MAP: Record<string, string> = {
   green: '#2b9154',
 };
 
+// 按当前模式激活 2D 或 3D 渲染引擎(懒加载 3D)
 function activateRenderEngine(): void {
   const want3d = wants3DNow();
   if (!want3d) {
@@ -358,6 +368,7 @@ function activateRenderEngine(): void {
   }
 }
 
+// 渲染菜单里的角色外观按钮
 function renderBreedPills(): void {
   if (!breedPillsEl) return;
   breedPillsEl.innerHTML = '';
@@ -375,6 +386,7 @@ function renderBreedPills(): void {
   }
 }
 
+// 更新缩放滑块视觉
 function updateScaleSliderVisual(scaleVal: number): void {
   const pctNum = Math.round(Math.max(20, Math.min(150, scaleVal * 100)));
   if (scaleSliderEl) {
@@ -387,6 +399,7 @@ function updateScaleSliderVisual(scaleVal: number): void {
   }
 }
 
+// 把设置同步到主窗口内嵌菜单与全局主题变量(项圈/猫种色)
 function syncMenuUI(): void {
   const setCheck = (id: string, on: boolean) => {
     const el = document.getElementById(id);
@@ -586,11 +599,13 @@ function syncMenuUI(): void {
   if (tailPickerOpen) syncTailPickerSelection();
 }
 
+// 同步菜单开合状态到 Rust(窗口交互区域)
 function syncWindowInteractiveState(): void {
   const open = !menuEl.classList.contains('hidden');
   void invoke('set_menu_open', { open });
 }
 
+// 上报尾巴选键模式的可点击区域
 function syncTailPickerBounds(): void {
   if (!tailPickerOpen) {
     void invoke('set_tail_picker_bounds', { bounds: null });
@@ -612,6 +627,7 @@ function syncTailPickerBounds(): void {
   });
 }
 
+// 同步尾巴选键的已选按键高亮
 function syncTailPickerSelection(): void {
   const layout = getKeyboardLayout(settings.keyboardLayout);
   const visibleCount = layout.keys.filter(({ id }) => tailPickerSelection.has(id)).length;
@@ -625,6 +641,7 @@ function syncTailPickerSelection(): void {
   syncTailPickerBounds();
 }
 
+// 关闭右键菜单
 function closeContextMenu(): void {
   if (!menuEl.classList.contains('hidden')) {
     menuEl.classList.add('hidden');
@@ -634,6 +651,7 @@ function closeContextMenu(): void {
   void invoke('close_context_menu');
 }
 
+// 在指定位置打开右键菜单
 function openContextMenu(clientX: number, clientY: number): void {
   if (!menuEl.classList.contains('hidden')) {
     menuEl.classList.add('hidden');
@@ -653,6 +671,7 @@ function openContextMenu(clientX: number, clientY: number): void {
   });
 }
 
+// 进入尾巴选键模式(键盘上直接点选)
 async function openTailPicker(): Promise<void> {
   if (tailPickerOpen || tailPickerLoading) return;
   tailPickerLoading = true;
@@ -674,6 +693,7 @@ async function openTailPicker(): Promise<void> {
   }
 }
 
+// 退出尾巴选键模式
 function closeTailPicker(): void {
   if (!tailPickerOpen || tailPickerSaving) return;
   tailPickerOpen = false;
@@ -687,6 +707,7 @@ function closeTailPicker(): void {
   syncWin7OverlayFn?.(false);
 }
 
+// 切换某个按键是否由尾巴负责
 function toggleTailKeyId(specId: string): void {
   if (tailPickerSaving) return;
   if (!tailPickerSelection.delete(specId)) tailPickerSelection.add(specId);
@@ -694,6 +715,7 @@ function toggleTailKeyId(specId: string): void {
   syncTailPickerSelection();
 }
 
+// 获取预设(智能/边缘)对应的按键集合
 function getTailPresetKeys(presetKey: string, { keys, totalUnits, totalRows }: KeyboardLayoutDef): KeySpec[] {
   return keys.filter((key) => {
     switch (presetKey) {
@@ -713,10 +735,12 @@ function getTailPresetKeys(presetKey: string, { keys, totalUnits, totalRows }: K
   });
 }
 
+// 判断某预设的按键是否全部被选中
 function isTailPresetSelected(keys: KeySpec[]): boolean {
   return keys.length > 0 && keys.every(({ id }) => tailPickerSelection.has(id));
 }
 
+// 应用尾巴按键预设
 function applyTailPreset(presetKey: string): void {
   if (tailPickerSaving) return;
   if (presetKey === 'clear') {
@@ -733,6 +757,7 @@ function applyTailPreset(presetKey: string): void {
   syncTailPickerSelection();
 }
 
+// 确认尾巴选键结果并保存
 async function confirmTailPicker(): Promise<void> {
   if (!tailPickerOpen || tailPickerSaving) return;
   tailPickerSaving = true;
@@ -765,12 +790,14 @@ async function confirmTailPicker(): Promise<void> {
   syncMenuUI();
 }
 
+// 触发"求夸一下"(打开聊天面板)
 function doPraiseMe(): void {
   praiseChat.toggle();
 }
 
 let lastAuthUser: string | null | undefined = undefined;
 
+// 刷新登录状态;账号变化时切换数据桶并拉取云端档案
 async function refreshAuthUI(): Promise<void> {
   const status = await getAuthStatus();
   renderAuthAccount(status);
@@ -782,6 +809,7 @@ async function refreshAuthUI(): Promise<void> {
   }
 }
 
+// 拉取当前账号云端快照并水合到统计与设置
 async function pullCloudProfile(): Promise<void> {
   try {
     const raw = await invoke<string>('fetch_pet_sync');
@@ -818,6 +846,7 @@ async function pullCloudProfile(): Promise<void> {
   }
 }
 
+// 提交设置补丁到 Rust 并同步 UI
 async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
   settings = { ...settings, ...patch };
   syncMenuUI();
@@ -829,6 +858,7 @@ async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
   }
 }
 
+// 复制 MCP 配置(主窗口版)
 async function copyMcpConfig(): Promise<void> {
   const hint = document.getElementById('mcp-copy-hint');
   try {
@@ -858,6 +888,7 @@ async function copyMcpConfig(): Promise<void> {
   }
 }
 
+// 创建桌面快捷方式(主窗口版)
 async function createDesktopShortcut(): Promise<void> {
   const hint = document.getElementById('shortcut-hint');
   try {
@@ -875,6 +906,7 @@ async function createDesktopShortcut(): Promise<void> {
   }
 }
 
+// 设置菜单底部更新提示文案
 function setUpdateHint(text: string, mode: 'default' | 'ready' | 'error' = 'default'): void {
   const hint = document.getElementById('update-hint');
   if (!hint) return;
@@ -884,10 +916,12 @@ function setUpdateHint(text: string, mode: 'default' | 'ready' | 'error' = 'defa
   else if (mode === 'error') hint.classList.add('update-error');
 }
 
+// 格式化"发现新版本"文案
 function formatAvailableUpdateText(ver: string): string {
   return window.innerWidth < 250 ? `⬆ v${ver}` : `✨ 新版本 v${ver}`;
 }
 
+// 格式化锁定状态下的更新提示文案
 function formatLockedToastText(startup = false): string {
   if (window.innerWidth < 260) {
     return '🔒 已锁定穿透';
@@ -902,6 +936,7 @@ function formatLockedToastText(startup = false): string {
     : '🔒 已锁定穿透（Alt / 托盘解锁）';
 }
 
+// 显示待处理的更新提示
 function showPendingUpdateToast(): boolean {
   if (
     updateBusy ||
@@ -918,6 +953,7 @@ function showPendingUpdateToast(): boolean {
   return true;
 }
 
+// 隐藏更新提示气泡
 function hideUpdateToast(restorePendingUpdate = false): void {
   if (toastAutoHideTimer !== null) {
     window.clearTimeout(toastAutoHideTimer);
@@ -935,6 +971,7 @@ function hideUpdateToast(restorePendingUpdate = false): void {
   }
 }
 
+// 显示更新提示气泡(带按钮与进度)
 function showUpdateToast(
   text: string,
   options: {
@@ -967,6 +1004,7 @@ function showUpdateToast(
   }
 }
 
+// 处理下载/安装更新进度事件
 function handleUpdateProgressEvent(ev: UpdateProgressEvent, fromManual = false): void {
   if (ev.info) {
     latestUpdateInfo = ev.info;
@@ -1017,6 +1055,7 @@ function handleUpdateProgressEvent(ev: UpdateProgressEvent, fromManual = false):
   }
 }
 
+// 开始下载并安装更新
 async function triggerInstallUpdate(): Promise<void> {
   if (updateBusy || !latestUpdateInfo || !latestUpdateInfo.hasUpdate) return;
   updateBusy = true;
@@ -1033,6 +1072,7 @@ async function triggerInstallUpdate(): Promise<void> {
   }
 }
 
+// 手动检查更新
 async function triggerManualUpdateCheck(): Promise<void> {
   if (updateBusy) return;
   if (latestUpdateInfo?.hasUpdate && latestUpdateInfo.downloadUrl) {
@@ -1061,6 +1101,7 @@ async function triggerManualUpdateCheck(): Promise<void> {
   }
 }
 
+// 判断键码是否计入打字统计(字母数字等)
 function isTypingVk(vk: number): boolean {
   return (
     (vk >= 0x41 && vk <= 0x5a) ||
@@ -1074,6 +1115,7 @@ function isTypingVk(vk: number): boolean {
   );
 }
 
+// 处理打字奖励事件(赚零食/累/饿自动进食)
 function handleTypingRewardEvents(events: RewardEvent[]): void {
   if (events.length === 0) return;
   const hungry = events.find((e) => e.kind === 'hungry');
@@ -1114,6 +1156,7 @@ function handleTypingRewardEvents(events: RewardEvent[]): void {
   }
 }
 
+// 分发全局输入事件到引擎/钢琴/统计
 function dispatchInputEvent(p: InputEvent): void {
   switch (p.kind) {
     case 'keyDown':
@@ -1240,6 +1283,7 @@ const DOM_CODE_TO_VK: Record<string, number> = {
   F12: 0x7b,
 };
 
+// 把浏览器 KeyboardEvent.code 映射为虚拟键码
 function domCodeToVk(code: string): number | null {
   if (code.length === 4 && code.startsWith('Key')) {
     return code.charCodeAt(3);
@@ -1247,6 +1291,7 @@ function domCodeToVk(code: string): number | null {
   return DOM_CODE_TO_VK[code] ?? null;
 }
 
+// 浏览器预览时注册页面内键鼠监听
 function registerBrowserInputFallback(): void {
   window.addEventListener('keydown', (e) => {
     const vk = domCodeToVk(e.code);
@@ -1282,6 +1327,7 @@ function registerBrowserInputFallback(): void {
   });
 }
 
+// 应用启动:加载设置与猫列表、绑定事件、启动引擎与定时器
 async function bootstrap(): Promise<void> {
   engine.start();
 

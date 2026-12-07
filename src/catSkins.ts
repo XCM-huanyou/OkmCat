@@ -117,6 +117,7 @@ export interface ResolvedSkin {
   spots: CatSpot[];
 }
 
+// 计算十六进制颜色的感知亮度(0-1)
 function parseHexLuminance(hex: string): number {
   const m = hex.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
   if (!m) return 0.5;
@@ -128,10 +129,12 @@ function parseHexLuminance(hex: string): number {
   return 0.299 * r + 0.587 * g + 0.114 * b;
 }
 
+// 判断颜色是否为浅色(阈值 0.48)
 export function isLightColor(hex: string): boolean {
   return parseHexLuminance(hex) > 0.48;
 }
 
+// 把自定义皮肤配置补全为完整可用的ResolvedSkin
 export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
   const fur = raw.furColor || '#f2a452';
   const darkBase = !isLightColor(fur);

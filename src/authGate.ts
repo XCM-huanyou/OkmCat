@@ -11,6 +11,7 @@ export interface AuthStatus {
 
 const isTauriRuntime = '__TAURI_INTERNALS__' in window;
 
+// 查询当前登录状态与用户名
 export async function getAuthStatus(): Promise<AuthStatus> {
   if (!isTauriRuntime) return { loggedIn: false, user: null };
   try {
@@ -20,42 +21,50 @@ export async function getAuthStatus(): Promise<AuthStatus> {
   }
 }
 
+// 本地账号注册
 export async function authRegister(user: string, pass: string): Promise<void> {
   if (!isTauriRuntime) throw new Error('浏览器预览模式不支持账号系统');
   await invoke('auth_register', { user, pass });
 }
 
+// 服务器账号密码登录
 export async function serverLogin(user: string, pass: string): Promise<void> {
   if (!isTauriRuntime) throw new Error('浏览器预览模式不支持账号系统');
   await invoke('server_login', { user, pass });
 }
 
+// 发送短信验证码
 export async function serverSendSms(phone: string): Promise<void> {
   if (!isTauriRuntime) throw new Error('浏览器预览模式不支持账号系统');
   await invoke('server_send_sms', { phone });
 }
 
+// 手机号+验证码登录
 export async function serverMobileLogin(mobile: string, code: string): Promise<void> {
   if (!isTauriRuntime) throw new Error('浏览器预览模式不支持账号系统');
   await invoke('server_mobile_login', { mobile, code });
 }
 
+// 本地账号密码登录
 export async function authLogin(user: string, pass: string): Promise<void> {
   if (!isTauriRuntime) throw new Error('浏览器预览模式不支持账号系统');
   await invoke('auth_login', { user, pass });
 }
 
+// 退出登录
 export async function authLogout(): Promise<void> {
   if (!isTauriRuntime) return;
   await invoke('auth_logout').catch(() => {});
 }
 
+// 按登录状态给菜单加/去锁定样式
 export function applyAuthGate(loggedIn: boolean): void {
   document
     .querySelectorAll<HTMLElement>('.context-menu')
     .forEach((m) => m.classList.toggle('auth-locked', !loggedIn));
 }
 
+// 绑定登录表单全部交互(页签/验证码/登录/注册/退出)
 export function wireAuthAccountModule(onChanged: () => void): void {
   const btnAuth = document.getElementById('btn-auth');
   const form = document.getElementById('auth-form');
@@ -212,6 +221,7 @@ export function wireAuthAccountModule(onChanged: () => void): void {
   });
 }
 
+// 根据登录状态渲染账号卡片(头像/名字/按钮)
 export function renderAuthAccount(status: AuthStatus): void {
   const nameEl = document.getElementById('account-name');
   const subEl = document.getElementById('account-sub');

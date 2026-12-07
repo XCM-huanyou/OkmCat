@@ -30,6 +30,7 @@ let burstStep = 0;
 let petResetTimer: number | null = null;
 let petAnimRaf: number | null = null;
 
+// 模拟一次按键(按下后延时抬起)
 function tapVk(vk: number, delayMs: number, holdMs = 82): void {
   window.setTimeout(() => {
     engine.onKeyDown(vk, false);
@@ -39,6 +40,7 @@ function tapVk(vk: number, delayMs: number, holdMs = 82): void {
   }, delayMs);
 }
 
+// 应用安卓端下发的设置载荷
 function applySettings(payload: AndroidSettingsPayload): void {
   if (!payload || typeof payload !== 'object') return;
   const breedId = payload.catBreed || 'okcat';
@@ -61,6 +63,7 @@ function applySettings(payload: AndroidSettingsPayload): void {
   engine.resize();
 }
 
+// 触发一阵猫咪兴奋动画
 function triggerPetBurst(): void {
   if (petAnimRaf !== null) {
     cancelAnimationFrame(petAnimRaf);
@@ -89,6 +92,7 @@ function triggerPetBurst(): void {
 }
 
 const bridge = {
+  // 安卓 JS 桥:接收设置(JSON 或对象)
   setSettings(payloadOrJson: AndroidSettingsPayload | string): void {
     try {
       const data =
@@ -101,6 +105,7 @@ const bridge = {
     }
   },
 
+  // 安卓 JS 桥:无障碍服务检测到连续打字
   onTypingBurst(count = 1, kind: 'char' | 'delete' | 'enter' | 'space' = 'char'): void {
     if (engine.privacyMode) {
       engine.onPrivacyTyping();
@@ -129,6 +134,7 @@ const bridge = {
     }
   },
 
+  // 安卓 JS 桥:按键按下
   onKeyDown(vk: number, repeat = false): void {
     if (engine.privacyMode) {
       engine.onPrivacyTyping();
@@ -137,10 +143,12 @@ const bridge = {
     engine.onKeyDown(vk, Boolean(repeat));
   },
 
+  // 安卓 JS 桥:按键抬起
   onKeyUp(vk: number): void {
     engine.onKeyUp(vk);
   },
 
+  // 安卓 JS 桥:屏幕点击(逗猫)
   onScreenTap(nx = 0.5, ny = 0.5, rightBtn = false): void {
     engine.onGlobalMouseMove(Math.max(0, Math.min(1, nx)), Math.max(0, Math.min(1, ny)));
     const btn = rightBtn ? 'right' : 'left';
@@ -148,22 +156,27 @@ const bridge = {
     window.setTimeout(() => engine.onMouseUp(btn), 95);
   },
 
+  // 安卓 JS 桥:设置隐私模式
   setPrivacyMode(active: boolean): void {
     engine.setPrivacyMode(Boolean(active));
   },
 
+  // 安卓 JS 桥:隐私模式下正在输入
   onPrivacyTyping(): void {
     engine.onPrivacyTyping();
   },
 
+  // 安卓 JS 桥:摸头
   petHead(): void {
     triggerPetBurst();
   },
 
+  // 安卓 JS 桥:抚摸移动
   petMove(relX: number, relY: number, active: boolean): void {
     engine.onWindowCursor(relX, relY, Boolean(active));
   },
 
+  // 安卓 JS 桥:通知重设尺寸
   resize(): void {
     engine.resize();
   },

@@ -13,6 +13,7 @@ class CatAudio {
   private voicesCache: SpeechSynthesisVoice[] = [];
   private voicesHooked = false;
 
+  // 开关全部猫咪音效(呼噜/语音)
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (!enabled) {
@@ -23,6 +24,7 @@ class CatAudio {
     }
   }
 
+  // 搭建呼噜声合成图(噪声+颤音 LFO+呼吸 LFO)
   private ensurePurrGraph(): boolean {
     if (!this.enabled) return false;
     if (!this.ctx) {
@@ -113,6 +115,7 @@ class CatAudio {
     return true;
   }
 
+  // 设置呼噜声强度(摸头时驱动,独占静音时强制为0)
   public setPurrIntensity(intensity: number): void {
     const target = this.enabled && !this.exclusiveMute ? Math.max(0, Math.min(1, intensity)) : 0;
 
@@ -145,6 +148,7 @@ class CatAudio {
     this.masterGain.gain.setTargetAtTime(targetGain, now, timeConst);
   }
 
+  // 呼噜持续期间每隔3-5秒重复说一次台词
   private scheduleNextSpeak(): void {
     if (!this.speakActive) return;
     const delay = 3200 + Math.random() * 1800;
@@ -157,6 +161,7 @@ class CatAudio {
     }, delay);
   }
 
+  // 监听系统语音列表加载完成事件
   private hookVoices(): void {
     if (this.voicesHooked || !('speechSynthesis' in window)) return;
     this.voicesHooked = true;
@@ -168,6 +173,7 @@ class CatAudio {
     synth.addEventListener('voiceschanged', load);
   }
 
+  // 挑选一个中文童声/女声用于台词播报
   private pickVoice(): SpeechSynthesisVoice | null {
     const zh = this.voicesCache.filter((v) => /zh|cmn/i.test(v.lang));
     const prefer = [
@@ -193,6 +199,7 @@ class CatAudio {
     return zh[0] ?? null;
   }
 
+  // 判断语音是否为童声
   private isChildVoice(v: SpeechSynthesisVoice | null): boolean {
     return !!v && /xiaoyou|yunxia|child|kid|junior|少儿|儿童|童/i.test(v.name);
   }
@@ -202,6 +209,7 @@ class CatAudio {
   private loveMuteUntil = 0;
   private exclusiveMute = false;
 
+  // 演出独占静音:演奏模式开启时屏蔽一切非钢琴声音
   public setExclusiveMute(on: boolean): void {
     if (this.exclusiveMute === on) return;
     this.exclusiveMute = on;
@@ -211,19 +219,23 @@ class CatAudio {
     }
   }
 
+  // 设置摸头时说的自定义台词
   public setPetPhrase(phrase: string): void {
     const p = phrase.trim();
     this.petPhrase = p || '我在';
   }
 
+  // 设置摸头台词静音(零食袋/演奏/夸夸打开时)
   public setLoveMuted(muted: boolean): void {
     this.loveMuted = muted;
   }
 
+  // 临时静音摸头台词指定毫秒数(喂食后)
   public muteLoveFor(ms: number): void {
     this.loveMuteUntil = Math.max(this.loveMuteUntil, performance.now() + ms);
   }
 
+  // 播报摸头台词(TTS,受静音状态约束)
   private speakLove(): void {
     if (this.exclusiveMute || this.loveMuted || performance.now() < this.loveMuteUntil) return;
     if (!('speechSynthesis' in window)) return;
@@ -240,6 +252,7 @@ class CatAudio {
     synth.speak(u);
   }
 
+  // 播报任意文本(TTS,受独占静音约束)
   public speakText(text: string, rate = 0.9): void {
     if (this.exclusiveMute || !this.enabled || !('speechSynthesis' in window)) return;
     this.hookVoices();

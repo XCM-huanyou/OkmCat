@@ -105,6 +105,7 @@ let currentSettings: ObsAppSettings = {
   headphoneMode: 'on',
 };
 
+// 按 URL 参数与设置决定 OBS 画面里是否戴耳机
 function computeObsHeadphonesOn(activeCat: CatSkinConfig | undefined): boolean {
   const hm: ObsHeadphoneMode =
     overrideHeadphones ||
@@ -116,6 +117,7 @@ function computeObsHeadphonesOn(activeCat: CatSkinConfig | undefined): boolean {
   return gameActive;
 }
 
+// 把 URL 参数状态同步到 OBS 的 3D 引擎
 function syncObs3D(
   activeCat: CatSkinConfig | undefined,
   mode: ObsRenderMode,
@@ -176,6 +178,7 @@ function syncObs3D(
   }
 }
 
+// 应用 URL 参数到渲染(猫种/配列/缩放/模式)
 function applyState(): void {
   const breedId = overrideBreed || currentSettings.catBreed || 'okcat';
   const activeCat = catList.find((c) => c.id === breedId) ?? catList[0];
@@ -214,6 +217,7 @@ function applyState(): void {
   syncObs3D(activeCat, mode, collar, layout, orient, tailMode, tailIds, showBubbles);
 }
 
+// 处理转发来的输入事件(驱动 OBS 画面里的猫)
 function handleInput(p: InputEvent): void {
   switch (p.kind) {
     case 'keyDown':
@@ -252,6 +256,7 @@ function handleInput(p: InputEvent): void {
   }
 }
 
+// 连接 Rust 的输入事件流(WebSocket)
 function connectStream(): void {
   const es = new EventSource('/obs/events');
 

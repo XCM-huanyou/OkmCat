@@ -26,6 +26,7 @@ export class PianoAudio {
   private samplesLoading = false;
   private samplesReady = false;
 
+  // 开关钢琴音频(进入/退出演奏模式),关闭时停掉所有发声
   public setEnabled(enabled: boolean): void {
     this.enabled = enabled;
     if (enabled) {
@@ -36,10 +37,12 @@ export class PianoAudio {
     }
   }
 
+  // 查询钢琴音频是否开启
   public isEnabled(): boolean {
     return this.enabled;
   }
 
+  // 确保 WebAudio 上下文与压缩器/主增益已创建
   private ensureCtx(): boolean {
     if (this.ctx) {
       if (this.ctx.state === 'suspended') {
@@ -79,6 +82,7 @@ export class PianoAudio {
     return true;
   }
 
+  // 并发加载全部钢琴采样 mp3 到内存(幂等)
   private async ensureSamples(): Promise<void> {
     if (this.samplesReady || this.samplesLoading || !this.ctx) return;
     this.samplesLoading = true;
@@ -98,12 +102,14 @@ export class PianoAudio {
     this.samplesReady = true;
   }
 
+  // 预热:创建上下文并开始加载采样
   public preload(): void {
     if (this.ensureCtx()) {
       void this.ensureSamples();
     }
   }
 
+  // 找到与目标 MIDI 音高最接近的采样
   private nearestSample(midi: number): number {
     let best = SAMPLE_NOTES[0];
     let bestDist = Infinity;
@@ -117,6 +123,7 @@ export class PianoAudio {
     return best;
   }
 
+  // 按下一个琴键:优先播放采样(变速),未加载则合成兜底
   public noteOn(midi: number, velocity = 0.85): void {
     if (!this.enabled || !this.ensureCtx() || !this.ctx || !this.master) return;
     const vel = Math.max(0.25, Math.min(1, velocity));
@@ -136,6 +143,7 @@ export class PianoAudio {
     }
   }
 
+  // 用采样缓冲播放一个音符(移调、力度滤波、自然尾音)
   private playSample(midi: number, buf: AudioBuffer, sampleMidi: number, vel: number): void {
     const ctx = this.ctx!;
     const now = ctx.currentTime;
@@ -174,6 +182,7 @@ export class PianoAudio {
     src.onended = () => this.voices.delete(voice);
   }
 
+  // 用振荡器+噪声合成一个钢琴音(采样未就绪时的兜底)
   private playSynth(midi: number, vel: number): void {
     const ctx = this.ctx!;
     const now = ctx.currentTime;
@@ -244,6 +253,7 @@ export class PianoAudio {
     }
   }
 
+  // 松开琴键:让该音按制音器曲线自然衰减
   public noteOff(midi: number): void {
     if (!this.ctx) return;
     for (const v of Array.from(this.voices)) {
@@ -253,6 +263,7 @@ export class PianoAudio {
     }
   }
 
+  // 让某个发声体按指定时长淡出并停止
   private stopVoice(v: Voice, fadeSec: number): void {
     if (!this.ctx || v.released) return;
     v.released = true;

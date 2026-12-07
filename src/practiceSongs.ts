@@ -118,6 +118,7 @@ export interface PracticeNote {
   dur: number;
 }
 
+// 把曲目(拍数序列)按速度与 BPM 展开成带时间戳的音符表
 export function songToNotes(song: PracticeSong, speed: number): PracticeNote[] {
   const beat = 60 / (song.bpm * Math.max(0.25, speed));
   let t = 0.4;

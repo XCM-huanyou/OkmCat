@@ -41,10 +41,12 @@ const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 
 const DIA_OFFSET = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 const SHARP_PC = new Set([1, 3, 6, 8, 10]);
 
+// 把 MIDI 音高转成音名(如 C4、F#5)
 function midiToName(midi: number): string {
   return `${NOTE_NAMES[midi % 12]}${Math.floor(midi / 12) - 1}`;
 }
 
+// 把 MIDI 音高转成五线谱步进位置(用于绘制音符纵坐标)
 function midiToStep(midi: number): number {
   const dia = (Math.floor(midi / 12) - 1) * 7 + DIA_OFFSET[midi % 12];
   return dia - 30;
@@ -111,6 +113,7 @@ export function encodePerformancePayload(notes: RecordedNote[]): string {
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+// 生成带演奏数据的官网保存链接
 export function buildMusicSaveUrl(notes: RecordedNote[]): string {
   return `${MUSIC_SITE_URL}${MUSIC_PAGE_PATH}&okmcat=${encodePerformancePayload(notes)}`;
 }
@@ -219,15 +222,18 @@ export class PerformanceMode {
   private playSource: RecordedNote[] = [];
   private playRinging: Array<{ midi: number; offAt: number }> = [];
 
+  // 查询演奏模式是否开启
   public isActive(): boolean {
     return this.active;
   }
 
+  // 设置面板主题色(项圈色,RGB 三元组字符串)
   public setTheme(tintRgb: string, deepRgb: string): void {
     this.tintRgb = tintRgb;
     this.deepRgb = deepRgb;
   }
 
+  // 设置面板背景体色(猫种身体色,混入深色基底)
   public setBodyTheme(bodyRgb: string): void {
     const parts = bodyRgb.split(',').map((v) => parseInt(v.trim(), 10));
     if (parts.length !== 3 || parts.some((v) => Number.isNaN(v))) return;
@@ -238,15 +244,18 @@ export class PerformanceMode {
     this.bgBottomRgb = mix(7, 11, 22, 0.2);
   }
 
+  // 返回面板底部占位高度(供其他面板避让)
   public getPanelBottom(): number {
     return this.active && !this.panelHidden ? Math.round(10 + 198 * this.panelScale + 4) : 10;
   }
 
+  // 更新面板文案标签
   public setLabels(labels: Partial<PerformanceLabels>): void {
     this.labels = { ...this.labels, ...labels };
     this.syncControls();
   }
 
+  // 进入/退出演奏模式:管理音频、覆盖层与循环
   public setActive(on: boolean): void {
     if (on === this.active) return;
     this.active = on;
@@ -275,10 +284,12 @@ export class PerformanceMode {
     }
   }
 
+  // 把展开的演奏面板缩小为恢复按钮(夸夸面板打开时联动)
   public minimizePanel(): void {
     if (this.active && !this.panelHidden) this.setPanelHidden(true);
   }
 
+  // 设置面板隐藏/显示状态
   private setPanelHidden(hidden: boolean): void {
     this.panelHidden = hidden;
     if (this.canvas) this.canvas.style.display = hidden ? 'none' : 'block';
@@ -289,12 +300,14 @@ export class PerformanceMode {
     this.reportPanelBottom();
   }
 
+  // 上报面板底部占位给主程序
   private reportPanelBottom(): void {
     if (!this.onPanelBottomChanged) return;
     const visible = this.active && !this.panelHidden;
     this.onPanelBottomChanged(visible ? Math.round(10 + 198 * this.panelScale + 4) : 0);
   }
 
+  // 上报控制条+练习条的可点击区域(含展开的下拉列表)
   private reportControlsBounds(): void {
     if (!this.onControlsBoundsChanged) return;
     const target = this.panelHidden ? this.btnRestore : this.ctrlsEl;
@@ -335,6 +348,7 @@ export class PerformanceMode {
     });
   }
 
+  // 处理按键按下:发声音、亮键、录制/自动记录,跟弹模式判定推进
   public handleKeyDown(vk: number, repeat: boolean): boolean {
     if (!this.active || this.isPrivacy()) return false;
     const midi = VK_TO_MIDI[vk];
@@ -374,6 +388,7 @@ export class PerformanceMode {
     return true;
   }
 
+  // 处理按键抬起:结束录音音符时长并关闭声音
   public handleKeyUp(vk: number): void {
     const midi = this.heldMidi.get(vk);
     if (midi === undefined) return;
@@ -395,6 +410,7 @@ export class PerformanceMode {
     }
   }
 
+  // 把弹下的音符推入可视化队列(乐谱滚动显示)
   private pushVisualNote(midi: number, keyLabel: string): void {
     this.notes.push({ midi, keyLabel, t: performance.now() / 1000 });
     if (this.notes.length > 64) this.notes.splice(0, this.notes.length - 64);
@@ -402,6 +418,7 @@ export class PerformanceMode {
     this.lastNoteAt = performance.now() / 1000;
   }
 
+  // 获取当前可回放的音符源(手工录制或自动记录)
   private sourceNotes(): RecordedNote[] {
     if (this.recNotes.length > 0) return this.recNotes;
     if (this.autoNotes.length === 0) return this.autoNotes;
@@ -410,6 +427,7 @@ export class PerformanceMode {
     return sorted.map((n) => ({ midi: n.midi, at: n.at - lead, dur: n.dur }));
   }
 
+  // 请求保存当前演奏(回调给主程序打开保存链接)
   private requestSave(): void {
     if (this.recording) this.stopRecording();
     const notes = this.sourceNotes();
@@ -424,6 +442,7 @@ export class PerformanceMode {
     }
   }
 
+  // 开始录制演奏
   private startRecording(): void {
     this.stopPlayback();
     this.recNotes = [];
@@ -434,6 +453,7 @@ export class PerformanceMode {
     this.syncControls();
   }
 
+  // 停止录制演奏
   private stopRecording(): void {
     if (!this.recording) return;
     const now = performance.now() / 1000;
@@ -446,6 +466,7 @@ export class PerformanceMode {
     this.syncControls();
   }
 
+  // 创建自定义下拉组件(毛玻璃样式,主题色高亮)
   private makeDropdown(
     items: Array<{ v: string; label: string }>,
     initial: string,
@@ -510,6 +531,7 @@ export class PerformanceMode {
     return { el: root, getValue: () => value };
   }
 
+  // 开始练习:按曲目与速度生成音符序列,示范或跟弹
   private startPractice(follow: boolean): void {
     const idx = Math.max(0, Math.min(PRACTICE_SONGS.length - 1, parseInt(this.ddSong?.getValue() ?? '0', 10) || 0));
     const speed = parseFloat(this.ddSpeed?.getValue() ?? '1') || 1;
@@ -538,6 +560,7 @@ export class PerformanceMode {
     this.onPlaybackStart?.();
   }
 
+  // 播放/停止已录制的演奏
   private togglePlay(): void {
     if (this.playing) {
       this.stopPlayback();
@@ -546,6 +569,7 @@ export class PerformanceMode {
     }
   }
 
+  // 开始回放音符序列
   private startPlayback(): void {
     if (this.recording) this.stopRecording();
     const notes = this.sourceNotes();
@@ -561,6 +585,7 @@ export class PerformanceMode {
     this.onPlaybackStart?.();
   }
 
+  // 停止回放并复位跟弹状态
   private stopPlayback(): void {
     if (!this.playing) return;
     this.playing = false;
@@ -570,6 +595,7 @@ export class PerformanceMode {
     this.syncControls();
   }
 
+  // 回放泵:按时间推进音符发声,跟弹模式下冻结等待正确按键
   private pumpPlayback(now: number): void {
     if (!this.playing) return;
     let elapsed = now - this.playStart;
@@ -603,6 +629,7 @@ export class PerformanceMode {
     }
   }
 
+  // 同步控制按钮的可用状态与高亮态
   private syncControls(): void {
     const hasNotes = this.recNotes.length > 0 || this.autoNotes.length > 0;
     if (this.btnAutoPlay) {
@@ -634,6 +661,7 @@ export class PerformanceMode {
     }
   }
 
+  // 创建演奏面板覆盖层(画布、控制条、练习条)
   private ensureOverlay(): void {
     if (this.overlay) return;
     if (!document.getElementById(CTRL_STYLE_ID)) {
@@ -756,6 +784,7 @@ export class PerformanceMode {
     this.syncControls();
   }
 
+  // 按窗口尺寸自适应画布大小与缩放
   private fitCanvas(): void {
     if (!this.canvas || !this.overlay) return;
     const layoutW = Math.round(Math.min(Math.max(window.innerWidth * 0.94, 300), 620));
@@ -775,6 +804,7 @@ export class PerformanceMode {
     this.reportPanelBottom();
   }
 
+  // 启动渲染循环(含回放泵)
   private startLoop(): void {
     if (this.rafId !== null) return;
     const tick = () => {
@@ -789,6 +819,7 @@ export class PerformanceMode {
     this.rafId = requestAnimationFrame(tick);
   }
 
+  // 停止渲染循环
   private stopLoop(): void {
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
@@ -796,6 +827,7 @@ export class PerformanceMode {
     }
   }
 
+  // 绘制整个演奏面板(背景、图标、乐谱、音符、迷你键盘)
   private draw(): void {
     const c = this.canvas;
     if (!c) return;
@@ -1037,6 +1069,7 @@ export class PerformanceMode {
     ctx.restore();
   }
 
+  // 绘制高音谱号
   private drawClef(ctx: CanvasRenderingContext2D, x: number, stepY: (s: number) => number): void {
     const gLineY = stepY(2);
     const topY = stepY(9);
@@ -1070,6 +1103,7 @@ export class PerformanceMode {
     ctx.restore();
   }
 
+  // 绘制左右手分区迷你键盘(键位标签、按下高亮、中央C分隔)
   private drawMiniPiano(ctx: CanvasRenderingContext2D, W: number, top: number, height: number, now: number): void {
     const pad = 14;
     const midIdx = PIANO_WHITES.indexOf(60);

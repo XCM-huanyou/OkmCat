@@ -72,14 +72,17 @@ export class PraiseChat {
   private rec: SpeechRecognitionLike | null = null;
   private recognizing = false;
 
+  // 查询夸夸聊天面板是否打开
   public isOpen(): boolean {
     return this.open;
   }
 
+  // 切换聊天面板开/关
   public toggle(): void {
     this.setOpen(!this.open);
   }
 
+  // 设置聊天面板开关状态并联动上报
   public setOpen(open: boolean): void {
     if (open === this.open) return;
     this.open = open;
@@ -101,12 +104,14 @@ export class PraiseChat {
     this.onOpenChanged?.(open);
   }
 
+  // 根据钢琴面板底部位置调整聊天面板顶部偏移
   public reposition(): void {
     if (!this.overlay) return;
     const top = performanceMode.getPanelBottom() + (performanceMode.getPanelBottom() > 10 ? 6 : 0);
     this.overlay.style.top = `${Math.max(10, top)}px`;
   }
 
+  // 创建聊天面板 DOM(标题、消息区、输入行)
   private ensureOverlay(): void {
     if (this.overlay) return;
     if (!document.getElementById(CHAT_STYLE_ID)) {
@@ -185,6 +190,7 @@ export class PraiseChat {
     this.panelEl = panel;
   }
 
+  // 按当前猫种颜色刷新面板内所有头像图标
   private refreshAvatars(): void {
     if (!this.overlay) return;
     const hex = currentCatIconColor();
@@ -193,6 +199,7 @@ export class PraiseChat {
       .forEach((img) => applyCatAvatar(img, hex));
   }
 
+  // 向消息列表追加一条"我/猫"的消息气泡
   private appendMsg(who: 'me' | 'cat', text: string): void {
     if (!this.logEl) return;
     const row = document.createElement('div');
@@ -216,6 +223,7 @@ export class PraiseChat {
     this.logEl.scrollTop = this.logEl.scrollHeight;
   }
 
+  // 发送用户输入:显示消息、获取夸夸回复并播报
   private send(raw: string): void {
     const text = raw.trim();
     if (!text) return;
@@ -230,6 +238,7 @@ export class PraiseChat {
     }, 380);
   }
 
+  // 开始/停止语音输入(浏览器 SpeechRecognition)
   private toggleVoice(): void {
     if (this.recognizing) {
       this.stopVoice();
@@ -271,6 +280,7 @@ export class PraiseChat {
     }
   }
 
+  // 停止语音识别并复位麦克风按钮状态
   private stopVoice(): void {
     if (this.rec) {
       try {
@@ -284,6 +294,7 @@ export class PraiseChat {
     if (this.inputEl) this.inputEl.placeholder = '求夸、吐槽、分享好事…';
   }
 
+  // 向 Rust 上报聊天面板可点击区域
   private reportBounds(): void {
     if (!this.onBoundsChanged) return;
     if (!this.open || !this.panelEl) {

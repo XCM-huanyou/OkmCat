@@ -113,6 +113,7 @@ const tailKeysCountEl = document.getElementById('tail-keys-count') as HTMLSpanEl
 const btnObsHideEl = document.getElementById('btn-obs-hide') as HTMLButtonElement;
 const btnCheckUpdateEl = document.getElementById('btn-check-update') as HTMLButtonElement | null;
 
+// 切换菜单页签(外观与互动/键盘·OBS·系统)
 function switchTab(nextTab: MenuTabId): void {
   activeTab = nextTab;
   document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach((btn) => {
@@ -128,6 +129,7 @@ function switchTab(nextTab: MenuTabId): void {
   }
 }
 
+// 渲染底部"检查更新"按钮状态文案
 function renderFooterUpdateState(customLabel?: string, ready = false): void {
   const hint = document.getElementById('update-hint');
   const isReady = ready || Boolean(cachedUpdateInfo?.hasUpdate);
@@ -144,10 +146,12 @@ function renderFooterUpdateState(customLabel?: string, ready = false): void {
   }
 }
 
+// 关闭菜单窗口
 function closeMenu(): void {
   void invoke('close_context_menu');
 }
 
+// 更新缩放滑块的填充百分比视觉
 function updateScaleSliderVisual(scaleVal: number): void {
   const pctNum = Math.round(Math.max(20, Math.min(150, scaleVal * 100)));
   if (scaleSliderEl) {
@@ -160,6 +164,7 @@ function updateScaleSliderVisual(scaleVal: number): void {
   }
 }
 
+// 渲染角色外观按钮列表(含 MCP 定制猫)
 function renderBreedPills(): void {
   if (!breedPillsEl) return;
   breedPillsEl.innerHTML = '';
@@ -178,11 +183,13 @@ function renderBreedPills(): void {
   }
 }
 
+// 刷新菜单里的账号登录状态显示
 async function refreshAuthUI(): Promise<void> {
   const status = await getAuthStatus();
   renderAuthAccount(status);
 }
 
+// 把当前设置同步到菜单全部控件状态
 function syncUI(): void {
   const setCheck = (id: string, on: boolean) => {
     const el = document.getElementById(id);
@@ -318,6 +325,7 @@ function syncUI(): void {
   }
 }
 
+// 提交设置补丁到 Rust 并刷新菜单
 async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
   settings = { ...settings, ...patch };
   syncUI();
@@ -325,6 +333,7 @@ async function applySettingsPatch(patch: Partial<AppSettings>): Promise<void> {
   syncUI();
 }
 
+// 复制文本到剪贴板(带降级方案)
 async function copyText(text: string): Promise<void> {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     await navigator.clipboard.writeText(text);
@@ -340,6 +349,7 @@ async function copyText(text: string): Promise<void> {
   document.body.removeChild(ta);
 }
 
+// 复制 MCP 客户端配置 JSON
 async function copyMcpConfig(): Promise<void> {
   const hint = document.getElementById('mcp-copy-hint');
   try {
@@ -358,6 +368,7 @@ async function copyMcpConfig(): Promise<void> {
   }
 }
 
+// 复制 OBS 透明源地址
 async function copyObsUrl(): Promise<void> {
   const hint = document.getElementById('obs-copy-hint');
   try {
@@ -379,6 +390,7 @@ async function copyObsUrl(): Promise<void> {
   }
 }
 
+// 调用 Rust 创建桌面快捷方式
 async function createDesktopShortcut(): Promise<void> {
   const hint = document.getElementById('shortcut-hint');
   try {
@@ -402,6 +414,7 @@ async function createDesktopShortcut(): Promise<void> {
   }
 }
 
+// 手动检查更新并更新底部按钮状态
 async function triggerManualUpdateCheck(): Promise<void> {
   if (updateBusy) return;
   if (cachedUpdateInfo?.hasUpdate) {
@@ -448,6 +461,7 @@ async function triggerManualUpdateCheck(): Promise<void> {
   }
 }
 
+// 菜单窗口启动:加载设置/猫列表/版本并绑定全部事件
 async function bootstrap(): Promise<void> {
   wireAuthAccountModule(() => void refreshAuthUI());
   void refreshAuthUI();

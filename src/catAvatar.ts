@@ -8,6 +8,7 @@ const tintedCache = new Map<string, string>();
 let baseImg: HTMLImageElement | null = null;
 let basePromise: Promise<HTMLImageElement> | null = null;
 
+// 加载 OK猫图标原图(单例 Promise)
 function loadBase(): Promise<HTMLImageElement> {
   if (!basePromise) {
     basePromise = new Promise((resolve, reject) => {
@@ -23,6 +24,7 @@ function loadBase(): Promise<HTMLImageElement> {
   return basePromise;
 }
 
+// 把 #rrggbb 解析为 [r,g,b] 元组
 function hexToRgbTuple(hex: string): [number, number, number] | null {
   const m = hex.trim().match(/^#([0-9a-f]{6})$/i);
   if (!m) return null;
@@ -33,6 +35,7 @@ function hexToRgbTuple(hex: string): [number, number, number] | null {
   ];
 }
 
+// 两种十六进制颜色按比例线性插值
 export function lerpHex(tintHex: string, deepHex: string, t: number): string {
   const a = hexToRgbTuple(tintHex);
   const b = hexToRgbTuple(deepHex);
@@ -41,6 +44,7 @@ export function lerpHex(tintHex: string, deepHex: string, t: number): string {
   return `#${mix.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
 }
 
+// 用 canvas color 混合把 OK猫图标重着色为指定颜色(带缓存)
 export async function tintedCatIcon(hex: string): Promise<string> {
   const key = hex.toLowerCase();
   const hit = tintedCache.get(key);
@@ -67,12 +71,14 @@ export async function tintedCatIcon(hex: string): Promise<string> {
   }
 }
 
+// 把 img 元素的头像替换为按猫种色重着色后的版本
 export function applyCatAvatar(imgEl: HTMLImageElement, hex: string): void {
   void tintedCatIcon(hex).then((url) => {
     if (imgEl.src !== url) imgEl.src = url;
   });
 }
 
+// 读取当前猫种主题变量并计算头像用色
 export function currentCatIconColor(): string {
   const style = getComputedStyle(document.documentElement);
   const tint = style.getPropertyValue('--cat-tint').trim();

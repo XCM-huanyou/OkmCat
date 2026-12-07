@@ -164,6 +164,7 @@ function mountRestoreButton(): void {
   (document.body || document.documentElement).appendChild(btn);
 }
 
+// 检测浏览器是否支持 WebGL
 function webglAvailable(): boolean {
   try {
     const c = document.createElement('canvas');
@@ -173,6 +174,7 @@ function webglAvailable(): boolean {
   }
 }
 
+// 网页版桌宠启动:创建引擎、菜单与交互监听
 function boot(): void {
   // ---- 状态(持久化) ----
   const savedCollar = localStorage.getItem('okmcat_collar');

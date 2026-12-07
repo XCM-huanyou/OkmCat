@@ -187,16 +187,19 @@ const THANKS_ANSWERS = [
 const GREETING_KEYS = ['你好', '您好', '哈喽', '嗨', '在吗', '在么', 'hello', 'hi', 'hey'];
 const THANKS_KEYS = ['谢谢', '感谢', '感恩', 'thx', 'thanks'];
 
+// 把句子切成二字词集合,用于主题匹配
 function bigrams(s: string): Set<string> {
   const out = new Set<string>();
   for (let i = 0; i < s.length - 1; i++) out.add(s.slice(i, i + 2));
   return out;
 }
 
+// 从数组中随机取一项
 function pick<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];
 }
 
+// 根据输入关键词匹配夸夸主题(工作/学习/外貌等)
 function matchTheme(input: string): Theme | null {
   let best: Theme | null = null;
   let bestScore = 0;
@@ -221,6 +224,7 @@ function matchTheme(input: string): Theme | null {
   return bestScore >= 10 ? best : null;
 }
 
+// 生成一条夸夸回复(按主题或通用夸赞,避免连续重复)
 export function getPraiseReply(rawInput: string): PraiseReply {
   const input = rawInput.trim().toLowerCase();
   if (!input) {
@@ -246,6 +250,7 @@ export function getPraiseReply(rawInput: string): PraiseReply {
 let bubbleEl: HTMLDivElement | null = null;
 let bubbleTimer: number | null = null;
 
+// 在屏幕顶部显示猫咪的夸夸气泡(自动淡出)
 export function showPraiseBubble(text: string, durationMs = 4600): void {
   if (!bubbleEl) {
     bubbleEl = document.createElement('div');
