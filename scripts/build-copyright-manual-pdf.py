@@ -11,6 +11,11 @@ from reportlab.pdfgen import canvas
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, 'docs', 'manual-shots')
 OUT = os.path.join(ROOT, 'docs', 'OkmCat-v2.2.4-文档鉴别材料-操作说明书.pdf')
+try:
+    with open(OUT, 'ab'):
+        pass
+except PermissionError:
+    OUT = os.path.join(ROOT, 'docs', 'OkmCat-v2.2.4-文档鉴别材料-操作说明书-蓝猫版.pdf')
 SOFT = 'OK猫桌面智能宠物软件(OkmCat) V2.2.4'
 
 pdfmetrics.registerFont(TTFont('Song', r'C:\Windows\Fonts\simsun.ttc', subfontIndex=0))
