@@ -13,17 +13,20 @@ data class OkmSkinOption(
 object OkmPrefs {
     private const val PREF_NAME = "okmcat_prefs"
 
+    // 与桌面端/网页端 BUILTIN_WEB_CATS 完全一致的 7 款内置猫咪(顺序、名称、emoji、主题色)
     val SKINS = listOf(
         OkmSkinOption("okcat", "💙", "OK蓝猫", 0xFF42A4F4.toInt()),
-        OkmSkinOption("orange-tabby", "🍊", "大橘猫", 0xFFFFAE42.toInt()),
-        OkmSkinOption("calico", "🌸", "三花猫", 0xFFFF88B5.toInt()),
-        OkmSkinOption("tuxedo", "🐄", "奶牛猫", 0xFFD8E2F0.toInt()),
-        OkmSkinOption("siamese", "🤎", "暹罗猫", 0xFFD4A373.toInt()),
+        OkmSkinOption("okwhite", "🤍", "OK白猫", 0xFF7CC9E8.toInt()),
+        OkmSkinOption("okpanda", "🐼", "OK大熊猫", 0xFFA8B0B8.toInt()),
+        OkmSkinOption("orange-tabby", "🍊", "大橘", 0xFFFFAE42.toInt()),
+        OkmSkinOption("calico", "🌸", "三花", 0xFFFF88B5.toInt()),
+        OkmSkinOption("tuxedo", "🐄", "奶牛", 0xFFD8E2F0.toInt()),
+        OkmSkinOption("siamese", "🤎", "暹罗", 0xFFD4A373.toInt()),
     )
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
-    fun getBreed(ctx: Context): String = sp(ctx).getString("breed", "black") ?: "black"
+    fun getBreed(ctx: Context): String = sp(ctx).getString("breed", "okcat") ?: "okcat"
     fun setBreed(ctx: Context, v: String) = sp(ctx).edit().putString("breed", v).apply()
 
     fun getLayout(ctx: Context): String = sp(ctx).getString("layout", "65") ?: "65"

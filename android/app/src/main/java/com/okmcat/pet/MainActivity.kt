@@ -190,7 +190,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
             }
         }
         val loadingLabel = TextView(this).apply {
-            text = "🐈‍⬛ 正在唤醒小黑猫..."
+            text = "🐈‍⬛ 正在唤醒OK猫..."
             setTextColor(0xFF8F9DB5.toInt())
             textSize = 13.5f
             gravity = Gravity.CENTER
@@ -280,7 +280,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         val (ovBadge, ovBtn) = addPermissionRow(
             permCard,
             "1. 悬浮窗权限",
-            "让小猫 / 鲸鱼娘透明置顶显示在微信、小红书、桌面等任意页面上层",
+            "让OK猫透明置顶显示在微信、小红书、桌面等任意页面上层",
             "去开启"
         ) {
             val intent = Intent(
@@ -306,7 +306,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         a11yStatusBadge = a11yBadge
         a11yPermBtn = a11yBtn
 
-        val skinCard = makeCard(root, "切换外观（6 款猫咪 + 🐳 大肥鱼鲸鱼娘）")
+        val skinCard = makeCard(root, "切换外观（7 款猫咪）")
         val skinScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
         }
@@ -436,7 +436,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         swPrivacy = addSwitchRow(
             switchCard,
             "🙈 输密码自动闭眼 / 捂眼防偷窥",
-            "切入密码输入框时猫咪自动闭眼、大肥鱼双手捂眼并隐藏按键气泡"
+            "切入密码输入框时猫咪自动闭眼捂眼，并隐藏按键气泡"
         ) { checked ->
             OkmPrefs.setPrivacyGuardEnabled(this, checked)
             OkmEventBus.postSettingsChanged()
@@ -462,7 +462,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
 
         val testCard = makeCard(root, "现场测试打字 & 密码捂眼")
         val normalInput = EditText(this).apply {
-            hint = "在这里随便打几个字，看看上方小猫/鲸鱼娘同步敲键盘…"
+            hint = "在这里随便打几个字，看看上方小猫同步敲键盘…"
             setHintTextColor(0xFF6B7791.toInt())
             setTextColor(0xFFF4F6FA.toInt())
             textSize = 13.5f
@@ -491,7 +491,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         testCard.addView(normalInput)
 
         val pwdInput = EditText(this).apply {
-            hint = "点这里测试输入密码：猫咪自动闭眼 / 大肥鱼捂眼…"
+            hint = "点这里测试输入密码：猫咪自动闭眼捂眼…"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             setHintTextColor(0xFF6B7791.toInt())
             setTextColor(0xFFF4F6FA.toInt())
