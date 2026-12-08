@@ -436,7 +436,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         swPrivacy = addSwitchRow(
             switchCard,
             "🙈 输密码自动闭眼 / 捂眼防偷窥",
-            "切入密码输入框时猫咪自动闭眼、大肥鱼双手捂眼并隐藏按键气泡"
+            "切入密码输入框时猫咪自动闭眼捂眼，并隐藏按键气泡"
         ) { checked ->
             OkmPrefs.setPrivacyGuardEnabled(this, checked)
             OkmEventBus.postSettingsChanged()
@@ -462,7 +462,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
 
         val testCard = makeCard(root, "现场测试打字 & 密码捂眼")
         val normalInput = EditText(this).apply {
-            hint = "在这里随便打几个字，看看上方小猫/鲸鱼娘同步敲键盘…"
+            hint = "在这里随便打几个字，看看上方小猫同步敲键盘…"
             setHintTextColor(0xFF6B7791.toInt())
             setTextColor(0xFFF4F6FA.toInt())
             textSize = 13.5f

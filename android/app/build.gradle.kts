@@ -17,8 +17,8 @@ android {
         applicationId = "com.okmcat.pet"
         minSdk = 26
         targetSdk = 35
-        versionCode = 50100
-        versionName = "1.0.0"
+        versionCode = 50205
+        versionName = "2.2.5"
     }
 
     val signingPropsFile = File("${System.getProperty("user.home")}/.okmcat-android/signing.properties")
