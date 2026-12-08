@@ -137,7 +137,7 @@ class OkmOverlayService : Service(), OkmPetListener {
                 "OkmCat 悬浮桌宠常驻服务",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "保持悬浮小猫置顶显示，并在通知栏提供一键解锁穿透与切换皮肤快捷按钮"
+                description = "保持悬浮OK猫置顶显示，并在通知栏提供一键解锁穿透与切换皮肤快捷按钮"
                 setShowBadge(false)
             }
             nm.createNotificationChannel(ch)

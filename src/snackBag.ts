@@ -271,7 +271,7 @@ export class SnackBag {
     btn.addEventListener('pointercancel', finish);
   }
 
-  // 打开/关闭零食面板,并联动静音与区域上报
+  // 打开/关闭零食面板,并联动静音与区域上报;打开期间监听"点击面板与福袋以外区域自动收起"
   private setOpen(open: boolean): void {
     if (open === this.open && this.panelEl) return;
     this.open = open;
@@ -281,12 +281,23 @@ export class SnackBag {
         this.panelEl.style.display = 'flex';
         this.positionPanel();
       }
+      document.addEventListener('pointerdown', this.onDocPointerDown, true);
     } else if (this.panelEl) {
       this.panelEl.style.display = 'none';
+      document.removeEventListener('pointerdown', this.onDocPointerDown, true);
     }
     this.onOpenChanged?.(open);
     this.reportBounds();
   }
+
+  // 文档级点击监听:点击落在福袋按钮或面板内则忽略,落在其他区域则收起面板
+  private onDocPointerDown = (e: PointerEvent): void => {
+    if (!this.open) return;
+    const t = e.target as Node | null;
+    if (t && this.panelEl && this.panelEl.contains(t)) return;
+    if (t && this.bagBtn && this.bagBtn.contains(t)) return;
+    this.setOpen(false);
+  };
 
   // 根据福袋位置自适应面板展开方向(上/下、左/右)
   private positionPanel(): void {
@@ -376,10 +387,9 @@ export class SnackBag {
     if (candyEl) candyEl.textContent = `×${this.stats.candy}`;
   }
 
-  // 执行喂食:触发喂食回调后自动收起面板
+  // 执行喂食:触发喂食回调;面板保持打开,再次点击福袋才收起
   private feed(kind: SnackKind): void {
     this.onFeedRequest?.(kind);
-    this.setOpen(false);
   }
 
   // 创建/复用说话气泡元素并播放飘字动画
