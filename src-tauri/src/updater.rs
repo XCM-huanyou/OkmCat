@@ -7,6 +7,7 @@ use std::path::PathBuf;
 use std::sync::{Mutex, OnceLock};
 use tauri::{AppHandle, Emitter};
 
+const OKM_MIRROR_LATEST: &str = "http://47.106.10.3/okmcat/releases/latest.json";
 const QIANYI_API_LATEST: &str = "https://xcm-huanyou.github.io/OkmCat/releases/latest.json";
 const REPO_API_LATEST: &str = "https://api.github.com/repos/XCM-huanyou/OkmCat/releases/latest";
 const REPO_RELEASES_PAGE: &str = "https://github.com/XCM-huanyou/OkmCat/releases/latest";
@@ -619,11 +620,13 @@ fn fetch_json_from_url(url: &str, accept: Option<&str>, timeout_ms: i32) -> Resu
 }
 
 #[cfg(windows)]
-// 拉取最新 Release 元数据
+// 拉取最新 Release 元数据:优先国内服务器镜像,其次 GitHub Pages 镜像,最后 GitHub API
 fn fetch_latest_release_json() -> Result<String, String> {
-    if let Ok(text) = fetch_json_from_url(QIANYI_API_LATEST, Some("Accept: application/json\r\n"), 8_000) {
-        if serde_json::from_str::<GhRelease>(&text).is_ok() {
-            return Ok(text);
+    for url in [OKM_MIRROR_LATEST, QIANYI_API_LATEST] {
+        if let Ok(text) = fetch_json_from_url(url, Some("Accept: application/json\r\n"), 8_000) {
+            if serde_json::from_str::<GhRelease>(&text).is_ok() {
+                return Ok(text);
+            }
         }
     }
     fetch_json_from_url(
@@ -676,9 +679,14 @@ fn fetch_json_from_url(url: &str, accept: &str, connect_secs: &str, max_secs: &s
 
 #[cfg(not(windows))]
 fn fetch_latest_release_json() -> Result<String, String> {
-    if let Ok(text) = fetch_json_from_url(QIANYI_API_LATEST, "Accept: application/json", "5", "9") {
-        if serde_json::from_str::<GhRelease>(&text).is_ok() {
-            return Ok(text);
+    for (url, accept) in [
+        (OKM_MIRROR_LATEST, "Accept: application/json"),
+        (QIANYI_API_LATEST, "Accept: application/json"),
+    ] {
+        if let Ok(text) = fetch_json_from_url(url, accept, "5", "9") {
+            if serde_json::from_str::<GhRelease>(&text).is_ok() {
+                return Ok(text);
+            }
         }
     }
     fetch_json_from_url(REPO_API_LATEST, "Accept: application/vnd.github+json", "10", "20")
