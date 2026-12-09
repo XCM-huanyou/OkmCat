@@ -3398,6 +3398,25 @@ export class OkmCatEngine {
     ctx.restore();
   }
 
+  private hexShade(hex: string, amt: number): string {
+    const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+    if (!m) return hex;
+    const num = parseInt(m[1], 16);
+    let r = (num >> 16) & 255;
+    let g = (num >> 8) & 255;
+    let b = num & 255;
+    if (amt >= 0) {
+      r = Math.round(r + (255 - r) * amt);
+      g = Math.round(g + (255 - g) * amt);
+      b = Math.round(b + (255 - b) * amt);
+    } else {
+      r = Math.round(r * (1 + amt));
+      g = Math.round(g * (1 + amt));
+      b = Math.round(b * (1 + amt));
+    }
+    return `rgb(${r},${g},${b})`;
+  }
+
   // 绘制 2D 键盘与键帽
   private drawKeyboard(ctx: CanvasRenderingContext2D): void {
     const layout = getKeyboardLayout(this.keyboardLayout);
@@ -3541,7 +3560,7 @@ export class OkmCatEngine {
       const padMargin = 20;
       const cacheLogW = Math.ceil(botHalfW * 2 + padMargin * 2);
       const cacheLogH = Math.ceil(this.kbHeight + padMargin * 2);
-      const nextKey = `${this.keyboardLayout}|${this.keyboardOrientation}|${this.kbWidth}|${this.kbHeight}|${cacheScale}`;
+      const nextKey = `${this.keyboardLayout}|${this.keyboardOrientation}|${this.kbWidth}|${this.kbHeight}|${cacheScale}|${this.customSkin ? this.customSkin.id : this.catBreed}`;
 
       if (!this.kbCacheCanvas || this.kbCacheKey !== nextKey) {
         if (!this.kbCacheCanvas) this.kbCacheCanvas = document.createElement('canvas');
@@ -3558,19 +3577,30 @@ export class OkmCatEngine {
           cg.shadowColor = 'rgba(0, 0, 0, 0.34)';
           cg.shadowBlur = 11;
           cg.shadowOffsetY = 5;
-          cg.fillStyle = '#0c1730';
+          const kbBodyTheme: Record<string, { deep: string; tint: string }> = {
+            tuxedo: { deep: '#23262c', tint: '#7d838f' },
+            siamese: { deep: '#4a382c', tint: '#f3eadb' },
+          };
+          const kbDeep = this.customSkin
+            ? (kbBodyTheme[this.customSkin.id]?.deep ||
+               this.customSkin.accentSideColor || this.customSkin.accentColor || '#16305c')
+            : '#16305c';
+          const kbTint = this.customSkin
+            ? (kbBodyTheme[this.customSkin.id]?.tint || this.customSkin.accentColor || '#2e5296')
+            : '#2e5296';
+          cg.fillStyle = this.hexShade(kbDeep, -0.62);
           this.trapezoidPath(cg, topHalfW, botHalfW, -halfH + 3.5, halfH + 5.5, 6.5);
           cg.fill();
           cg.restore();
 
-          cg.fillStyle = '#16305c';
-          cg.strokeStyle = '#2e5296';
+          cg.fillStyle = this.hexShade(kbDeep, -0.15);
+          cg.strokeStyle = this.hexShade(kbTint, -0.15);
           cg.lineWidth = 1.1;
           this.trapezoidPath(cg, topHalfW, botHalfW, -halfH, halfH, 6.5);
           cg.fill();
           cg.stroke();
 
-          cg.fillStyle = '#1e3d72';
+          cg.fillStyle = this.hexShade(kbDeep, 0.12);
           this.trapezoidPath(cg, topHalfW - 5, botHalfW - 5, -halfH + 4, halfH - 4, 3.5);
           cg.fill();
 
