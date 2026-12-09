@@ -1129,6 +1129,21 @@ function initMcpCodeTabs(): void {
     });
   });
 
+  // 下载区「安装帮助」分类标签页切换(Windows / macOS / Linux / 游戏与直播)
+  document.querySelectorAll('[data-help-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = (btn as HTMLElement).dataset.helpTab || 'win';
+      document.querySelectorAll('[data-help-tab]').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      document.querySelectorAll<HTMLElement>('[data-help-panel]').forEach((panel) => {
+        panel.hidden = panel.dataset.helpPanel !== key;
+      });
+    });
+  });
+
   if (copyBtn) {
     copyBtn.addEventListener('click', () => {
       navigator.clipboard.writeText(i18n.mcpSnippets[active].raw).then(() => {
@@ -1273,6 +1288,40 @@ function buildSmoothCurvePath(coords: Array<[number, number]>): string {
   return parts.join(' ');
 }
 
+function initThemeToggle(): void {
+  const KEY = 'okmcat-theme';
+  const root = document.documentElement;
+  const btn = document.getElementById('btn-theme-toggle');
+  let theme: 'light' | 'dark' = root.dataset.theme === 'light' ? 'light' : 'dark';
+
+  // 联动试玩画布桌布:复用已有「深色/浅色桌布」按钮的切换逻辑
+  const applyBackdrop = (t: 'light' | 'dark') => {
+    document.querySelectorAll<HTMLElement>('[data-backdrop]').forEach((b) => {
+      if (b.dataset.backdrop === t) b.click();
+    });
+  };
+  const setTheme = (t: 'light' | 'dark', animate: boolean) => {
+    root.dataset.theme = t;
+    if (animate) {
+      root.classList.add('theme-anim');
+      window.setTimeout(() => root.classList.remove('theme-anim'), 450);
+    }
+  };
+
+  // 初次进入即为白天时,把画布桌布一并切到浅色
+  if (theme === 'light') applyBackdrop('light');
+
+  btn?.addEventListener('click', () => {
+    theme = theme === 'dark' ? 'light' : 'dark';
+    try {
+      localStorage.setItem(KEY, theme);
+    } catch {
+    }
+    setTheme(theme, true);
+    applyBackdrop(theme);
+  });
+}
+
 applyReleaseUI(LOCAL_MIRROR_VERSION, buildDefaultAssets());
 initDownloadTracking();
 initPlayground();
@@ -1280,4 +1329,5 @@ initMcpCodeTabs();
 initLanguageSwitcher();
 setLocale(currentLocale, false);
 initPolish();
+initThemeToggle();
 void syncGithubMetadata();
