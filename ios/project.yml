@@ -20,7 +20,7 @@ targets:
       path: Support/Info.plist
       properties:
         CFBundleDisplayName: OK猫
-        CFBundleShortVersionString: "2.2.5"
+        CFBundleShortVersionString: "2.2.6"
         CFBundleVersion: "1"
         UILaunchStoryboardName: LaunchScreen
         ITSAppUsesNonExemptEncryption: false
