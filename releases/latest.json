@@ -1,0 +1,73 @@
+{
+ "tag": "v2.2.5",
+ "files": [
+  "OkmCat-2.2.5-x64-setup.exe",
+  "OkmCat-v2.2.5-macos-universal.dmg",
+  "OkmCat-v2.2.5-macos-universal.app.tar.gz",
+  "OkmCat-v2.2.5-android.apk",
+  "OkmCat-v2.2.5-ios-unsigned.ipa",
+  "OkmCat-v2.2.5-linux-amd64.deb",
+  "OkmCat-v2.2.5-linux-arm64.deb",
+  "OkmCat-v2.2.5-linux-amd64.AppImage",
+  "OkmCat-v2.2.5-linux-arm64.AppImage"
+ ],
+ "tag_name": "v2.2.5",
+ "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.5",
+ "body": "OkmCat V2.2.5\n- 福袋面板交互优化:喂食后保持打开、点击外部自动收起\n- Android 端品牌与七款角色外观同步",
+ "assets": [
+  {
+   "name": "OkmCat-2.2.5-x64-setup.exe",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-2.2.5-x64-setup.exe",
+   "size": 2574919,
+   "digest": "sha256:2fe23794b1372ceca872925c6ba0ffac7863f8bbc987fdf5a86d82cb3e2656fd"
+  },
+  {
+   "name": "OkmCat-v2.2.5-macos-universal.dmg",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-macos-universal.dmg",
+   "size": 6452625,
+   "digest": "sha256:407cabe18214cbf6cb3f2960bf95db567173e4aea41412400815742a429def07"
+  },
+  {
+   "name": "OkmCat-v2.2.5-macos-universal.app.tar.gz",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-macos-universal.app.tar.gz",
+   "size": 5954945,
+   "digest": "sha256:9548f66c2f70e89d673333747aeb41da4f38c8e5be5eb232c46b74d68719aa40"
+  },
+  {
+   "name": "OkmCat-v2.2.5-android.apk",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-android.apk",
+   "size": 5755786,
+   "digest": "sha256:55473a4e54d40b42cf320641677e4d7d95f24be55c31f88c9f2d6ef3e27fa86a"
+  },
+  {
+   "name": "OkmCat-v2.2.5-ios-unsigned.ipa",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-ios-unsigned.ipa",
+   "size": 704239,
+   "digest": "sha256:dae917f47aff632fa8f20661b209af81cf583e5af52a16a99b8ae12161696450"
+  },
+  {
+   "name": "OkmCat-v2.2.5-linux-amd64.deb",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-linux-amd64.deb",
+   "size": 2836582,
+   "digest": "sha256:82de263bee0332952db2cac455b6c1182afca1c8870c118b955a4e20cfec7e1c"
+  },
+  {
+   "name": "OkmCat-v2.2.5-linux-arm64.deb",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-linux-arm64.deb",
+   "size": 2795650,
+   "digest": "sha256:b5e4608e2606be01d8e2ccc497d5e1cab1555310a1869a2fd4af2a04ce7e8f88"
+  },
+  {
+   "name": "OkmCat-v2.2.5-linux-amd64.AppImage",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-linux-amd64.AppImage",
+   "size": 81615352,
+   "digest": "sha256:ec1c2d7320163e8b2f4f8f48f5d3fe04a4cf4d50fe45fd5e0dee77b5f36017fa"
+  },
+  {
+   "name": "OkmCat-v2.2.5-linux-arm64.AppImage",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.5/OkmCat-v2.2.5-linux-arm64.AppImage",
+   "size": 79710728,
+   "digest": "sha256:38de9463b2e6fe5889e4b505c93c09015a0d707915078a80cd189c6aaf10c285"
+  }
+ ]
+}
