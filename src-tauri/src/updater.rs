@@ -876,8 +876,23 @@ fn install_windows_update(app: &AppHandle, info: &UpdateInfo) -> Result<(), Stri
     let is_setup_installer = asset_name.to_ascii_lowercase().ends_with("-setup.exe");
 
     if is_setup_installer {
-        Command::new(&target_file)
-            .args(["/P", "/R", "/UPDATE"])
+        // 先让安装器等待旧进程完全退出再启动,避免 NSIS 覆盖正在运行的 OkmCat.exe 报
+        // "Error opening file for writing"(RestartManager 与旧进程退出存在时序竞态)。
+        // 用隐藏 PowerShell 守候:Wait-Process 直到本进程退出(最多 30s)后再拉起安装器。
+        let pid = std::process::id();
+        let ps_script = format!(
+            "$ErrorActionPreference='SilentlyContinue'; Wait-Process -Id {pid} -Timeout 30; Start-Process -FilePath '{}' -ArgumentList '/P','/R','/UPDATE'",
+            target_file.display()
+        );
+        Command::new("powershell")
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-WindowStyle",
+                "Hidden",
+                "-Command",
+                &ps_script,
+            ])
             .spawn()
             .map_err(|e| format!("启动安装程序失败: {}", e))?;
     } else {
