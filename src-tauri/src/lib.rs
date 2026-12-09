@@ -2955,6 +2955,31 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             {
                 let _ = app.set_activation_policy(tauri::ActivationPolicy::Accessory);
+
+                // 更新后自动检测键盘监听权限:应用被替换后签名变化,macOS 会静默撤销
+                // 「输入监控/辅助功能」授权,导致演奏模式与打字联动失效。
+                // 启动 5 秒后检查一次,若输入通道未生效则每版本弹一次诊断引导。
+                let nag_handle = handle.clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(Duration::from_secs(5));
+                    let st = crate::input_hook::macos_hook::get_macos_input_status();
+                    if st.input_monitoring && (st.tap_active || st.hid_active) {
+                        return;
+                    }
+                    let dir = nag_handle
+                        .path()
+                        .app_data_dir()
+                        .unwrap_or_else(|_| std::path::PathBuf::from("."));
+                    let _ = std::fs::create_dir_all(&dir);
+                    let marker = dir.join(format!("perm-nag-v{}", env!("CARGO_PKG_VERSION")));
+                    if marker.exists() {
+                        return;
+                    }
+                    let _ = std::fs::write(&marker, "1");
+                    crate::input_hook::macos_hook::trigger_macos_reconnect();
+                    std::thread::sleep(Duration::from_millis(800));
+                    crate::input_hook::macos_hook::show_macos_diagnostics_dialog();
+                });
             }
 
             if let Some(win) = app.get_webview_window("main") {
