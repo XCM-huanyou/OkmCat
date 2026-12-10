@@ -24,9 +24,9 @@ import {
 import { keyboardEventToVk } from './webKeyMap';
 import type { CollarColorId, OkmCatEngine3D } from '../../src/catEngine3d';
 
-const LOCAL_MIRROR_VERSION = 'v2.2.6';
-const LOCAL_MIRROR_VER_NUM = '2.2.6';
-const MACOS_MIRROR_VERSION = 'v2.2.6';
+const LOCAL_MIRROR_VERSION = 'v2.2.7';
+const LOCAL_MIRROR_VER_NUM = '2.2.7';
+const MACOS_MIRROR_VERSION = 'v2.2.7';
 
 let currentLocale: Locale = detectInitialLocale();
 let i18n = OKMCAT_I18N[currentLocale];
