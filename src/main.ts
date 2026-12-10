@@ -13,6 +13,7 @@ import {
   type TailKeyMode,
 } from './catEngine';
 import { catAudio } from './audio';
+import { catVoice } from './catVoice';
 import { applyCatAvatar, currentCatIconColor } from './catAvatar';
 import { pianoAudio } from './pianoAudio';
 import { performanceMode } from './performanceMode';
@@ -514,6 +515,7 @@ function syncMenuUI(): void {
   }
   catAudio.setEnabled(settings.soundEnabled);
   catAudio.setPetPhrase(settings.petPhrase ?? '我在');
+  void catVoice.init();
   const phraseInput = document.getElementById('pet-phrase-input') as HTMLInputElement | null;
   if (phraseInput && document.activeElement !== phraseInput) {
     phraseInput.value = settings.petPhrase ?? '我在';

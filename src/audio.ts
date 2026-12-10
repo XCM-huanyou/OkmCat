@@ -2,6 +2,8 @@
 // 创作灵感: 一次孤独时光的理解
 // 联系方式: 18928465260@163.com
 
+import { catVoice } from './catVoice';
+
 class CatAudio {
   private ctx: AudioContext | null = null;
   private enabled = true;
@@ -215,6 +217,7 @@ class CatAudio {
     this.exclusiveMute = on;
     if (on) {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      catVoice.stop();
       this.setPurrIntensity(0);
     }
   }
@@ -235,9 +238,10 @@ class CatAudio {
     this.loveMuteUntil = Math.max(this.loveMuteUntil, performance.now() + ms);
   }
 
-  // 播报摸头台词(TTS,受静音状态约束)
+  // 播报摸头台词(专属配音优先,系统 TTS 兜底;受静音状态约束)
   private speakLove(): void {
     if (this.exclusiveMute || this.loveMuted || performance.now() < this.loveMuteUntil) return;
+    if (catVoice.speak(this.petPhrase)) return;
     if (!('speechSynthesis' in window)) return;
     this.hookVoices();
     const synth = window.speechSynthesis;
@@ -252,9 +256,12 @@ class CatAudio {
     synth.speak(u);
   }
 
-  // 播报任意文本(TTS,受独占静音约束)
+  // 播报任意文本(专属配音优先,系统 TTS 兜底;受独占静音约束)
   public speakText(text: string, rate = 0.9): void {
-    if (this.exclusiveMute || !this.enabled || !('speechSynthesis' in window)) return;
+    if (this.exclusiveMute || !this.enabled) return;
+    catVoice.stop();
+    if (catVoice.speak(text)) return;
+    if (!('speechSynthesis' in window)) return;
     this.hookVoices();
     const synth = window.speechSynthesis;
     synth.cancel();
