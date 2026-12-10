@@ -48,6 +48,7 @@ export interface FurPalette3D {
   tailBase: string | null;
   inner: string;
   stripes: number;
+  faceStripes: number;
   muzzle: number;
   bib: number;
   calico: number;
@@ -100,6 +101,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         tailBase: null,
         inner: '#1a1b22',
         stripes: 0,
+        faceStripes: 1,
         muzzle: 0,
         bib: 0,
         calico: 0,
@@ -139,6 +141,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         tailBase: null,
         inner: '#dec4be',
         stripes: 0,
+        faceStripes: 1,
         muzzle: 1,
         bib: 1,
         calico: 0,
@@ -178,6 +181,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         tailBase: null,
         inner: '#f4b8ae',
         stripes: 1,
+        faceStripes: skin.faceStripes === false ? 0 : 1,
         muzzle: 1,
         bib: 1,
         calico: 0,
@@ -218,6 +222,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         tailBase: null,
         inner: '#f2bcc1',
         stripes: 0,
+        faceStripes: 1,
         muzzle: 0,
         bib: 1,
         calico: 1,
@@ -258,6 +263,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         tailBase: null,
         inner: '#dfb1b8',
         stripes: 0,
+        faceStripes: 1,
         muzzle: 1,
         bib: 1,
         calico: 0,
@@ -298,6 +304,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         tailBase: null,
         inner: '#7f675b',
         stripes: 0,
+        faceStripes: 1,
         muzzle: 0,
         bib: 0,
         calico: 0,
@@ -338,6 +345,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         tailBase: null,
         inner: '#ffffff',
         stripes: 0,
+        faceStripes: 1,
         muzzle: 0,
         bib: 1,
         calico: 0,
@@ -387,6 +395,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
             : null,
         inner: skin.earInnerColor || '#f0bcc0',
         stripes: pat === 'tabby' ? 1 : 0,
+        faceStripes: skin.faceStripes === false ? 0 : 1,
         muzzle: pat === 'tabby' || pat === 'bicolor' || pat === 'tuxedo' ? 1 : 0,
         bib: skin.bellyBibColor || pat === 'bicolor' || pat === 'tuxedo' ? 1 : 0,
         calico: pat === 'calico' ? 1 : 0,
@@ -434,6 +443,7 @@ export class FurShaderSystem {
       uPoint: { value: new THREE.Color('#141315') },
       uInner: { value: new THREE.Color('#272931') },
       uStripes: { value: 0 },
+      uFaceStripes: { value: 1 },
       uMuzzle: { value: 0 },
       uBib: { value: 0 },
       uCalico: { value: 0 },
@@ -560,7 +570,7 @@ export class FurShaderSystem {
 
     const fragmentShader = `
       uniform vec3 uFur, uLight, uDark, uPatchA, uPatchB, uPoint, uInner, uPawColor, uEarOuter, uTailBase;
-      uniform float uStripes, uMuzzle, uBib, uCalico, uTuxedo, uPoints, uInnerAmt, uShade, uIsDarkFur, uEarOuterAmt, uTailBaseAmt;
+      uniform float uStripes, uFaceStripes, uMuzzle, uBib, uCalico, uTuxedo, uPoints, uInnerAmt, uShade, uIsDarkFur, uEarOuterAmt, uTailBaseAmt;
       uniform int uSpotCount;
       uniform vec4 uSpotPos[${MAX_CUSTOM_SPOTS}];
       uniform vec4 uSpotCol[${MAX_CUSTOM_SPOTS}];
@@ -635,7 +645,7 @@ export class FurShaderSystem {
               mk = max(mk, stroke(vec2(abs(q.x), q.y), vec2(0.16, 0.34), vec2(0.30, 0.80), 0.062, 0.44));
               mk = max(mk, stroke(vec2(abs(q.x), q.y), vec2(0.66, 0.04), vec2(0.96, 0.14), 0.058, 0.42));
               mk = max(mk, stroke(vec2(abs(q.x), q.y), vec2(0.68, -0.18), vec2(0.96, -0.12), 0.052, 0.42));
-              dark = max(dark, mk * uStripes * headZone * smoothstep(0.05, 0.30, hp.z));
+              dark = max(dark, mk * uStripes * uFaceStripes * headZone * smoothstep(0.05, 0.30, hp.z));
             }
           }
 
@@ -858,6 +868,7 @@ export class FurShaderSystem {
     setColor('uInner', p.inner);
     setColor('uPawColor', p.paw);
     this.uniforms.uStripes.value = p.stripes;
+    this.uniforms.uFaceStripes.value = p.faceStripes;
     this.uniforms.uMuzzle.value = p.muzzle;
     this.uniforms.uBib.value = p.bib;
     this.uniforms.uCalico.value = p.calico;

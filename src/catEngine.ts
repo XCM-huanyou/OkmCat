@@ -4421,18 +4421,20 @@ export class OkmCatEngine {
       ctx.restore();
     } else if (s.pattern === 'tabby' && s.stripeColor) {
       ctx.strokeStyle = s.stripeColor;
-      ctx.lineWidth = 3.2;
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
       ctx.globalAlpha = 0.78;
-      ctx.beginPath();
-      ctx.moveTo(maskShift - 11, -30);
-      ctx.lineTo(maskShift - 8, -19);
-      ctx.moveTo(maskShift, -32);
-      ctx.lineTo(maskShift, -18);
-      ctx.moveTo(maskShift + 11, -30);
-      ctx.lineTo(maskShift + 8, -19);
-      ctx.stroke();
+      if (s.faceStripes) {
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.moveTo(maskShift - 11, -30);
+        ctx.lineTo(maskShift - 8, -19);
+        ctx.moveTo(maskShift, -32);
+        ctx.lineTo(maskShift, -18);
+        ctx.moveTo(maskShift + 11, -30);
+        ctx.lineTo(maskShift + 8, -19);
+        ctx.stroke();
+      }
       ctx.lineWidth = 2.8;
       for (const sgn of [-1, 1]) {
         ctx.beginPath();

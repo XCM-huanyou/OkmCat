@@ -135,6 +135,7 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
     tailTipColor: '#b85d19',
     tailFluffy: false,
     tailStripes: true,
+    faceStripes: false,
     eyeColorTop: '#b86b14',
     eyeColorBottom: '#ffd369',
     pupilColor: '#141210',

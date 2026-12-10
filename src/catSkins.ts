@@ -46,6 +46,8 @@ export interface CatSkinConfig {
   tailTipColor?: string;
   tailFluffy?: boolean;
   tailStripes?: boolean;
+  // 脸部条纹(虎斑额头竖杠/面颊纹),false 时仅保留身体虎斑(OK蓝点等 spots 不受影响)
+  faceStripes?: boolean;
 
   eyeColorTop: string;
   eyeColorBottom?: string;
@@ -95,6 +97,7 @@ export interface ResolvedSkin {
   tailTipColor: string;
   tailFluffy: boolean;
   tailStripes: boolean;
+  faceStripes: boolean;
   eyeColorTop: string;
   eyeColorBottom: string;
   pupilColor: string;
@@ -172,6 +175,7 @@ export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
     tailTipColor: raw.tailTipColor || raw.earTipColor || raw.tailColor || fur,
     tailFluffy: Boolean(raw.tailFluffy),
     tailStripes: Boolean(raw.tailStripes || pattern === 'tabby'),
+    faceStripes: raw.faceStripes !== false,
     eyeColorTop: raw.eyeColorTop || '#5a94d6',
     eyeColorBottom: raw.eyeColorBottom || raw.eyeColorTop || '#a3d2f2',
     pupilColor: raw.pupilColor || '#10141e',
