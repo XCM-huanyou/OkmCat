@@ -1,24 +1,24 @@
 {
- "tag": "v2.2.6",
+ "tag": "v2.2.7",
  "files": [
-  "OkmCat-2.2.6-x64-setup.exe",
-  "OkmCat-v2.2.6-macos-universal.app.tar.gz"
+  "OkmCat-2.2.7-x64-setup.exe",
+  "OkmCat-v2.2.7-macos-universal.app.tar.gz"
  ],
- "tag_name": "v2.2.6",
- "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.6",
- "body": "OkmCat V2.2.6\n- 根治安装器文件占用报错(NSIS 钩子结束运行中进程)\n- macOS 更新后权限失效自动检测引导\n- 更新检查首选国内服务器镜像",
+ "tag_name": "v2.2.7",
+ "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.7",
+ "body": "OkmCat V2.2.7\n- 七款猫咪脸部精修(OK圆点品牌化/色块调淡)\n- 皮肤命名OK家族化\n- 专属配音库框架",
  "assets": [
   {
-   "name": "OkmCat-2.2.6-x64-setup.exe",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.6/OkmCat-2.2.6-x64-setup.exe",
-   "size": 2578188,
-   "digest": "sha256:2eb36f9714a3b90fe0f29d42054f0f301dca7d6416083499526068c532cd488e"
+   "name": "OkmCat-2.2.7-x64-setup.exe",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.7/OkmCat-2.2.7-x64-setup.exe",
+   "size": 2581080,
+   "digest": "sha256:9b42665884ca5ae8789dd4f168d23985e87fe25ad53fbdc2967260f8a064e42e"
   },
   {
-   "name": "OkmCat-v2.2.6-macos-universal.app.tar.gz",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.6/OkmCat-v2.2.6-macos-universal.app.tar.gz",
-   "size": 5957449,
-   "digest": "sha256:bd6a555c22326e5563eeef21738aa1ca63259c7295759548387af677828b60c3"
+   "name": "OkmCat-v2.2.7-macos-universal.app.tar.gz",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.7/OkmCat-v2.2.7-macos-universal.app.tar.gz",
+   "size": 5963404,
+   "digest": "sha256:8844062afb2243f5e7e6b58ecf20f434a73ec1c7e617f5a5fca27c6b274a235c"
   }
  ]
 }
