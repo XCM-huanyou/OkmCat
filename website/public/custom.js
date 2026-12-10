@@ -319,7 +319,7 @@ ready(function(){
   setTimeout(init,1500);
 })();
 
-/* ===== 带谱演奏: ?score=xxx 左侧挂载乐谱面板 ===== */
+/* ===== 带谱演奏: ?score=xxx 左侧挂载乐谱面板(可拖动/可收成音符图标) ===== */
 (function(){
   var m=location.search.match(/[?&]score=([a-z0-9]+)/);
   if(!m)return;
@@ -328,6 +328,24 @@ ready(function(){
     .then(function(d){
       if(!d||!d.ok||!d.score)return;
       var s=d.score;
+
+      // 位置记忆(钳制在视口内)
+      function clampPos(x,y,w,h){
+        return {
+          x:Math.max(4,Math.min(window.innerWidth-w-4,x)),
+          y:Math.max(4,Math.min(window.innerHeight-h-4,y))
+        };
+      }
+      var saved=null;
+      try{saved=JSON.parse(localStorage.getItem('okm_score_pos')||'null');}catch(e){}
+
+      // 迷你音符图标(收起态)
+      var mini=document.createElement('button');
+      mini.type='button';mini.id='okm-score-mini';mini.title='展开乐谱：'+s.name;
+      mini.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 18V6.5l8-2V15"/><circle cx="7" cy="18" r="2.5"/><circle cx="15" cy="15" r="2.5"/></svg>';
+      mini.style.display='none';
+      document.body.appendChild(mini);
+
       var panel=document.createElement('div');
       panel.id='okm-score-panel';
       var lines=s.jianpu.map(function(l){return '<div class="osp-line">'+l.replace(/</g,'&lt;')+'</div>';}).join('');
@@ -335,15 +353,101 @@ ready(function(){
         '<div class="osp-head"><span class="osp-title">'+s.name+'</span>'+
         '<span class="osp-cat">'+s.cat+'</span>'+
         '<button class="osp-fold" type="button" title="收起/展开">−</button>'+
-        '<button class="osp-close" type="button" title="关闭">×</button></div>'+
+        '<button class="osp-close" type="button" title="收为图标">×</button></div>'+
         '<div class="osp-body">'+lines+
         '<div class="osp-tip"><b>提示</b> '+s.tip+'</div>'+
         '<div class="osp-hint">看谱演奏 → 点亮下方「演奏模式」跟弹</div></div>';
       document.body.appendChild(panel);
-      panel.querySelector('.osp-close').addEventListener('click',function(){panel.remove();});
+
+      // 初始位置
+      var px=saved&&typeof saved.x==='number'?saved.x:18;
+      var py=saved&&typeof saved.y==='number'?saved.y:96;
+      var p=clampPos(px,py,panel.offsetWidth||238,panel.offsetHeight||300);
+      panel.style.left=p.x+'px';panel.style.top=p.y+'px';panel.style.right='auto';
+
+      // 面板拖动(标题栏)
+      var dragging=false,sx=0,sy=0,sl=0,st=0,moved=false;
+      var head=panel.querySelector('.osp-head');
+      head.style.cursor='grab';
+      head.addEventListener('pointerdown',function(e){
+        if(e.target.closest('button'))return;
+        dragging=true;moved=false;
+        var r=panel.getBoundingClientRect();
+        sx=e.clientX;sy=e.clientY;sl=r.left;st=r.top;
+        head.setPointerCapture(e.pointerId);
+        head.style.cursor='grabbing';
+      });
+      head.addEventListener('pointermove',function(e){
+        if(!dragging)return;
+        var dx=e.clientX-sx,dy=e.clientY-sy;
+        if(Math.abs(dx)+Math.abs(dy)>4)moved=true;
+        if(!moved)return;
+        var q=clampPos(sl+dx,st+dy,panel.offsetWidth,panel.offsetHeight);
+        panel.style.left=q.x+'px';panel.style.top=q.y+'px';
+      });
+      function endDrag(){
+        if(dragging&&moved){
+          try{localStorage.setItem('okm_score_pos',JSON.stringify({x:parseFloat(panel.style.left),y:parseFloat(panel.style.top)}));}catch(e){}
+        }
+        dragging=false;head.style.cursor='grab';
+      }
+      head.addEventListener('pointerup',endDrag);
+      head.addEventListener('pointercancel',endDrag);
+
+      // × 收成音符图标(记住位置)
+      panel.querySelector('.osp-close').addEventListener('click',function(){
+        panel.style.display='none';
+        var r=panel.getBoundingClientRect();
+        var q=clampPos(r.left,r.top,52,52);
+        mini.style.left=q.x+'px';mini.style.top=q.y+'px';
+        mini.style.display='inline-flex';
+        try{localStorage.setItem('okm_score_mini','1');localStorage.setItem('okm_score_mini_pos',JSON.stringify(q));}catch(e){}
+      });
+      // 折叠
       panel.querySelector('.osp-fold').addEventListener('click',function(){
         panel.classList.toggle('folded');
         this.textContent=panel.classList.contains('folded')?'+':'−';
       });
+
+      // 迷你图标: 点击展开 + 可拖动
+      var md=false,msx=0,msy=0,msl=0,mst=0,mmoved=false;
+      mini.addEventListener('pointerdown',function(e){
+        md=true;mmoved=false;
+        var r=mini.getBoundingClientRect();
+        msx=e.clientX;msy=e.clientY;msl=r.left;mst=r.top;
+        mini.setPointerCapture(e.pointerId);
+      });
+      mini.addEventListener('pointermove',function(e){
+        if(!md)return;
+        var dx=e.clientX-msx,dy=e.clientY-msy;
+        if(Math.abs(dx)+Math.abs(dy)>4)mmoved=true;
+        if(!mmoved)return;
+        var q=clampPos(msl+dx,mst+dy,52,52);
+        mini.style.left=q.x+'px';mini.style.top=q.y+'px';
+      });
+      mini.addEventListener('pointerup',function(){
+        md=false;
+        if(mmoved){
+          try{localStorage.setItem('okm_score_mini_pos',JSON.stringify({x:parseFloat(mini.style.left),y:parseFloat(mini.style.top)}));}catch(e){}
+          return;
+        }
+        // 点击: 展开面板到图标位置
+        var q=clampPos(parseFloat(mini.style.left)||18,parseFloat(mini.style.top)||96,panel.offsetWidth||238,panel.offsetHeight||300);
+        panel.style.left=q.x+'px';panel.style.top=q.y+'px';
+        panel.style.display='';
+        mini.style.display='none';
+        try{localStorage.setItem('okm_score_mini','0');localStorage.setItem('okm_score_pos',JSON.stringify(q));}catch(e){}
+      });
+
+      // 恢复收起状态
+      try{
+        if(localStorage.getItem('okm_score_mini')==='1'){
+          panel.style.display='none';
+          var mp=JSON.parse(localStorage.getItem('okm_score_mini_pos')||'null');
+          var q2=mp?clampPos(mp.x,mp.y,52,52):{x:18,y:96};
+          mini.style.left=q2.x+'px';mini.style.top=q2.y+'px';
+          mini.style.display='inline-flex';
+        }
+      }catch(e){}
     }).catch(function(){});
 })();

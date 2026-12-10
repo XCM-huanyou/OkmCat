@@ -268,3 +268,17 @@
       #okm-score-panel{left:10px;top:auto;bottom:76px;width:200px}
       #okm-score-panel .osp-line{font-size:11.5px;line-height:1.9}
     }
+
+    /* 乐谱迷你音符图标(收起态) */
+    #okm-score-mini{
+      position:fixed;z-index:9990;width:46px;height:46px;border-radius:50%;
+      display:inline-flex;align-items:center;justify-content:center;cursor:grab;
+      background:linear-gradient(135deg,rgba(66,164,244,.9),rgba(124,92,255,.85));
+      border:1px solid rgba(255,255,255,.25);color:#fff;
+      box-shadow:0 8px 22px rgba(66,164,244,.45),0 0 16px rgba(66,164,244,.3);
+      animation:ospMiniIn .3s cubic-bezier(.22,1,.36,1);
+      touch-action:none;
+    }
+    @keyframes ospMiniIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+    #okm-score-mini svg{width:22px;height:22px}
+    #okm-score-mini:hover{transform:scale(1.1)}
