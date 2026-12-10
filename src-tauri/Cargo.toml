@@ -6,8 +6,8 @@
 name = "okm-cat-pet"
 version = "2.2.6"
 description = "Cross-platform desktop cat typing & mouse companion for Windows and macOS"
-authors = ["Kevin Hao"]
-edition = "2021"
+authors = ["SUYUHUAN"]
+edition = "2026"
 
 [lib]
 name = "okm_cat_pet_lib"
