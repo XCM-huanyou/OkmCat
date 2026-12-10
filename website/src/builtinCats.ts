@@ -72,9 +72,9 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
     accentColor: '#7cc9e8',
     accentSideColor: '#4ba8cc',
     spots: [
-      { part: 'head', x: 0, y: -0.72, rx: 15, ry: 6, color: '#9fdcf2', opacity: 1 },
-      { part: 'head', x: -0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#8ed3ee', opacity: 1 },
-      { part: 'head', x: 0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#8ed3ee', opacity: 1 },
+      { part: 'head', x: 0, y: -0.72, rx: 15, ry: 6, color: '#c2e9f6', opacity: 0.75 },
+      { part: 'head', x: -0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#bfe7f5', opacity: 0.75 },
+      { part: 'head', x: 0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#bfe7f5', opacity: 0.75 },
     ],
   },
   {
