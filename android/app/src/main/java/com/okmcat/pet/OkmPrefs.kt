@@ -18,10 +18,10 @@ object OkmPrefs {
         OkmSkinOption("okcat", "💙", "OK蓝猫", 0xFF42A4F4.toInt()),
         OkmSkinOption("okwhite", "🤍", "OK白猫", 0xFF7CC9E8.toInt()),
         OkmSkinOption("okpanda", "🐼", "OK大熊猫", 0xFFA8B0B8.toInt()),
-        OkmSkinOption("orange-tabby", "🍊", "大橘", 0xFFFFAE42.toInt()),
-        OkmSkinOption("calico", "🌸", "三花", 0xFFFF88B5.toInt()),
-        OkmSkinOption("tuxedo", "🐄", "奶牛", 0xFFD8E2F0.toInt()),
-        OkmSkinOption("siamese", "🤎", "暹罗", 0xFFD4A373.toInt()),
+        OkmSkinOption("orange-tabby", "🍊", "OK大橘", 0xFFFFAE42.toInt()),
+        OkmSkinOption("calico", "🌸", "OK三花", 0xFFFF88B5.toInt()),
+        OkmSkinOption("tuxedo", "🐄", "OK奶牛", 0xFFD8E2F0.toInt()),
+        OkmSkinOption("siamese", "🤎", "OK暹罗", 0xFFD4A373.toInt()),
     )
 
     private fun sp(ctx: Context) = ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
