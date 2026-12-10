@@ -616,8 +616,9 @@ export class FurShaderSystem {
             vec2 q = hp.xy;
             if (uPoints > 0.01) {
               // Colourpoint face mask (Siamese & Ragdoll upper cap/temples)
+              // 额头顶部淡出,露出 OK 三圆点
               float maskDist = length((q - vec2(0.0, 0.08)) / vec2(0.95, 0.86));
-              float facePoint = (1.0 - smoothstep(0.62, 1.04, maskDist)) * smoothstep(-0.35, 0.05, q.y) * smoothstep(-0.08, 0.25, hp.z);
+              float facePoint = (1.0 - smoothstep(0.62, 1.04, maskDist)) * smoothstep(-0.35, 0.05, q.y) * (1.0 - smoothstep(0.12, 0.40, q.y)) * smoothstep(-0.08, 0.25, hp.z);
               point = max(point, facePoint * headZone);
             }
 
@@ -633,7 +634,7 @@ export class FurShaderSystem {
                 // Wide fluffy inverted-V Ragdoll / Tuxedo white blaze flowing smoothly down into the chest bib!
                 float blazePeak = (1.0 - smoothstep(0.0, 0.14, abs(q.x) - max(0.0, (0.34 - q.y) * 0.72)))
                                 * smoothstep(-0.75, -0.25, q.y)
-                                * (1.0 - smoothstep(0.26, 0.42, q.y))
+                                * (1.0 - smoothstep(0.06, 0.24, q.y))
                                 * smoothstep(0.12, 0.36, hp.z);
                 light = max(light, max(m, blazePeak) * uTuxedo * headZone);
               }

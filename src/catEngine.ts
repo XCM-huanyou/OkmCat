@@ -4400,7 +4400,8 @@ export class OkmCatEngine {
       ctx.shadowColor = s.maskColor;
       ctx.shadowBlur = 9;
       ctx.beginPath();
-      ctx.ellipse(maskShift, 3, 42, 27, 0, 0, Math.PI * 2);
+      // 面罩收窄到下脸部,额头留白露出 OK 三圆点
+      ctx.ellipse(maskShift, 12, 36, 20, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else if (s.pattern === 'calico') {

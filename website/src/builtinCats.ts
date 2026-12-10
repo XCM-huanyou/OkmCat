@@ -234,7 +234,11 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
     showBrows: true,
     accentColor: '#7ee8a6',
     accentSideColor: '#3aa666',
-    spots: [],
+    spots: [
+      { part: 'head', x: 0, y: -0.72, rx: 15, ry: 6, color: '#f2f5f9', opacity: 1 },
+      { part: 'head', x: -0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#f2f5f9', opacity: 1 },
+      { part: 'head', x: 0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#f2f5f9', opacity: 1 },
+    ],
   },
   {
     id: 'siamese',
@@ -273,6 +277,10 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
     showBrows: true,
     accentColor: '#72c4ff',
     accentSideColor: '#3a84c8',
-    spots: [],
+    spots: [
+      { part: 'head', x: 0, y: -0.72, rx: 15, ry: 6, color: '#4a382c', opacity: 1 },
+      { part: 'head', x: -0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#4a382c', opacity: 1 },
+      { part: 'head', x: 0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#4a382c', opacity: 1 },
+    ],
   },
 ];
