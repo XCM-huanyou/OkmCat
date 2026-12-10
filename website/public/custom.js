@@ -318,3 +318,32 @@ ready(function(){
   else init();
   setTimeout(init,1500);
 })();
+
+/* ===== 带谱演奏: ?score=xxx 左侧挂载乐谱面板 ===== */
+(function(){
+  var m=location.search.match(/[?&]score=([a-z0-9]+)/);
+  if(!m)return;
+  fetch('/okmcat/scores.php?id='+m[1],{cache:'no-store'})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(!d||!d.ok||!d.score)return;
+      var s=d.score;
+      var panel=document.createElement('div');
+      panel.id='okm-score-panel';
+      var lines=s.jianpu.map(function(l){return '<div class="osp-line">'+l.replace(/</g,'&lt;')+'</div>';}).join('');
+      panel.innerHTML=
+        '<div class="osp-head"><span class="osp-title">'+s.name+'</span>'+
+        '<span class="osp-cat">'+s.cat+'</span>'+
+        '<button class="osp-fold" type="button" title="收起/展开">−</button>'+
+        '<button class="osp-close" type="button" title="关闭">×</button></div>'+
+        '<div class="osp-body">'+lines+
+        '<div class="osp-tip"><b>提示</b> '+s.tip+'</div>'+
+        '<div class="osp-hint">看谱演奏 → 点亮下方「演奏模式」跟弹</div></div>';
+      document.body.appendChild(panel);
+      panel.querySelector('.osp-close').addEventListener('click',function(){panel.remove();});
+      panel.querySelector('.osp-fold').addEventListener('click',function(){
+        panel.classList.toggle('folded');
+        this.textContent=panel.classList.contains('folded')?'+':'−';
+      });
+    }).catch(function(){});
+})();
