@@ -4411,12 +4411,12 @@ export class OkmCatEngine {
       ctx.fillStyle = orangePatch;
       ctx.shadowColor = orangePatch;
       ctx.beginPath();
-      ctx.ellipse(-34 + maskShift * 0.4, -18, 34, 28, -0.25, 0, Math.PI * 2);
+      ctx.ellipse(-42 + maskShift * 0.4, -13, 26, 22, -0.25, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = darkPatch;
       ctx.shadowColor = darkPatch;
       ctx.beginPath();
-      ctx.ellipse(36 + maskShift * 0.4, -16, 32, 26, 0.25, 0, Math.PI * 2);
+      ctx.ellipse(44 + maskShift * 0.4, -11, 24, 20, 0.25, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     } else if (s.pattern === 'tabby' && s.stripeColor) {

@@ -676,12 +676,13 @@ export class FurShaderSystem {
 
           if (uCalico > 0.01) {
             // Calico organic head + side flank patches wrapping seamlessly into 3D shoulders!
+            // 脸部斑块刻意收窄,留出更多白色区域并让额头三圆点可见
             pa = max(
-              blob3(p, vec3(-0.38, 1.82, 0.14), 0.44),
+              blob3(p, vec3(-0.42, 1.78, 0.14), 0.34),
               blob3(p, vec3(-0.54, 0.76, 0.08), 0.62) * (1.0 - bib * 0.85)
             );
             pb = max(
-              blob3(p, vec3(0.44, 1.76, 0.06), 0.40),
+              blob3(p, vec3(0.48, 1.72, 0.06), 0.30),
               blob3(p, vec3(0.56, 0.72, 0.06), 0.62) * (1.0 - bib * 0.85)
             );
           }
