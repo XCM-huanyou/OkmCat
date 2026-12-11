@@ -967,36 +967,67 @@ fn http_post_form_full(
     Ok((set_cookies, body))
 }
 
-// 发起 HTTP GET,同时返回 Set-Cookie 与响应体
-fn http_get_full(url: &str, cookie: Option<&str>) -> Result<(Vec<String>, String), String> {
-    let rest = url.strip_prefix("http://").ok_or("仅支持 http 接口")?;
-    let (host, path) = match rest.find('/') {
-        Some(i) => (&rest[..i], &rest[i..]),
-        None => (rest, "/"),
-    };
-    let mut stream = TcpStream::connect((host, 80))
-        .map_err(|e| format!("无法连接账号服务器：{e}"))?;
-    stream
-        .set_read_timeout(Some(Duration::from_secs(12)))
-        .ok();
-    stream
-        .set_write_timeout(Some(Duration::from_secs(12)))
-        .ok();
-    let cookie_header = match cookie {
-        Some(c) if !c.is_empty() => format!("Cookie: {c}\r\n"),
-        _ => String::new(),
-    };
-    let req = format!(
-        "GET {path} HTTP/1.0\r\nHost: {host}\r\n{cookie_header}Connection: close\r\n\r\n"
-    );
-    stream
-        .write_all(req.as_bytes())
-        .map_err(|e| format!("发送请求失败：{e}"))?;
-    let mut buf = Vec::new();
-    stream
-        .read_to_end(&mut buf)
-        .map_err(|e| format!("读取响应失败：{e}"))?;
-    let resp = String::from_utf8_lossy(&buf);
+// ===== 国内服务器自签名证书锁定的 HTTPS 客户端(shop.php 等加密接口) =====
+// 服务器证书为自签名(CN=47.106.10.3),公网 CA 无法验签,
+// 这里采用「证书锁定」:只信任内嵌的这一张证书,其余一律拒绝。
+const OKM_SERVER_CERT_B64: &str = "MIIDVDCCAjygAwIBAgIUOVb863gBHkRPljtADZiLhcLB+lswDQYJKoZIhvcNAQELBQAwMTEUMBIGA1UEAwwLNDcuMTA2LjEwLjMxDDAKBgNVBAoMA1hDTTELMAkGA1UEBhMCQ04wHhcNMjYxMjA5MDI0MzI5WhcNMzYxMjA2MDI0MzI5WjAxMRQwEgYDVQQDDAs0Ny4xMDYuMTAuMzEMMAoGA1UECgwDWENNMQswCQYDVQQGEwJDTjCCASIwDQYJKoZIhvcNAQEBBQADggEPADCCAQoCggEBAOECwtHE4aJd66XlhanlxVtOcSt9OnpiRJgFn4m1lB/7Rjk/NRX9R/N7wkAtFayjeSsI8LjR6f+73y+w24/ege5jGCtaR0q/fTELb0OB65kPu7NKRxADxclsqK0XvDxTEU+XhjQm9YgsgBMV6WkII4S5kI9ST88Q3LNWx8FjrCdjXIE6djStqJPokUNpJ8+qMEV/O5O/8W3wWlTUAP+fyaPcwqwibrhCDixMlK85J8A6dD6mxsjK1f7AJ3HpXQoYNEnEq6GMroEPsHIb/MZDEj0X7YsPfynErScAWsULvsVAm6As3H8SqvYpe8IUZ50FDjQocoPRrFS1GUtKLZezEaMCAwEAAaNkMGIwHQYDVR0OBBYEFKk1mXb/Op9F8sTl1mys8X2qjwBKMB8GA1UdIwQYMBaAFKk1mXb/Op9F8sTl1mys8X2qjwBKMA8GA1UdEwEB/wQFMAMBAf8wDwYDVR0RBAgwBocEL2oKAzANBgkqhkiG9w0BAQsFAAOCAQEAbB3FLk1a9kCbHtKuigNC2kV+wLoyoKB7c0sgkREBTWwOLEj19ssXp9/LyChNm9GkQ5XHweQXpwtRbleoe12ogMEWOG3koV+iXgatCuGFL0AAmKWnZ5BlOEL+mfURmZibaRyCmnpNjqslJRn2OMxHlJNbhJyKGRYrXuVhs072uYk+DiBR5kUHugCBDRLQGe9fhNLwgyESQlR/8Ckh814xrd5g5Rk/9X1l4kgBShOlUjvx1Cxii43Nm7FoUflnR1IeZiGev6NueC39aE1nSfaoJKy0nH3MR9gF0KBu+kKn+sdt2dAjhYzWdg0AK6ba9vBy0YN8st63E5+aVh/BANHAOQ==";
+
+#[derive(Debug)]
+struct PinnedCertVerifier {
+    pinned: rustls::pki_types::CertificateDer<'static>,
+}
+
+impl rustls::client::danger::ServerCertVerifier for PinnedCertVerifier {
+    fn verify_server_cert(
+        &self,
+        end_entity: &rustls::pki_types::CertificateDer<'_>,
+        _intermediates: &[rustls::pki_types::CertificateDer<'_>],
+        _server_name: &rustls::pki_types::ServerName<'_>,
+        _ocsp_response: &[u8],
+        _now: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        if end_entity.as_ref() == self.pinned.as_ref() {
+            Ok(rustls::client::danger::ServerCertVerified::assertion())
+        } else {
+            Err(rustls::Error::General(
+                "服务器证书与内置证书不一致,已拒绝连接".to_string(),
+            ))
+        }
+    }
+    fn verify_tls12_signature(
+        &self,
+        _message: &[u8],
+        _cert: &rustls::pki_types::CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+    fn verify_tls13_signature(
+        &self,
+        _message: &[u8],
+        _cert: &rustls::pki_types::CertificateDer<'_>,
+        _dss: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        Ok(rustls::client::danger::HandshakeSignatureValid::assertion())
+    }
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        vec![
+            rustls::SignatureScheme::RSA_PKCS1_SHA256,
+            rustls::SignatureScheme::RSA_PKCS1_SHA384,
+            rustls::SignatureScheme::RSA_PKCS1_SHA512,
+            rustls::SignatureScheme::ECDSA_NISTP256_SHA256,
+            rustls::SignatureScheme::ECDSA_NISTP384_SHA384,
+            rustls::SignatureScheme::ECDSA_NISTP521_SHA512,
+            rustls::SignatureScheme::RSA_PSS_SHA256,
+            rustls::SignatureScheme::RSA_PSS_SHA384,
+            rustls::SignatureScheme::RSA_PSS_SHA512,
+            rustls::SignatureScheme::ED25519,
+        ]
+    }
+}
+
+// 拆分 HTTP 原始响应为 (Set-Cookie 列表, 响应体)
+fn split_http_response(resp: &str) -> (Vec<String>, String) {
     let mut set_cookies: Vec<String> = Vec::new();
     let head = resp.split("\r\n\r\n").next().unwrap_or("");
     for line in head.lines() {
@@ -1010,7 +1041,52 @@ fn http_get_full(url: &str, cookie: Option<&str>) -> Result<(Vec<String>, String
         }
     }
     let body = resp.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
-    Ok((set_cookies, body))
+    (set_cookies, body)
+}
+
+// 证书锁定的 HTTPS GET,同时返回 Set-Cookie 与响应体
+fn https_get_full(url: &str, cookie: Option<&str>) -> Result<(Vec<String>, String), String> {
+    use base64::Engine;
+    let rest = url.strip_prefix("https://").ok_or("仅支持 https 接口")?;
+    let (host, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    let pinned_der = base64::engine::general_purpose::STANDARD
+        .decode(OKM_SERVER_CERT_B64)
+        .map_err(|e| format!("内置证书解码失败:{e}"))?;
+    let provider = rustls::crypto::ring::default_provider();
+    let cfg = rustls::ClientConfig::builder_with_provider(provider.into())
+        .with_safe_default_protocol_versions()
+        .map_err(|e| format!("TLS 版本配置失败:{e}"))?
+        .dangerous()
+        .with_custom_certificate_verifier(std::sync::Arc::new(PinnedCertVerifier {
+            pinned: rustls::pki_types::CertificateDer::from(pinned_der),
+        }))
+        .with_no_client_auth();
+    let server_name = rustls::pki_types::ServerName::try_from(host.to_string())
+        .map_err(|_| format!("非法服务器名:{host}"))?;
+    let conn =
+        rustls::ClientConnection::new(std::sync::Arc::new(cfg), server_name)
+            .map_err(|e| format!("TLS 握手初始化失败:{e}"))?;
+    let sock = TcpStream::connect((host, 443)).map_err(|e| format!("无法连接商城服务器:{e}"))?;
+    sock.set_read_timeout(Some(Duration::from_secs(15))).ok();
+    sock.set_write_timeout(Some(Duration::from_secs(15))).ok();
+    let mut stream = rustls::StreamOwned::new(conn, sock);
+    let cookie_header = match cookie {
+        Some(c) if !c.is_empty() => format!("Cookie: {c}\r\n"),
+        _ => String::new(),
+    };
+    let req = format!("GET {path} HTTP/1.0\r\nHost: {host}\r\n{cookie_header}Connection: close\r\n\r\n");
+    stream
+        .write_all(req.as_bytes())
+        .map_err(|e| format!("发送请求失败:{e}"))?;
+    let mut buf = Vec::new();
+    stream
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("读取响应失败:{e}"))?;
+    let resp = String::from_utf8_lossy(&buf);
+    Ok(split_http_response(&resp))
 }
 
 // 合并新旧 Cookie(保持登录态续期)
@@ -1071,7 +1147,7 @@ fn strip_html(s: &str) -> String {
 }
 
 const OKM_STAT_API: &str = "http://47.106.10.3/okmcat/api.php?action=stat";
-const OKM_SHOP_API: &str = "http://47.106.10.3/okmcat/shop.php?action=my";
+const OKM_SHOP_API: &str = "https://47.106.10.3/okmcat/shop.php?action=my";
 const OKM_SYNC_API: &str = "http://47.106.10.3/okmcat/api.php?action=sync";
 const OKM_PULL_API: &str = "http://47.106.10.3/okmcat/api.php?action=pull";
 
@@ -1173,7 +1249,7 @@ async fn sync_shop_skins(app: AppHandle) -> Result<ShopSyncResult, String> {
             }
             s.auth_cookie.clone().ok_or_else(|| "登录状态已过期".to_string())?
         };
-        let (set_cookies, body) = http_get_full(OKM_SHOP_API, Some(&cookie))?;
+        let (set_cookies, body) = https_get_full(OKM_SHOP_API, Some(&cookie))?;
         if !set_cookies.is_empty() {
             let merged = merge_cookies(Some(&cookie), &set_cookies);
             let state = app.state::<AppState>();
