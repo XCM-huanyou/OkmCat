@@ -1354,6 +1354,8 @@ async function bootstrap(): Promise<void> {
       setUpdateHint(`v${appVersion}`);
     }
     syncMenuUI();
+    // 启动时同步商城已购皮肤到本地自定义皮肤(需登录;有变化时后端会广播 okm-cats 自动刷新)
+    void invoke<{ added: number; updated: number }>('sync_shop_skins').catch(() => {});
   } catch (err) {
     console.error('Failed to load settings or cats:', err);
     syncMenuUI();

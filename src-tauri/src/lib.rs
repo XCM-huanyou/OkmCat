@@ -967,6 +967,52 @@ fn http_post_form_full(
     Ok((set_cookies, body))
 }
 
+// 发起 HTTP GET,同时返回 Set-Cookie 与响应体
+fn http_get_full(url: &str, cookie: Option<&str>) -> Result<(Vec<String>, String), String> {
+    let rest = url.strip_prefix("http://").ok_or("仅支持 http 接口")?;
+    let (host, path) = match rest.find('/') {
+        Some(i) => (&rest[..i], &rest[i..]),
+        None => (rest, "/"),
+    };
+    let mut stream = TcpStream::connect((host, 80))
+        .map_err(|e| format!("无法连接账号服务器：{e}"))?;
+    stream
+        .set_read_timeout(Some(Duration::from_secs(12)))
+        .ok();
+    stream
+        .set_write_timeout(Some(Duration::from_secs(12)))
+        .ok();
+    let cookie_header = match cookie {
+        Some(c) if !c.is_empty() => format!("Cookie: {c}\r\n"),
+        _ => String::new(),
+    };
+    let req = format!(
+        "GET {path} HTTP/1.0\r\nHost: {host}\r\n{cookie_header}Connection: close\r\n\r\n"
+    );
+    stream
+        .write_all(req.as_bytes())
+        .map_err(|e| format!("发送请求失败：{e}"))?;
+    let mut buf = Vec::new();
+    stream
+        .read_to_end(&mut buf)
+        .map_err(|e| format!("读取响应失败：{e}"))?;
+    let resp = String::from_utf8_lossy(&buf);
+    let mut set_cookies: Vec<String> = Vec::new();
+    let head = resp.split("\r\n\r\n").next().unwrap_or("");
+    for line in head.lines() {
+        let lower = line.to_ascii_lowercase();
+        if let Some(rest2) = lower.strip_prefix("set-cookie:") {
+            let raw = line[line.len() - rest2.len()..].trim();
+            let pair = raw.split(';').next().unwrap_or("").trim();
+            if !pair.is_empty() {
+                set_cookies.push(pair.to_string());
+            }
+        }
+    }
+    let body = resp.split("\r\n\r\n").nth(1).unwrap_or("").to_string();
+    Ok((set_cookies, body))
+}
+
 // 合并新旧 Cookie(保持登录态续期)
 fn merge_cookies(existing: Option<&str>, new_pairs: &[String]) -> Option<String> {
     let mut map: Vec<(String, String)> = Vec::new();
@@ -1025,6 +1071,7 @@ fn strip_html(s: &str) -> String {
 }
 
 const OKM_STAT_API: &str = "http://47.106.10.3/okmcat/api.php?action=stat";
+const OKM_SHOP_API: &str = "http://47.106.10.3/okmcat/shop.php?action=my";
 const OKM_SYNC_API: &str = "http://47.106.10.3/okmcat/api.php?action=sync";
 const OKM_PULL_API: &str = "http://47.106.10.3/okmcat/api.php?action=pull";
 
@@ -1102,6 +1149,72 @@ async fn report_stats(
         } else {
             Err(json_msg(&body))
         }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+// 商城已购皮肤同步结果
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct ShopSyncResult {
+    pub added: u32,
+    pub updated: u32,
+}
+
+#[tauri::command]
+// 命令:启动时拉取商城已购皮肤并写入本地自定义皮肤(需登录)
+async fn sync_shop_skins(app: AppHandle) -> Result<ShopSyncResult, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let cookie = {
+            let state = app.state::<AppState>();
+            let s = state.settings.lock().unwrap();
+            if !s.auth_logged_in {
+                return Err("未登录".to_string());
+            }
+            s.auth_cookie.clone().ok_or_else(|| "登录状态已过期".to_string())?
+        };
+        let (set_cookies, body) = http_get_full(OKM_SHOP_API, Some(&cookie))?;
+        if !set_cookies.is_empty() {
+            let merged = merge_cookies(Some(&cookie), &set_cookies);
+            let state = app.state::<AppState>();
+            let mut s = state.settings.lock().unwrap();
+            s.auth_cookie = merged;
+            let snapshot = s.clone();
+            drop(s);
+            config::save_settings(&snapshot);
+        }
+        #[derive(Debug, serde::Deserialize)]
+        struct ShopMyResponse {
+            ok: bool,
+            #[serde(default)]
+            skins: Vec<crate::cats::CatSkinConfig>,
+            msg: Option<String>,
+        }
+        let resp: ShopMyResponse =
+            serde_json::from_str(&body).map_err(|e| format!("解析已购皮肤列表失败:{e}"))?;
+        if !resp.ok {
+            return Err(resp.msg.unwrap_or_else(|| "获取已购皮肤失败".to_string()));
+        }
+        let mut added = 0u32;
+        let mut updated = 0u32;
+        for skin in resp.skins {
+            let id = crate::cats::sanitize_cat_id(&skin.id);
+            let is_new = !crate::cats::cat_exists(&id);
+            let mut cat = skin;
+            cat.id = id;
+            cat.builtin = false;
+            crate::cats::upsert_custom_cat(cat)?;
+            if is_new {
+                added += 1;
+            } else {
+                updated += 1;
+            }
+        }
+        if added + updated > 0 {
+            let cats = crate::cats::all_cats();
+            let _ = app.emit("okm-cats", cats);
+        }
+        Ok(ShopSyncResult { added, updated })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -3168,6 +3281,7 @@ pub fn run() {
             auth_logout,
             server_login,
             report_stats,
+            sync_shop_skins,
             report_pet_sync,
             fetch_pet_sync,
             server_send_sms,
