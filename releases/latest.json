@@ -1,24 +1,24 @@
 {
- "tag": "v2.2.8",
+ "tag": "v2.2.9",
  "files": [
-  "OkmCat-2.2.8-x64-setup.exe",
-  "OkmCat-v2.2.8-macos-universal.app.tar.gz"
+  "OkmCat-2.2.9-x64-setup.exe",
+  "OkmCat-v2.2.9-macos-universal.app.tar.gz"
  ],
- "tag_name": "v2.2.8",
- "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.8",
- "body": "OkmCat V2.2.8\n- 桌面端皮肤配置与官网全量对齐(OK命名/圆点调色/色块调淡/大橘去竖杠)",
+ "tag_name": "v2.2.9",
+ "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.9",
+ "body": "OkmCat V2.2.9\n- 商城已购皮肤启动自动同步(shop.php https证书锁定)",
  "assets": [
   {
-   "name": "OkmCat-2.2.8-x64-setup.exe",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.8/OkmCat-2.2.8-x64-setup.exe",
-   "size": 2582221,
-   "digest": "sha256:46e61b8700255f53d48818745a823e159311034637dbfffe540f836f4fa21849"
+   "name": "OkmCat-2.2.9-x64-setup.exe",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.9/OkmCat-2.2.9-x64-setup.exe",
+   "size": 2973179,
+   "digest": "sha256:b14edf792a614ad03b5394b5d1e4e2ae8d3356e659fb046201dc40f09fe41d4d"
   },
   {
-   "name": "OkmCat-v2.2.8-macos-universal.app.tar.gz",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.8/OkmCat-v2.2.8-macos-universal.app.tar.gz",
-   "size": 5965208,
-   "digest": "sha256:7c6d9843688ef1946ee6d9d65137e433372fee7564c412b9d9383a6f3e5ac6b0"
+   "name": "OkmCat-v2.2.9-macos-universal.app.tar.gz",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.9/OkmCat-v2.2.9-macos-universal.app.tar.gz",
+   "size": 6838569,
+   "digest": "sha256:54a5621c6d1e40d98d4abf03ff60d4091ea134773b30cec2be27799bd749c828"
   }
  ]
 }
