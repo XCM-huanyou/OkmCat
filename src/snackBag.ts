@@ -299,7 +299,9 @@ export class SnackBag {
     this.setOpen(false);
   };
 
-  // 根据福袋位置自适应面板展开方向(上/下、左/右)
+  // 根据福袋位置自适应面板展开方向(上/下、左/右);
+  // 桌面端窗口紧贴猫咪、可能比面板还小:此时面板整体缩放,
+  // 并按"缩放后的可视区域"钳制在窗口内,避免被窗边缘裁掉无法喂食
   private positionPanel(): void {
     if (!this.panelEl) return;
     const w = Math.max(1, window.innerWidth);
@@ -313,10 +315,23 @@ export class SnackBag {
       above = py > h / 2;
     }
     const alignRight = px + 54 - pw >= 4;
-    this.panelEl.style.top = above ? 'auto' : '62px';
-    this.panelEl.style.bottom = above ? '62px' : 'auto';
-    this.panelEl.style.right = alignRight ? '0' : 'auto';
-    this.panelEl.style.left = alignRight ? 'auto' : '0';
+    // 窗口放不下完整面板时,整体等比缩放(网页视口很大时 scale=1 不受影响)
+    const scale = Math.min(1, (w - 4) / pw, (h - 4) / ph);
+    this.panelEl.style.transform = scale < 1 ? `scale(${scale})` : '';
+    const sw = pw * scale;
+    const sh = ph * scale;
+    // 先在"视觉坐标系"里算期望位置并钳制到窗口内
+    let vx = alignRight ? px + 54 - sw : px;
+    let vy = above ? py - 8 - sh : py + 62;
+    vx = Math.min(Math.max(2, vx), Math.max(2, w - sw - 2));
+    vy = Math.min(Math.max(2, vy), Math.max(2, h - sh - 2));
+    // 换算回布局坐标(transform-origin 锚在靠福袋的一侧)
+    const x = vx - (alignRight ? pw - sw : 0);
+    const y = vy - (above ? ph - sh : 0);
+    this.panelEl.style.top = `${y}px`;
+    this.panelEl.style.bottom = 'auto';
+    this.panelEl.style.left = `${x}px`;
+    this.panelEl.style.right = 'auto';
     this.panelEl.style.transformOrigin = `${above ? 'bottom' : 'top'} ${alignRight ? 'right' : 'left'}`;
   }
 
