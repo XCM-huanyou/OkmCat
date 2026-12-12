@@ -1,24 +1,24 @@
 {
- "tag": "v2.2.10",
+ "tag": "v2.2.11",
  "files": [
-  "OkmCat-2.2.10-x64-setup.exe",
-  "OkmCat-v2.2.10-macos-universal.app.tar.gz"
+  "OkmCat-2.2.11-x64-setup.exe",
+  "OkmCat-v2.2.11-macos-universal.app.tar.gz"
  ],
- "tag_name": "v2.2.10",
- "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.10",
- "body": "OkmCat V2.2.10\n- 小缩放喂食面板修复(窗口裁切)\n- 中华龙纹红主题(红色项圈)",
+ "tag_name": "v2.2.11",
+ "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.11",
+ "body": "OkmCat V2.2.11\n- 紧急修复福袋喂食面板打不开",
  "assets": [
   {
-   "name": "OkmCat-2.2.10-x64-setup.exe",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.10/OkmCat-2.2.10-x64-setup.exe",
-   "size": 2975424,
-   "digest": "sha256:e99b3408f9a54716223eae91a4afa6aa0007cb22105130bef1cbd74c68146589"
+   "name": "OkmCat-2.2.11-x64-setup.exe",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.11/OkmCat-2.2.11-x64-setup.exe",
+   "size": 2973863,
+   "digest": "sha256:56b0f3f3ea6b1faaf7345a4d8753d4ff96ed0cdf3715e1c7e8d0556ac9a6ba9e"
   },
   {
-   "name": "OkmCat-v2.2.10-macos-universal.app.tar.gz",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.10/OkmCat-v2.2.10-macos-universal.app.tar.gz",
-   "size": 6839794,
-   "digest": "sha256:5da6f1ca803c1f05ba2d5277221829dfb3398b531cf49b3d74cd63c1eb07eb03"
+   "name": "OkmCat-v2.2.11-macos-universal.app.tar.gz",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.11/OkmCat-v2.2.11-macos-universal.app.tar.gz",
+   "size": 6839919,
+   "digest": "sha256:d35c0bd207e02219bd33d898104f1e09e521f9257fec5df756469875f591ac69"
   }
  ]
 }
