@@ -288,6 +288,13 @@ function syncUI(): void {
     '--menu-accent',
     COLLAR_DEEP[collarColor] ?? COLLAR_DEEP.none,
   );
+  // 红色项圈启用「中华龙纹红」主题:鎏金描边 + 龙鳞纹底纹
+  if (collarColor === 'red') {
+    document.documentElement.dataset.menuTheme = 'dragon-red';
+    document.documentElement.style.setProperty('--menu-gold', '#e8c56d');
+  } else {
+    delete document.documentElement.dataset.menuTheme;
+  }
   const CAT_BODY_THEME: Record<string, { deep: string; tint: string }> = {
     tuxedo: { deep: '#23262c', tint: '#7d838f' },
     siamese: { deep: '#4a382c', tint: '#f3eadb' },

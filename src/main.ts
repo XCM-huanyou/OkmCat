@@ -465,6 +465,13 @@ function syncMenuUI(): void {
   const deepHex = COLLAR_DEEP_MAP[collarColor] ?? COLLAR_DEEP_MAP.none;
   document.documentElement.style.setProperty('--menu-tint', tintHex);
   document.documentElement.style.setProperty('--menu-accent', deepHex);
+  // 红色项圈启用「中华龙纹红」主题:鎏金描边 + 龙鳞纹底纹
+  if (collarColor === 'red') {
+    document.documentElement.dataset.menuTheme = 'dragon-red';
+    document.documentElement.style.setProperty('--menu-gold', '#e8c56d');
+  } else {
+    delete document.documentElement.dataset.menuTheme;
+  }
   const catBodyTheme = KEYBOARD_BODY_THEME[activeCat?.id ?? ''];
   document.documentElement.style.setProperty(
     '--cat-tint',
