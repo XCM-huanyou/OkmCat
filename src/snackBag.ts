@@ -325,9 +325,10 @@ export class SnackBag {
     let vy = above ? py - 8 - sh : py + 62;
     vx = Math.min(Math.max(2, vx), Math.max(2, w - sw - 2));
     vy = Math.min(Math.max(2, vy), Math.max(2, h - sh - 2));
-    // 换算回布局坐标(transform-origin 锚在靠福袋的一侧)
-    const x = vx - (alignRight ? pw - sw : 0);
-    const y = vy - (above ? ph - sh : 0);
+    // 换算回布局坐标:面板的包含块是位于福袋处的 overlay,需用窗口坐标减福袋坐标;
+    // transform-origin 锚在靠福袋的一侧
+    const x = vx - px - (alignRight ? pw - sw : 0);
+    const y = vy - py - (above ? ph - sh : 0);
     this.panelEl.style.top = `${y}px`;
     this.panelEl.style.bottom = 'auto';
     this.panelEl.style.left = `${x}px`;
