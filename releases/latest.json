@@ -1,1 +1,24 @@
-{"tag": "v2.2.9", "files": ["OkmCat-2.2.9-x64-setup.exe", "OkmCat-v2.2.9-android.apk", "OkmCat-v2.2.9-ios-unsigned.ipa", "OkmCat-v2.2.9-linux-amd64.AppImage", "OkmCat-v2.2.9-linux-amd64.deb", "OkmCat-v2.2.9-linux-arm64.AppImage", "OkmCat-v2.2.9-linux-arm64.deb", "OkmCat-v2.2.9-macos-universal.app.tar.gz", "OkmCat-v2.2.9-macos-universal.dmg"]}
+{
+ "tag": "v2.2.10",
+ "files": [
+  "OkmCat-2.2.10-x64-setup.exe",
+  "OkmCat-v2.2.10-macos-universal.app.tar.gz"
+ ],
+ "tag_name": "v2.2.10",
+ "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.10",
+ "body": "OkmCat V2.2.10\n- 小缩放喂食面板修复(窗口裁切)\n- 中华龙纹红主题(红色项圈)",
+ "assets": [
+  {
+   "name": "OkmCat-2.2.10-x64-setup.exe",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.10/OkmCat-2.2.10-x64-setup.exe",
+   "size": 2975424,
+   "digest": "sha256:e99b3408f9a54716223eae91a4afa6aa0007cb22105130bef1cbd74c68146589"
+  },
+  {
+   "name": "OkmCat-v2.2.10-macos-universal.app.tar.gz",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.10/OkmCat-v2.2.10-macos-universal.app.tar.gz",
+   "size": 6839794,
+   "digest": "sha256:5da6f1ca803c1f05ba2d5277221829dfb3398b531cf49b3d74cd63c1eb07eb03"
+  }
+ ]
+}
