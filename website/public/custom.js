@@ -260,65 +260,6 @@ ready(function(){
     }).catch(function(){});
 })();
 
-/* ===== 下载帮助卡: 平台分类 + 高级感 ===== */
-(function(){
-  function classify(t){
-    if(/macos|mac os|apple|dmg/i.test(t)) return 'macos';
-    if(/linux|ubuntu|麒麟|deb|appimage/i.test(t)) return 'linux';
-    if(/windows|webview2|win7|\.exe/i.test(t)) return 'windows';
-    return 'other';
-  }
-  var CATS=[['all','全部'],['windows','Windows'],['macos','macOS'],['linux','Linux'],['other','通用']];
-  var NAMES={windows:'Windows',macos:'macOS',linux:'Linux',other:'通用'};
-  function init(){
-    var cards=Array.prototype.slice.call(document.querySelectorAll('.macos-tip-card'));
-    if(!cards.length||document.getElementById('tip-cat-bar'))return;
-    var counts={all:cards.length,windows:0,macos:0,linux:0,other:0};
-    cards.forEach(function(card){
-      var t=(card.querySelector('.tip-title')||{}).textContent||card.textContent||'';
-      var cat=classify(t);
-      card.setAttribute('data-tip-cat',cat);
-      counts[cat]++;
-      if(!card.querySelector('.tip-cat-badge')){
-        var b=document.createElement('span');
-        b.className='tip-cat-badge tc-'+cat;
-        b.textContent=NAMES[cat];
-        card.appendChild(b);
-      }
-    });
-    var bar=document.createElement('div');
-    bar.id='tip-cat-bar';
-    CATS.forEach(function(c){
-      if(c[0]!=='all'&&counts[c[0]]===0)return;
-      var btn=document.createElement('button');
-      btn.type='button';
-      btn.className='tip-cat-btn'+(c[0]==='all'?' active':'');
-      btn.setAttribute('data-cat',c[0]);
-      btn.innerHTML=c[1]+'<i>'+counts[c[0]]+'</i>';
-      btn.addEventListener('click',function(){
-        bar.querySelectorAll('.tip-cat-btn').forEach(function(x){x.classList.remove('active');});
-        btn.classList.add('active');
-        cards.forEach(function(card){
-          var show=c[0]==='all'||card.getAttribute('data-tip-cat')===c[0];
-          card.classList.toggle('tip-hide',!show);
-        });
-      });
-      bar.appendChild(btn);
-    });
-    cards[0].parentNode.insertBefore(bar,cards[0]);
-    // 按访问设备自动选中对应平台分类
-    var ua=navigator.userAgent||'';
-    var os=/Windows/i.test(ua)?'windows':(/Mac OS X|Macintosh/i.test(ua)?'macos':((/Linux|X11/i.test(ua)&&!/Android/i.test(ua))?'linux':'all'));
-    if(os!=='all'&&counts[os]>0){
-      var target=bar.querySelector('.tip-cat-btn[data-cat="'+os+'"]');
-      if(target)target.click();
-    }
-  }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);
-  else init();
-  setTimeout(init,1500);
-})();
-
 /* ===== 带谱演奏: ?score=xxx 左侧挂载乐谱面板(可拖动/可收成音符图标) ===== */
 (function(){
   var m=location.search.match(/[?&]score=([a-z0-9]+)/);
