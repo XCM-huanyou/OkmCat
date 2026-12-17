@@ -282,3 +282,10 @@
     @keyframes ospMiniIn{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
     #okm-score-mini svg{width:22px;height:22px}
     #okm-score-mini:hover{transform:scale(1.1)}
+
+    /* 录制按钮麦克风图标居中 */
+    #okm-rec-btn .ic{display:inline-flex;align-items:center;justify-content:center;color:#cfe8ff}
+    body.day #okm-rec-btn .ic{color:#1a7fd4}
+
+/* 隐藏顶部昼夜切换按钮(定制层, 重建官网后仍生效) */
+#btn-theme-toggle{display:none!important}
