@@ -66,7 +66,7 @@
     body.day .hero-sub strong{color:#16283c}
     body.day .eyebrow{color:#5c7186 !important}
     body.day .hero-meta-line{color:#5c7186 !important}
-    body.day .hero-spec-item .spec-val{color:#16283c !important}
+    body.day .hero-spec-item .spec-val{background:linear-gradient(120deg,#16283c 20%,#1a7fd4 90%);-webkit-background-clip:text;background-clip:text;color:transparent !important}
     body.day .hero-spec-item .spec-lbl{color:#7d8da0 !important}
     body.day .btn-perform-hero{color:#1a7fd4;background:rgba(26,127,212,.08);border-color:rgba(26,127,212,.4)}
     body.day .btn-perform-hero svg{color:#1a7fd4}
@@ -243,3 +243,11 @@
 
 /* 隐藏顶部昼夜切换按钮(定制层, 重建官网后仍生效) */
 #btn-theme-toggle{display:none!important}
+
+    /* 白天: 返回首页按钮 */
+    body.day #back-home-btn{color:#33506b;background:rgba(20,40,60,.05);border-color:rgba(20,40,60,.16)}
+    body.day #back-home-btn:hover{color:#1a7fd4;background:rgba(26,127,212,.1);border-color:rgba(26,127,212,.45)}
+    /* 白天: 密码测试输入框(原为深色半透明底) */
+    body.day .pwd-test-input{background:#fff;border-color:rgba(18,32,56,.18);color:#1b2431}
+    body.day .pwd-test-input::placeholder{color:#8b96a8}
+    body.day .pwd-test-input:focus{background:#fff;border-color:rgba(47,125,246,.55);box-shadow:0 0 0 3px rgba(47,125,246,.15)}
