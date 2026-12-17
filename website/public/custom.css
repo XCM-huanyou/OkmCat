@@ -128,6 +128,11 @@
     body.day .seg-btn{color:#5c7186}
     body.day .seg-btn.active{background:#fff;color:#1a7fd4;box-shadow:0 2px 8px rgba(30,55,80,.14)}
     body.day .backdrop-pills .seg-btn.active{box-shadow:0 2px 8px rgba(30,55,80,.14)}
+    /* 代码窗页签: 浅底深字, 激活态白底品牌蓝(与seg-btn一致) */
+    body.day .tab-btn{color:#5c7186}
+    body.day .tab-btn.active{background:#fff;color:#1a7fd4;box-shadow:0 2px 8px rgba(30,55,80,.14)}
+    /* 代码窗底栏文字加深 */
+    body.day .window-footer{color:#5c7186}
     /* 实色按钮(lime/深色): 统一品牌蓝白字 */
     body.day .btn-solid{background:linear-gradient(90deg,#42a4f4,#2f86dd);color:#fff}
     body.day .btn-solid:hover{background:linear-gradient(90deg,#2f8de8,#1a7fd4);transform:translateY(-1px)}
