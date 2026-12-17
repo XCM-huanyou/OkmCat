@@ -66,8 +66,9 @@
     body.day .hero-sub strong{color:#16283c}
     body.day .eyebrow{color:#5c7186 !important}
     body.day .hero-meta-line{color:#5c7186 !important}
-    body.day .hero-spec-item .spec-val{background:linear-gradient(120deg,#16283c 20%,#1a7fd4 90%);-webkit-background-clip:text;background-clip:text;color:transparent !important}
-    body.day .hero-spec-item .spec-lbl{color:#7d8da0 !important}
+    /* 白天: 全部数据区数值/标签(hero与特性卡specs-row通用, 渐变文字方案) */
+    body.day .spec-val{background:linear-gradient(120deg,#16283c 20%,#1a7fd4 90%);-webkit-background-clip:text;background-clip:text;color:transparent !important}
+    body.day .spec-lbl{color:#7d8da0 !important}
     body.day .btn-perform-hero{color:#1a7fd4;background:rgba(26,127,212,.08);border-color:rgba(26,127,212,.4)}
     body.day .btn-perform-hero svg{color:#1a7fd4}
     body.day .hero-copy a:not(.btn-lime):not(.btn-perform-hero){color:#1a7fd4}
