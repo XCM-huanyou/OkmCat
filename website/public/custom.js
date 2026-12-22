@@ -236,6 +236,33 @@ ready(function(){
 
 (function(){
   var manifest=null;
+  /* 版本号UI同步: 顶栏药丸/hero标签/下载卡文件名+体积, 全部跟随latest.json */
+  function syncVersionUI(){
+    if(!manifest||!manifest.tag)return;
+    var tag=manifest.tag,files=manifest.files||[];
+    var pill=document.getElementById('nav-ver-pill');
+    if(pill)pill.textContent=tag;
+    var hero=document.getElementById('hero-release-label');
+    if(hero)hero.textContent='\u6700\u65b0\u7248\u672c '+tag;
+    var PATS={win65:/-x64-setup\.exe$/,macos:/macos-universal\.dmg$/};
+    Object.keys(PATS).forEach(function(k){
+      var f=null;
+      for(var i=0;i<files.length;i++){if(PATS[k].test(files[i])){f=files[i];break}}
+      if(!f)return;
+      document.querySelectorAll('[data-asset-name="'+k+'"]').forEach(function(el){el.textContent=f});
+      document.querySelectorAll('[data-dl-primary="'+k+'"]').forEach(function(a){a.href='/okmcat/releases/'+tag+'/'+f});
+      fetch('/okmcat/releases/'+tag+'/'+f,{method:'HEAD'}).then(function(r){
+        var len=parseInt(r.headers.get('Content-Length')||'0',10);
+        if(!len)return;
+        var mb=(len/1048576).toFixed(2)+' MB';
+        document.querySelectorAll('[data-asset-size="'+k+'"]').forEach(function(el){el.textContent=mb});
+        if(k==='win65'){
+          var hb=document.getElementById('hero-primary-dl-label');
+          if(hb)hb.textContent=hb.textContent.replace(/[0-9.]+\s*MB/,mb);
+        }
+      }).catch(function(){});
+    });
+  }
   function localize(){
     if(!manifest)return;
     document.querySelectorAll('a[href*="releases/download/"]').forEach(function(a){
@@ -257,6 +284,7 @@ ready(function(){
         if(raw){var m=JSON.parse(raw);if(m&&m.tag&&m.tag!==d.tag)localStorage.removeItem('okmcat_gh_meta_v1');}
       }catch(e){}
       localize();setTimeout(localize,2000);setTimeout(localize,4000);
+      syncVersionUI();setTimeout(syncVersionUI,2000);
     }).catch(function(){});
 })();
 
