@@ -546,10 +546,12 @@ export class OkmCatEngine3D {
   private readonly collarR: number;
   private collarBand!: SimpleLimb3D;
   private bellHang!: THREE.Group;
+  private bellParts: THREE.Object3D[] = [];
+  private lockHang!: THREE.Group;
   private collarGoldMode = false;
   private readonly chainGroup = new THREE.Group();
 
-  // 项圈样式:财神爷金链(一环扣一环)或默认红色毛线项圈
+  // 项圈样式:财神爷金链(一环扣一环)+福字金锁,或默认红色毛线项圈+铃铛
   private applyCollarStyle(): void {
     const gold = this.collarGoldMode;
     this.collarMat.color.set(gold ? '#e2ac3c' : '#d9483b');
@@ -565,13 +567,16 @@ export class OkmCatEngine3D {
       },
       (t) => thick * (0.28 + 0.72 * smoothstep(0, 0.22, Math.min(t, 1 - t))),
     );
-    // 金链模式下隐藏光面带,显示链环
+    // 金链模式下隐藏光面带,显示链环;金锁替换铃铛
     this.collarBand.fill.mesh.visible = !gold;
     this.collarBand.caps.forEach((c) => (c.visible = !gold));
     this.chainGroup.visible = gold;
+    this.bellParts.forEach((p) => (p.visible = !gold));
+    this.lockHang.visible = gold;
     // 金圈更粗,铃铛相应前移并放大
     this.bellGroup.position.set(0, -0.012, (this.collarR + (gold ? 0.1 : 0.044)) * Z_SCALE);
     this.bellHang.scale.setScalar(gold ? 1.3 : 1);
+    this.lockHang.scale.setScalar(gold ? 1.15 : 1);
   }
 
   private readonly ears: Array<{ group: THREE.Group; mesh: THREE.Mesh; s: -1 | 1; tilt: number }> = [];
@@ -941,7 +946,63 @@ export class OkmCatEngine3D {
       hang.add(ball, slit, glint, loop);
       this.bellHang = hang;
       this.bellGroup.add(hang);
+      this.bellParts = [ball, slit, glint, loop];
       this.bellGroup.position.set(0, -0.012, (this.collarR + 0.044) * Z_SCALE);
+    }
+    // 福字金锁(长命锁):如意云头锁身+福字+三个小金铃
+    {
+      const lock = new THREE.Group();
+      const shape = new THREE.Shape();
+      shape.moveTo(-0.07, 0.03);
+      shape.bezierCurveTo(-0.085, 0.078, -0.03, 0.098, 0, 0.076);
+      shape.bezierCurveTo(0.03, 0.098, 0.085, 0.078, 0.07, 0.03);
+      shape.bezierCurveTo(0.096, -0.006, 0.075, -0.056, 0.035, -0.076);
+      shape.quadraticCurveTo(0, -0.09, -0.035, -0.076);
+      shape.bezierCurveTo(-0.075, -0.056, -0.096, -0.006, -0.07, 0.03);
+      const bodyGeo = new THREE.ExtrudeGeometry(shape, {
+        depth: 0.018,
+        bevelEnabled: true,
+        bevelThickness: 0.004,
+        bevelSize: 0.004,
+        bevelSegments: 1,
+      });
+      const gold = withTowardEye(new THREE.MeshBasicMaterial({ color: '#eec255' }), COLLAR_LIFT);
+      lock.add(new THREE.Mesh(bodyGeo, gold));
+      // 福字贴花
+      const cv = document.createElement('canvas');
+      cv.width = 128;
+      cv.height = 128;
+      const g2d = cv.getContext('2d')!;
+      g2d.clearRect(0, 0, 128, 128);
+      g2d.fillStyle = '#9e2b22';
+      g2d.font = 'bold 92px KaiTi, STKaiti, serif';
+      g2d.textAlign = 'center';
+      g2d.textBaseline = 'middle';
+      g2d.fillText('福', 64, 70);
+      const fuTex = new THREE.CanvasTexture(cv);
+      const fu = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.082, 0.082),
+        withTowardEye(
+          new THREE.MeshBasicMaterial({ map: fuTex, transparent: true, depthTest: false }),
+          COLLAR_LIFT + 0.012,
+        ),
+      );
+      fu.position.set(0, 0.004, 0.028);
+      lock.add(fu);
+      // 顶部挂环 + 底部三个小金铃
+      const ringLoop = new THREE.Mesh(new THREE.TorusGeometry(0.017, 0.005, 8, 16), gold);
+      ringLoop.position.y = 0.088;
+      lock.add(ringLoop);
+      for (const bx of [-0.048, 0, 0.048]) {
+        const mini = new THREE.Mesh(new THREE.SphereGeometry(0.015, 12, 10), gold);
+        mini.position.set(bx, -0.096, 0.012);
+        lock.add(mini);
+      }
+      this.lockHang = new THREE.Group();
+      this.lockHang.position.y = -(0.068 + 0.016);
+      this.lockHang.add(lock);
+      this.lockHang.visible = false;
+      this.bellGroup.add(this.lockHang);
     }
     // 财神金链:一环扣一环,偶数环沿切向、奇数环沿径向,交替互锁
     {
