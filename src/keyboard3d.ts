@@ -851,6 +851,7 @@ export class KeyboardAndMouse3D {
   public setDragonMode(on: boolean): void {
     if (this.dragonMode === on) return;
     this.dragonMode = on;
+    this.themeRev += 1;
     this.rebuildBoard(this.layoutId, this.orientation);
   }
 
