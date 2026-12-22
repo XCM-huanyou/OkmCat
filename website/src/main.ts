@@ -793,6 +793,9 @@ function initPlayground(): void {
     engine3d?.triggerSleepDemo();
   });
   performanceMode.isPrivacy = () => engine.privacyMode;
+  performanceMode.onSaveRequest = (url) => {
+    window.open(url, '_blank', 'noopener');
+  };
   performanceMode.onPanelBottomChanged = (px) => {
     engine.setTopReserved(px);
     engine3d?.setTopReserved(px);
