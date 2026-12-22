@@ -628,6 +628,7 @@ export class KeyboardAndMouse3D {
   private readonly leftBtnMat: THREE.MeshBasicMaterial;
   private readonly rightBtnMat: THREE.MeshBasicMaterial;
   private readonly wheelMat: THREE.MeshBasicMaterial;
+  private readonly wheelBase = new THREE.Color('#4a6ea8');
   private readonly mouseSkirtMat = new THREE.MeshBasicMaterial({ color: '#9db8d9' });
   private readonly mouseSeamMat = new THREE.MeshBasicMaterial({ color: '#5b7bb0', depthTest: true });
   private themeRev = 0;
@@ -861,11 +862,11 @@ export class KeyboardAndMouse3D {
   // 滚轮/左右键缝配色:龙纹过年红款或跟随主题色
   private applyMouseFestive(): void {
     if (this.dragonMode) {
-      this.wheelMat.color.set('#bf2d1f');
+      this.wheelBase.set('#bf2d1f');
       this.mouseSeamMat.color.set('#8f1f18');
     } else {
       this.mouseSeamMat.color.set(this.lastDeepHex).multiplyScalar(0.55);
-      this.wheelMat.color.set(this.lastDeepHex).multiplyScalar(0.72);
+      this.wheelBase.set(this.lastDeepHex).multiplyScalar(0.72);
     }
   }
 
@@ -1255,7 +1256,7 @@ export class KeyboardAndMouse3D {
     if (leftBtn) leftBtn.visible = this.leftPress > 0.005;
     if (rightBtn) rightBtn.visible = this.rightPress > 0.005;
 
-    this.wheelMat.color.set('#4a6ea8').lerp(this.hitColor, this.wheelGlow);
+    this.wheelMat.color.copy(this.wheelBase).lerp(this.hitColor, this.wheelGlow);
 
     const anyPress = Math.max(this.leftPress, this.rightPress);
     this.mouseShape.scale.set(1 + 0.03 * anyPress, 1 - 0.10 * anyPress, 1);
