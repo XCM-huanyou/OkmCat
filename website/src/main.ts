@@ -585,6 +585,15 @@ function initPlayground(): void {
         engine.setCatAppearance(skin.id, skin);
         engine.setHeadphones(headphonesOn);
         engine3d?.setCatSkin(skin);
+        performanceMode.setFestive(skin.id === 'ok-hesui');
+        document.documentElement.style.setProperty(
+          '--menu-tint',
+          skin.id === 'ok-hesui' ? '#e8b84b' : '#60a5ff',
+        );
+        document.documentElement.style.setProperty(
+          '--menu-accent',
+          skin.id === 'ok-hesui' ? '#bf2d1f' : '#3d8bff',
+        );
         engine3d?.setHeadphones(headphonesOn);
         syncRenderEngine();
         updateStatusPill();

@@ -493,6 +493,7 @@ function syncMenuUI(): void {
   const pianoBodyHex =
     catBodyTheme?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8';
   performanceMode.setBodyTheme(hexToRgb(pianoBodyHex));
+  performanceMode.setFestive(activeCat?.id === 'ok-hesui');
   engine3d?.setYarnTheme(deepHex, tintHex);
   const collarRowEl = document.getElementById('collar-row');
   if (collarRowEl) {

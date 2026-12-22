@@ -198,6 +198,12 @@ export class PerformanceMode {
   private deepRgb = '61, 139, 255';
   private bgTopRgb = '16, 24, 46';
   private bgBottomRgb = '7, 11, 22';
+  // 过年红款式(金红龙纹):保存项圈主题以便切回
+  private savedTintRgb = '97, 165, 255';
+  private savedDeepRgb = '61, 139, 255';
+  private savedBgTopRgb = '16, 24, 46';
+  private savedBgBottomRgb = '7, 11, 22';
+  private festive = false;
   private recording = false;
   private recStart = 0;
   private recNotes: RecordedNote[] = [];
@@ -229,8 +235,12 @@ export class PerformanceMode {
 
   // 设置面板主题色(项圈色,RGB 三元组字符串)
   public setTheme(tintRgb: string, deepRgb: string): void {
-    this.tintRgb = tintRgb;
-    this.deepRgb = deepRgb;
+    this.savedTintRgb = tintRgb;
+    this.savedDeepRgb = deepRgb;
+    if (!this.festive) {
+      this.tintRgb = tintRgb;
+      this.deepRgb = deepRgb;
+    }
   }
 
   // 设置面板背景体色(猫种身体色,混入深色基底)
@@ -240,8 +250,29 @@ export class PerformanceMode {
     const [br, bg, bb] = parts;
     const mix = (r: number, g: number, b: number, t: number): string =>
       `${Math.round(r + (br - r) * t)}, ${Math.round(g + (bg - g) * t)}, ${Math.round(b + (bb - b) * t)}`;
-    this.bgTopRgb = mix(16, 24, 46, 0.32);
-    this.bgBottomRgb = mix(7, 11, 22, 0.2);
+    this.savedBgTopRgb = mix(16, 24, 46, 0.32);
+    this.savedBgBottomRgb = mix(7, 11, 22, 0.2);
+    if (!this.festive) {
+      this.bgTopRgb = this.savedBgTopRgb;
+      this.bgBottomRgb = this.savedBgBottomRgb;
+    }
+  }
+
+  // 过年红款式(配 OK贺年):金红龙纹面板
+  public setFestive(on: boolean): void {
+    if (this.festive === on) return;
+    this.festive = on;
+    if (on) {
+      this.tintRgb = '232, 184, 75';
+      this.deepRgb = '191, 45, 31';
+      this.bgTopRgb = '122, 24, 17';
+      this.bgBottomRgb = '54, 9, 7';
+    } else {
+      this.tintRgb = this.savedTintRgb;
+      this.deepRgb = this.savedDeepRgb;
+      this.bgTopRgb = this.savedBgTopRgb;
+      this.bgBottomRgb = this.savedBgBottomRgb;
+    }
   }
 
   // 返回面板底部占位高度(供其他面板避让)
@@ -857,6 +888,23 @@ export class PerformanceMode {
     ctx.shadowBlur = 0;
     ctx.clip();
 
+    // 过年红款:祥云金纹底纹(裁剪区内)
+    if (this.festive) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(${this.tintRgb}, 0.14)`;
+      ctx.lineWidth = 1.6;
+      for (let cx = 26; cx < W - 10; cx += 46) {
+        const cy = 34 + (cx % 92 === 26 ? 0 : 10);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 8, Math.PI * 0.5, Math.PI * 1.85);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(cx + 11, cy + 3, 5.5, Math.PI * 0.6, Math.PI * 1.9);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     const accentGrad = ctx.createLinearGradient(0, 0, W, 0);
     accentGrad.addColorStop(0, `rgba(${this.deepRgb}, 0)`);
     accentGrad.addColorStop(0.5, `rgba(${this.tintRgb}, 0.85)`);
@@ -1134,13 +1182,13 @@ export class PerformanceMode {
         wGrad.addColorStop(0, `rgba(${this.tintRgb}, ${0.7 + flash * 0.3})`);
         wGrad.addColorStop(1, `rgba(${this.deepRgb}, ${0.7 + flash * 0.3})`);
       } else if (isLeftHand) {
-        wGrad.addColorStop(0, '#dde6f4');
-        wGrad.addColorStop(0.75, '#c6d3e8');
-        wGrad.addColorStop(1, '#aabdd9');
+        wGrad.addColorStop(0, this.festive ? '#f7ecd7' : '#dde6f4');
+        wGrad.addColorStop(0.75, this.festive ? '#ead3ac' : '#c6d3e8');
+        wGrad.addColorStop(1, this.festive ? '#d9bb8b' : '#aabdd9');
       } else {
-        wGrad.addColorStop(0, '#f8fbff');
-        wGrad.addColorStop(0.75, '#e6eefb');
-        wGrad.addColorStop(1, '#cfddf2');
+        wGrad.addColorStop(0, this.festive ? '#fdf7ea' : '#f8fbff');
+        wGrad.addColorStop(0.75, this.festive ? '#f3e5c6' : '#e6eefb');
+        wGrad.addColorStop(1, this.festive ? '#e6d0a4' : '#cfddf2');
       }
       ctx.fillStyle = wGrad;
       if (flash > 0) {
@@ -1149,16 +1197,16 @@ export class PerformanceMode {
       }
       ctx.fill();
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(40, 60, 100, 0.5)';
+      ctx.strokeStyle = this.festive ? 'rgba(146, 42, 30, 0.55)' : 'rgba(40, 60, 100, 0.5)';
       ctx.lineWidth = 0.8;
       ctx.stroke();
       if (flash <= 0) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.fillStyle = this.festive ? 'rgba(232, 184, 75, 0.3)' : 'rgba(255, 255, 255, 0.55)';
         ctx.fillRect(x + 1.5, top + 1, whiteW - 3, 1.5);
       }
       const label = MIDI_TO_VK_LABEL.get(midi);
       if (label) {
-        ctx.fillStyle = flash > 0 ? '#ffffff' : 'rgba(70, 92, 130, 0.9)';
+        ctx.fillStyle = flash > 0 ? '#ffffff' : this.festive ? 'rgba(150, 58, 38, 0.9)' : 'rgba(70, 92, 130, 0.9)';
         ctx.font = '600 7.5px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(label, x + whiteW / 2, top + height - 6);
@@ -1177,13 +1225,13 @@ export class PerformanceMode {
         bGrad.addColorStop(0, `rgb(${this.tintRgb})`);
         bGrad.addColorStop(1, `rgb(${this.deepRgb})`);
       } else if (midi < 60) {
-        bGrad.addColorStop(0, '#2c3a5c');
-        bGrad.addColorStop(0.18, '#1a2740');
-        bGrad.addColorStop(1, '#080e1a');
+        bGrad.addColorStop(0, this.festive ? '#a12a1e' : '#2c3a5c');
+        bGrad.addColorStop(0.18, this.festive ? '#701710' : '#1a2740');
+        bGrad.addColorStop(1, this.festive ? '#380a06' : '#080e1a');
       } else {
-        bGrad.addColorStop(0, '#3d4f78');
-        bGrad.addColorStop(0.18, '#243453');
-        bGrad.addColorStop(1, '#0d1524');
+        bGrad.addColorStop(0, this.festive ? '#b23224' : '#3d4f78');
+        bGrad.addColorStop(0.18, this.festive ? '#841c13' : '#243453');
+        bGrad.addColorStop(1, this.festive ? '#420d08' : '#0d1524');
       }
       ctx.fillStyle = bGrad;
       if (flash > 0) {
@@ -1193,12 +1241,12 @@ export class PerformanceMode {
       ctx.fill();
       ctx.shadowBlur = 0;
       if (flash <= 0) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        ctx.fillStyle = this.festive ? 'rgba(232, 184, 75, 0.4)' : 'rgba(255, 255, 255, 0.09)';
         ctx.fillRect(x + 1, top + 1, blackW - 2, 3);
       }
       const label = MIDI_TO_VK_LABEL.get(midi);
       if (label) {
-        ctx.fillStyle = flash > 0 ? '#ffffff' : 'rgba(170, 195, 235, 0.8)';
+        ctx.fillStyle = flash > 0 ? '#ffffff' : this.festive ? 'rgba(232, 184, 75, 0.85)' : 'rgba(170, 195, 235, 0.8)';
         ctx.font = '600 7px "Segoe UI", sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(label, x + blackW / 2, top + blackH - 5);
