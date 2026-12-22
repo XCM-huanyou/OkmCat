@@ -463,13 +463,60 @@ function createEyeShaderMaterial(side: -1 | 1): THREE.ShaderMaterial {
 }
 
 // 创建电竞耳机用的渐变材质
+// 团龙纹圆盘(耳罩贴片):红底金漆盘龙
+function makeDragonRoundelTexture(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = 128;
+  cv.height = 128;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#8f1f18';
+  g.beginPath();
+  g.arc(64, 64, 62, 0, Math.PI * 2);
+  g.fill();
+  g.strokeStyle = '#e8b84b';
+  g.lineWidth = 5;
+  g.beginPath();
+  g.arc(64, 64, 55, 0, Math.PI * 2);
+  g.stroke();
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 盘龙
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(64, 98);
+  g.bezierCurveTo(28, 90, 24, 52, 52, 40);
+  g.bezierCurveTo(80, 28, 104, 48, 95, 68);
+  g.bezierCurveTo(88, 84, 64, 84, 60, 68);
+  g.stroke();
+  // 龙头
+  g.fillStyle = '#e8b84b';
+  g.beginPath();
+  g.arc(64, 58, 9, 0, Math.PI * 2);
+  g.fill();
+  g.lineWidth = 3;
+  g.beginPath();
+  g.moveTo(58, 51);
+  g.lineTo(52, 40);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(70, 51);
+  g.lineTo(77, 40);
+  g.stroke();
+  g.fillStyle = '#8f1f18';
+  g.beginPath();
+  g.arc(66, 56, 2.2, 0, Math.PI * 2);
+  g.fill();
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 function createHeadsetMaterial(
   hexColor: string,
   specStrength = 0.22,
   rimStrength = 0.24,
   rimHex = '#8ea2c4',
-): THREE.ShaderMaterial {
-  return new THREE.ShaderMaterial({
+): THREE.ShaderMaterial {  return new THREE.ShaderMaterial({
     uniforms: {
       uBase: { value: new THREE.Color(hexColor) },
       uRim: { value: new THREE.Color(rimHex) },
@@ -538,6 +585,41 @@ export class OkmCatEngine3D {
   private readonly headsetShaderMats: THREE.ShaderMaterial[] = [];
   private readonly headsetLedMat = new THREE.MeshBasicMaterial({ color: '#3d8bff' });
   private readonly headsetMicLedMat = new THREE.MeshBasicMaterial({ color: '#52f7d4' });
+  private headsetShellMat!: THREE.ShaderMaterial;
+  private headsetPadMat!: THREE.ShaderMaterial;
+  private headsetMetalMat!: THREE.ShaderMaterial;
+  private headsetBoomMat!: THREE.ShaderMaterial;
+  private readonly headsetDragonDecals: THREE.Mesh[] = [];
+  private headsetFestive = false;
+
+  // 耳机过年红款式:红金配色 + 耳罩团龙纹贴片
+  private applyHeadsetFestive(on: boolean): void {
+    this.headsetFestive = on;
+    const setU = (
+      m: THREE.ShaderMaterial,
+      base: string,
+      rim: string,
+      spec?: number,
+      rimAmt?: number,
+    ) => {
+      (m.uniforms.uBase.value as THREE.Color).set(base);
+      (m.uniforms.uRim.value as THREE.Color).set(rim);
+      if (spec !== undefined) m.uniforms.uSpec.value = spec;
+      if (rimAmt !== undefined) m.uniforms.uRimAmt.value = rimAmt;
+    };
+    if (on) {
+      setU(this.headsetShellMat, '#bf2d1f', '#e8b84b', 0.32, 0.34);
+      setU(this.headsetPadMat, '#8f1f18', '#c98f2e');
+      setU(this.headsetMetalMat, '#d9a53a', '#ffe08a', 0.6, 0.4);
+      setU(this.headsetBoomMat, '#7e1812', '#c98f2e');
+    } else {
+      setU(this.headsetShellMat, '#242934', '#8da4c9', 0.28, 0.28);
+      setU(this.headsetPadMat, '#384050', '#7f8da6', 0.12, 0.16);
+      setU(this.headsetMetalMat, '#a2afc4', '#e6f0ff', 0.58, 0.34);
+      setU(this.headsetBoomMat, '#202530', '#7889a6', 0.2, 0.2);
+    }
+    this.headsetDragonDecals.forEach((d) => (d.visible = on));
+  }
   private readonly sHeadset = new Spring1D(0, 5.4, 0.70);
   private headsetOn = false;
   private readonly collarGroup = new THREE.Group();
@@ -1298,6 +1380,10 @@ export class OkmCatEngine3D {
     const padMat = createHeadsetMaterial('#384050', 0.12, 0.16, '#7f8da6');
     const metalMat = createHeadsetMaterial('#a2afc4', 0.58, 0.34, '#e6f0ff');
     const boomMat = createHeadsetMaterial('#202530', 0.20, 0.20, '#7889a6');
+    this.headsetShellMat = shellMat;
+    this.headsetPadMat = padMat;
+    this.headsetMetalMat = metalMat;
+    this.headsetBoomMat = boomMat;
     this.headsetShaderMats.push(shellMat, padMat, metalMat, boomMat);
 
     const shellParts: Array<{ geo: THREE.BufferGeometry; matrix?: THREE.Matrix4 }> = [];
@@ -1411,6 +1497,21 @@ export class OkmCatEngine3D {
       pushCup(ledParts, ledRingGeo, [s * 0.138, 0, 0], [0, 0, 0], [1.0, 1.10, 0.92]);
       pushCup(ledParts, dotGeo, [s * 0.150, 0, 0], [0, 0, 0], [0.45, 1.0, 1.0]);
       pushCup(metalParts, yokeGeo, [s * 0.032, 0.195, -0.025], [0, 0, s * 0.16], [1, 1, 1]);
+
+      // 团龙纹圆盘贴片(过年红款,耳罩外侧)
+      const decalGeo = new THREE.CircleGeometry(0.045, 24);
+      const decal = new THREE.Mesh(
+        decalGeo,
+        new THREE.MeshBasicMaterial({ map: makeDragonRoundelTexture(), transparent: true }),
+      );
+      const decalMat = cupMat
+        .clone()
+        .multiply(makeLocalMat([s * 0.163, 0, 0], [0, (s * Math.PI) / 2, 0], [1, 1, 1]));
+      decal.matrixAutoUpdate = false;
+      decal.matrix.copy(decalMat);
+      decal.visible = false;
+      this.headsetGroup.add(decal);
+      this.headsetDragonDecals.push(decal);
     }
 
     const micCurve = new THREE.CatmullRomCurve3([
@@ -1701,6 +1802,7 @@ export class OkmCatEngine3D {
     this.collarY = skin.jacketColor ? 1.10 : 1.32;
     this.collarGoldMode = Boolean(skin.jacketColor);
     this.applyCollarStyle();
+    this.applyHeadsetFestive(this.collarGoldMode);
     const p = resolveFurPalette3D(skin, this.renderStyle);
     this.currentPalette = p;
     this.furSystem.applyPalette(p, skin.spots || []);
@@ -2591,12 +2693,18 @@ export class OkmCatEngine3D {
       this.headsetGroup.scale.setScalar(sc);
       const rgbMix = 0.5 + 0.5 * Math.sin(t * 2.3 + this.excite * 2.0);
       const pulse = 0.88 + 0.12 * Math.sin(t * 5.2) + this.excite * 0.16;
-      const r = clamp(mix(0.83, 0.24, rgbMix * 0.58) * pulse, 0, 1);
-      const g = clamp(mix(0.96, 0.95, rgbMix * 0.58) * pulse, 0, 1);
-      const b = clamp(mix(0.24, 0.92, rgbMix * 0.58) * pulse, 0, 1);
-      this.headsetLedMat.color.setRGB(r, g, b);
       const micPulse = 0.78 + 0.22 * Math.sin(t * 3.8);
-      this.headsetMicLedMat.color.setRGB(0.22 * micPulse, 0.97 * micPulse, 0.82 * micPulse);
+      if (this.headsetFestive) {
+        // 过年红款:暖金灯效
+        this.headsetLedMat.color.setRGB(0.95 * pulse, 0.72 * pulse, 0.25 * pulse);
+        this.headsetMicLedMat.color.setRGB(0.98 * micPulse, 0.8 * micPulse, 0.35 * micPulse);
+      } else {
+        const r = clamp(mix(0.83, 0.24, rgbMix * 0.58) * pulse, 0, 1);
+        const g = clamp(mix(0.96, 0.95, rgbMix * 0.58) * pulse, 0, 1);
+        const b = clamp(mix(0.24, 0.92, rgbMix * 0.58) * pulse, 0, 1);
+        this.headsetLedMat.color.setRGB(r, g, b);
+        this.headsetMicLedMat.color.setRGB(0.22 * micPulse, 0.97 * micPulse, 0.82 * micPulse);
+      }
     } else {
       this.headsetGroup.visible = false;
     }
