@@ -36,9 +36,10 @@ const COLLAR_COLORS: Record<Exclude<CollarColorId, 'none'>, string> = {
 };
 
 // 财神金链:链环几何(椭圆环)与双色金(交替营造环扣层次)
-const COLLAR_LINK_GEO = new THREE.TorusGeometry(0.05, 0.023, 8, 20);
-const CHAIN_GOLD_A = new THREE.MeshBasicMaterial({ color: '#f0c45a' });
-const CHAIN_GOLD_B = new THREE.MeshBasicMaterial({ color: '#d9a53a' });
+// 用赤金色与衣领带(黄)拉开层次:亮金面+深金影
+const COLLAR_LINK_GEO = new THREE.TorusGeometry(0.04, 0.016, 8, 22);
+const CHAIN_GOLD_A = new THREE.MeshBasicMaterial({ color: '#ffdf83' });
+const CHAIN_GOLD_B = new THREE.MeshBasicMaterial({ color: '#bd7c1c' });
 const CHAIN_Z_AXIS = new THREE.Vector3(0, 0, 1);
 
 const EYE_MAX_RX = 0.175;
@@ -966,7 +967,7 @@ export class OkmCatEngine3D {
         bevelSize: 0.004,
         bevelSegments: 1,
       });
-      const gold = withTowardEye(new THREE.MeshBasicMaterial({ color: '#eec255' }), COLLAR_LIFT);
+      const gold = withTowardEye(new THREE.MeshBasicMaterial({ color: '#e9b23c' }), COLLAR_LIFT);
       lock.add(new THREE.Mesh(bodyGeo, gold));
       // 福字贴花
       const cv = document.createElement('canvas');
@@ -1004,9 +1005,9 @@ export class OkmCatEngine3D {
       this.lockHang.visible = false;
       this.bellGroup.add(this.lockHang);
     }
-    // 财神金链:一环扣一环,偶数环沿切向、奇数环沿径向,交替互锁
+    // 财神金链:20节细椭圆链环交替互锁(切向/径向),微扭转出麻花感
     {
-      const N = 14;
+      const N = 20;
       const Rp = this.collarR + 0.012;
       for (let i = 0; i < N; i++) {
         const a = mix(-1.35, 1.35, (i + 0.5) / N);
@@ -1024,7 +1025,8 @@ export class OkmCatEngine3D {
         const link = new THREE.Mesh(COLLAR_LINK_GEO, i % 2 ? CHAIN_GOLD_A : CHAIN_GOLD_B);
         link.position.copy(pos);
         link.quaternion.setFromUnitVectors(CHAIN_Z_AXIS, i % 2 ? radial : tan);
-        link.scale.set(1, 1.45, 1);
+        link.rotateZ(0.35);
+        link.scale.set(1, 1.5, 1);
         this.chainGroup.add(link);
       }
       this.chainGroup.visible = false;
