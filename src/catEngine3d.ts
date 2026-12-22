@@ -538,6 +538,30 @@ export class OkmCatEngine3D {
   private readonly bellGroup = new THREE.Group();
   private collarY = 1.32;
   private readonly collarR: number;
+  private collarBand!: SimpleLimb3D;
+  private bellHang!: THREE.Group;
+  private collarGoldMode = false;
+
+  // 项圈样式:财神爷大金圈(鎏金粗圈+大铃铛)或默认红色毛线项圈
+  private applyCollarStyle(): void {
+    const gold = this.collarGoldMode;
+    this.collarMat.color.set(gold ? '#e2ac3c' : '#d9483b');
+    const thick = gold ? 0.085 : 0.032;
+    this.collarBand.update(
+      (t, out) => {
+        const a = mix(-1.35, 1.35, t);
+        out.set(
+          Math.sin(a) * (this.collarR + 0.012),
+          0.012 * (1 - Math.cos(a)),
+          Math.cos(a) * (this.collarR + 0.012) * Z_SCALE,
+        );
+      },
+      (t) => thick * (0.28 + 0.72 * smoothstep(0, 0.22, Math.min(t, 1 - t))),
+    );
+    // 金圈更粗,铃铛相应前移并放大
+    this.bellGroup.position.set(0, -0.012, (this.collarR + (gold ? 0.1 : 0.044)) * Z_SCALE);
+    this.bellHang.scale.setScalar(gold ? 1.3 : 1);
+  }
 
   private readonly ears: Array<{ group: THREE.Group; mesh: THREE.Mesh; s: -1 | 1; tilt: number }> = [];
   private readonly eyes: Array<{
@@ -868,13 +892,13 @@ export class OkmCatEngine3D {
       COLLAR_LIFT,
     ) as THREE.MeshBasicMaterial;
     const bellMat = withTowardEye(new THREE.MeshBasicMaterial({ color: '#edb938' }), COLLAR_LIFT);
-    const band = createCleanLimb(this.collarGroup, {
+    this.collarBand = createCleanLimb(this.collarGroup, {
       segments: 38,
       radial: 8,
       fill: this.collarMat,
       order: 2,
     });
-    band.update(
+    this.collarBand.update(
       (t, out) => {
         const a = mix(-1.35, 1.35, t);
         out.set(
@@ -904,6 +928,7 @@ export class OkmCatEngine3D {
       const hang = new THREE.Group();
       hang.position.y = -(RB + 0.016);
       hang.add(ball, slit, glint, loop);
+      this.bellHang = hang;
       this.bellGroup.add(hang);
       this.bellGroup.position.set(0, -0.012, (this.collarR + 0.044) * Z_SCALE);
     }
@@ -1572,8 +1597,10 @@ export class OkmCatEngine3D {
   // 应用猫种皮肤(配色、斑纹、眼睛、体型细节)
   public setCatSkin(skin: CatSkinConfig): void {
     this.currentSkin = skin;
-    // 穿唐装的猫:项圈下移至衣襟金领带中段,铃铛正好落在金色带上
+    // 穿唐装的猫:项圈下移至衣襟金领带中段,铃铛正好落在金色带上;财神爷大金圈样式
     this.collarY = skin.jacketColor ? 1.10 : 1.32;
+    this.collarGoldMode = Boolean(skin.jacketColor);
+    this.applyCollarStyle();
     const p = resolveFurPalette3D(skin, this.renderStyle);
     this.currentPalette = p;
     this.furSystem.applyPalette(p, skin.spots || []);
