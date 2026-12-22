@@ -1,24 +1,73 @@
 {
- "tag": "v2.2.11",
+ "tag": "v2.2.20",
  "files": [
-  "OkmCat-2.2.11-x64-setup.exe",
-  "OkmCat-v2.2.11-macos-universal.app.tar.gz"
+  "OkmCat-2.2.20-x64-setup.exe",
+  "OkmCat-v2.2.20-android.apk",
+  "OkmCat-v2.2.20-ios-unsigned.ipa",
+  "OkmCat-v2.2.20-linux-amd64.AppImage",
+  "OkmCat-v2.2.20-linux-amd64.deb",
+  "OkmCat-v2.2.20-linux-arm64.AppImage",
+  "OkmCat-v2.2.20-linux-arm64.deb",
+  "OkmCat-v2.2.20-macos-universal.app.tar.gz",
+  "OkmCat-v2.2.20-macos-universal.dmg"
  ],
- "tag_name": "v2.2.11",
- "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.11",
- "body": "OkmCat V2.2.11\n- 紧急修复福袋喂食面板打不开",
+ "tag_name": "v2.2.20",
+ "html_url": "https://github.com/XCM-huanyou/OkmCat/releases/tag/v2.2.20",
+ "body": "OkmCat V2.2.20\n- 新增 OK贺喜 春节限定皮肤:唐装+金链+福字金锁\n- 龙纹键盘/耳机/红滚轮鼠标/红金钢琴面板\n- 修复网页演奏保存、自定义皮肤眉毛显示",
  "assets": [
   {
-   "name": "OkmCat-2.2.11-x64-setup.exe",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.11/OkmCat-2.2.11-x64-setup.exe",
-   "size": 2973863,
-   "digest": "sha256:56b0f3f3ea6b1faaf7345a4d8753d4ff96ed0cdf3715e1c7e8d0556ac9a6ba9e"
+   "name": "OkmCat-2.2.20-x64-setup.exe",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-2.2.20-x64-setup.exe",
+   "size": 2978725,
+   "digest": "sha256:6dd7bac238cceff7e0db005cd758da9506fe76a3fc5cb33ca6dc6178d07eb7ed"
   },
   {
-   "name": "OkmCat-v2.2.11-macos-universal.app.tar.gz",
-   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.11/OkmCat-v2.2.11-macos-universal.app.tar.gz",
-   "size": 6839919,
-   "digest": "sha256:d35c0bd207e02219bd33d898104f1e09e521f9257fec5df756469875f591ac69"
+   "name": "OkmCat-v2.2.20-android.apk",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-android.apk",
+   "size": 5760208,
+   "digest": "sha256:557a59c5b2bd92d772bac6d9362ef14cbe570048fdf501e44e0ee678d36ab4e2"
+  },
+  {
+   "name": "OkmCat-v2.2.20-ios-unsigned.ipa",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-ios-unsigned.ipa",
+   "size": 704239,
+   "digest": "sha256:c5e02ba916f908b08e66f06ac24c2657b54b84d7fd349af1f2079fa6e05c402f"
+  },
+  {
+   "name": "OkmCat-v2.2.20-linux-amd64.AppImage",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-linux-amd64.AppImage",
+   "size": 82070008,
+   "digest": "sha256:2e715812d87edcbe446d02b980c7f318a7a787d62d214095df943751818ade66"
+  },
+  {
+   "name": "OkmCat-v2.2.20-linux-amd64.deb",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-linux-amd64.deb",
+   "size": 3320432,
+   "digest": "sha256:9148c905821823eb6e4b99ef470647116d5966ca02848b7d366b04186af923c0"
+  },
+  {
+   "name": "OkmCat-v2.2.20-linux-arm64.AppImage",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-linux-arm64.AppImage",
+   "size": 80144904,
+   "digest": "sha256:927baadd0a9d8fed9f3ecc3e6cda110bdb36020e10e16fc905c375d52c105ac8"
+  },
+  {
+   "name": "OkmCat-v2.2.20-linux-arm64.deb",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-linux-arm64.deb",
+   "size": 3245450,
+   "digest": "sha256:e7be8a943977b44ab92d54d39c1676127504356e2f202dcad3bc2b489e734ca8"
+  },
+  {
+   "name": "OkmCat-v2.2.20-macos-universal.app.tar.gz",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-macos-universal.app.tar.gz",
+   "size": 6850859,
+   "digest": "sha256:4500dee9a74335d7fbd0af09b7487cad71a20eb7f86edf0b0c20ea97a91ffbdf"
+  },
+  {
+   "name": "OkmCat-v2.2.20-macos-universal.dmg",
+   "browser_download_url": "http://47.106.10.3/okmcat/releases/v2.2.20/OkmCat-v2.2.20-macos-universal.dmg",
+   "size": 7381432,
+   "digest": "sha256:6fa4994337261a952a64fa7145dfcf9f4887936b9493353578c2d6a602664d02"
   }
  ]
 }
