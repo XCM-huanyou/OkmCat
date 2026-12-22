@@ -696,13 +696,18 @@ export class FurShaderSystem {
             );
           }
 
-          // 唐装外套:衣身包裹躯干正面+两侧(肩→腰线),金色门襟/盘扣/下摆/领口
+          // 唐装外套:衣身包裹躯干正面+两侧(肩→腰线),立领收拢颈根,金色门襟/盘扣/下摆/领口
           if (uJacketAmt > 0.01) {
             float jang = abs(atan(p.x, p.z));
             float jw = mix(1.80, 1.52, smoothstep(0.20, 1.20, p.y));
             jacket = (1.0 - smoothstep(jw * 0.92, jw, jang))
                    * smoothstep(0.18, 0.30, p.y)
                    * (1.0 - smoothstep(1.04, 1.18, p.y));
+            // 立领:颈根一圈衣料向上收拢(上窄下宽梯形),盖住颈下蓝条
+            float collarBand = smoothstep(1.04, 1.12, p.y)
+                             * (1.0 - smoothstep(1.24, 1.34, p.y))
+                             * (1.0 - smoothstep(0.60, 0.95, jang));
+            jacket = max(jacket, collarBand);
             if (jacket > 0.001) {
               // 门襟金线(前中)+ 盘扣
               float placket = (1.0 - smoothstep(0.020, 0.055, jang))
@@ -715,7 +720,9 @@ export class FurShaderSystem {
               // 下摆金边 + 领口金边
               float hem = smoothstep(0.34, 0.26, p.y) * smoothstep(0.16, 0.22, p.y);
               float collar = smoothstep(0.94, 1.04, p.y) * (1.0 - smoothstep(1.08, 1.16, p.y));
-              jtrim = clamp(placket + buttons * step(0.02, placket) + hem + collar, 0.0, 1.0) * jacket;
+              // 立领上沿金边
+              float bandTop = collarBand * smoothstep(1.15, 1.21, p.y) * (1.0 - smoothstep(1.25, 1.31, p.y));
+              jtrim = clamp(placket + buttons * step(0.02, placket) + hem + collar + bandTop, 0.0, 1.0) * jacket;
             }
           }
         #endif
@@ -745,9 +752,9 @@ export class FurShaderSystem {
 
         #ifdef ARM
           dark = max(dark, rings(vAlong, 3.0, 0.34) * step(0.32, vAlong) * uStripes);
-          // 唐装衣袖:肩部到前臂覆衣,袖口一圈金边,爪部保留本体色
+          // 唐装衣袖:从肩部根部到前臂全覆盖,袖口一圈金边,爪部保留本体色
           if (uJacketAmt > 0.01) {
-            float sleeve = smoothstep(0.04, 0.12, vAlong) * (1.0 - smoothstep(0.62, 0.72, vAlong));
+            float sleeve = smoothstep(0.0, 0.04, vAlong) * (1.0 - smoothstep(0.62, 0.72, vAlong));
             jacket = max(jacket, sleeve);
             float cuff = (1.0 - smoothstep(0.025, 0.05, abs(vAlong - 0.70))) * step(0.05, vAlong);
             jtrim = max(jtrim, cuff);
