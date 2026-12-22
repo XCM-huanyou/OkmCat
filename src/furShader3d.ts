@@ -77,6 +77,8 @@ export interface FurPalette3D {
   accent: string;
   accentRight: string;
   accentSide: string;
+  jacket?: string | null;
+  jacketTrim?: string | null;
 }
 
 // 把猫种皮肤配置解析为 3D 毛发调色板
@@ -422,6 +424,8 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         accent,
         accentRight,
         accentSide,
+        jacket: skin.jacketColor || null,
+        jacketTrim: skin.jacketTrimColor || (skin.jacketColor ? '#e0b13f' : null),
       };
     }
   }
@@ -458,6 +462,9 @@ export class FurShaderSystem {
       uTailBase: { value: new THREE.Color('#141315') },
       uTailBaseAmt: { value: 0 },
       uSpotCount: { value: 0 },
+      uJacket: { value: new THREE.Color('#8f1f18') },
+      uJacketTrim: { value: new THREE.Color('#e0b13f') },
+      uJacketAmt: { value: 0 },
       uSpotPos: { value: Array.from({ length: MAX_CUSTOM_SPOTS }, () => new THREE.Vector4()) },
       uSpotCol: { value: Array.from({ length: MAX_CUSTOM_SPOTS }, () => new THREE.Vector4()) },
       uSpotMeta: { value: Array.from({ length: MAX_CUSTOM_SPOTS }, () => new THREE.Vector4()) },
@@ -569,8 +576,8 @@ export class FurShaderSystem {
     `;
 
     const fragmentShader = `
-      uniform vec3 uFur, uLight, uDark, uPatchA, uPatchB, uPoint, uInner, uPawColor, uEarOuter, uTailBase;
-      uniform float uStripes, uFaceStripes, uMuzzle, uBib, uCalico, uTuxedo, uPoints, uInnerAmt, uShade, uIsDarkFur, uEarOuterAmt, uTailBaseAmt;
+      uniform vec3 uFur, uLight, uDark, uPatchA, uPatchB, uPoint, uInner, uPawColor, uEarOuter, uTailBase, uJacket, uJacketTrim;
+      uniform float uStripes, uFaceStripes, uMuzzle, uBib, uCalico, uTuxedo, uPoints, uInnerAmt, uShade, uIsDarkFur, uEarOuterAmt, uTailBaseAmt, uJacketAmt;
       uniform int uSpotCount;
       uniform vec4 uSpotPos[${MAX_CUSTOM_SPOTS}];
       uniform vec4 uSpotCol[${MAX_CUSTOM_SPOTS}];
@@ -603,6 +610,7 @@ export class FurShaderSystem {
         vec3 p = vRest;
         float light = 0.0, dark = 0.0, inner = 0.0, point = 0.0;
         float pa = 0.0, pb = 0.0;
+        float jacket = 0.0, jtrim = 0.0;
 
         #ifdef CAT_BODY
           // Unified one-piece OkmCat body+head rest coordinates (y: 0.0 desk -> 1.98 crown, head center at y=1.56)
@@ -687,6 +695,29 @@ export class FurShaderSystem {
               blob3(p, vec3(0.56, 0.72, 0.06), 0.62) * (1.0 - bib * 0.85)
             );
           }
+
+          // 唐装外套:衣身包裹正面躯干(肩→腰线),金色门襟/盘扣/下摆/领口
+          if (uJacketAmt > 0.01) {
+            float jang = abs(atan(p.x, p.z));
+            float jw = mix(1.30, 1.02, smoothstep(0.20, 1.20, p.y));
+            jacket = (1.0 - smoothstep(jw * 0.90, jw, jang))
+                   * smoothstep(0.18, 0.30, p.y)
+                   * (1.0 - smoothstep(1.04, 1.18, p.y));
+            if (jacket > 0.001) {
+              // 门襟金线(前中)+ 盘扣
+              float placket = (1.0 - smoothstep(0.020, 0.055, jang))
+                            * smoothstep(0.30, 0.42, p.y)
+                            * (1.0 - smoothstep(0.98, 1.08, p.y));
+              float buttons = 0.0;
+              buttons = max(buttons, 1.0 - smoothstep(0.028, 0.052, length(vec2(jang, p.y - 0.46))));
+              buttons = max(buttons, 1.0 - smoothstep(0.028, 0.052, length(vec2(jang, p.y - 0.64))));
+              buttons = max(buttons, 1.0 - smoothstep(0.028, 0.052, length(vec2(jang, p.y - 0.82))));
+              // 下摆金边 + 领口金边
+              float hem = smoothstep(0.34, 0.26, p.y) * smoothstep(0.16, 0.22, p.y);
+              float collar = smoothstep(0.94, 1.04, p.y) * (1.0 - smoothstep(1.08, 1.16, p.y));
+              jtrim = clamp(placket + buttons * step(0.02, placket) + hem + collar, 0.0, 1.0) * jacket;
+            }
+          }
         #endif
 
         #ifdef EAR
@@ -714,6 +745,13 @@ export class FurShaderSystem {
 
         #ifdef ARM
           dark = max(dark, rings(vAlong, 3.0, 0.34) * step(0.32, vAlong) * uStripes);
+          // 唐装衣袖:肩部到前臂覆衣,袖口一圈金边,爪部保留本体色
+          if (uJacketAmt > 0.01) {
+            float sleeve = smoothstep(0.04, 0.12, vAlong) * (1.0 - smoothstep(0.62, 0.72, vAlong));
+            jacket = max(jacket, sleeve);
+            float cuff = (1.0 - smoothstep(0.025, 0.05, abs(vAlong - 0.70))) * step(0.05, vAlong);
+            jtrim = max(jtrim, cuff);
+          }
           // Calico: upper shoulder flows seamlessly out of left orange / right charcoal flank patch into snow-white kitten mittens!
           #ifdef LEFT
             pa = (1.0 - smoothstep(0.24, 0.48, vAlong));
@@ -750,6 +788,8 @@ export class FurShaderSystem {
           col = mix(col, uDark, dark);
           col = mix(col, uLight, light);
           col = mix(col, uInner, inner * uInnerAmt);
+          col = mix(col, uJacket, jacket * uJacketAmt);
+          col = mix(col, uJacketTrim, jtrim * uJacketAmt);
 
           // Full MCP custom spots/birthmarks support on head, body, leftArm, and rightArm!
           if (uSpotCount > 0) {
@@ -890,6 +930,13 @@ export class FurShaderSystem {
       this.uniforms.uTailBaseAmt.value = 1.0;
     } else {
       this.uniforms.uTailBaseAmt.value = 0.0;
+    }
+    if (p.jacket) {
+      setColor('uJacket', p.jacket);
+      if (p.jacketTrim) setColor('uJacketTrim', p.jacketTrim);
+      this.uniforms.uJacketAmt.value = 1.0;
+    } else {
+      this.uniforms.uJacketAmt.value = 0.0;
     }
 
     const list = Array.isArray(spots) ? spots.slice(0, MAX_CUSTOM_SPOTS) : [];

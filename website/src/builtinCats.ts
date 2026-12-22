@@ -10,13 +10,14 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
     name: 'OK贺年',
     emoji: '🧧',
     builtin: true,
-    // 形象沿用 OK蓝猫(蓝毛蓝点),穿搭唐装:正红外衣+金色祥云绣纹(参考贺年唐装风格)
+    // 形象沿用 OK蓝猫(蓝毛蓝点),穿唐装:正红外衣+金边盘扣,袖子套到手臂(参考贺年唐装风格)
     furColor: '#42a4f4',
     furSecondaryColor: '#2f86dd',
     outlineColor: '#2a6fb8',
     legLineColor: 'rgba(23, 73, 140, 0.60)',
     pattern: 'solid',
-    bellyBibColor: '#bf2d1f',
+    jacketColor: '#bf2d1f',
+    jacketTrimColor: '#e8b84b',
     earInnerColor: '#f6e3d4',
     tailColor: '#42a4f4',
     tailTipColor: '#d9a83c',
@@ -31,7 +32,7 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
     blushColor: 'rgba(232, 120, 95, 0.5)',
     whiskerColor: 'rgba(23, 43, 77, 0.65)',
     closedHappyEyes: true,
-    armColor: '#42a4f4',
+    armColor: '#bf2d1f',
     pawColor: '#42a4f4',
     pawOutlineColor: '#2a6fb8',
     accentColor: '#e0b13f',
@@ -40,10 +41,10 @@ export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
       { part: 'head', x: 0, y: -0.72, rx: 15, ry: 6, color: '#226cbf', opacity: 1 },
       { part: 'head', x: -0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#226cbf', opacity: 1 },
       { part: 'head', x: 0.26, y: -0.46, rx: 5.5, ry: 5.5, color: '#226cbf', opacity: 1 },
-      // 金绣祥云纹,缀在红色唐装前襟上
-      { part: 'body', x: -0.3, y: 0.02, rx: 6.5, ry: 4, color: '#e0b13f', opacity: 0.95, rotation: 0.3 },
-      { part: 'body', x: 0.3, y: 0.08, rx: 6, ry: 3.8, color: '#e0b13f', opacity: 0.95, rotation: -0.25 },
-      { part: 'body', x: 0.02, y: 0.36, rx: 5, ry: 3.2, color: '#e0b13f', opacity: 0.9, rotation: 0.12 },
+      // 金绣祥云纹,缀在唐装前襟上
+      { part: 'body', x: -0.3, y: 0.02, rx: 6.5, ry: 4, color: '#e8b84b', opacity: 0.95, rotation: 0.3 },
+      { part: 'body', x: 0.3, y: 0.08, rx: 6, ry: 3.8, color: '#e8b84b', opacity: 0.95, rotation: -0.25 },
+      { part: 'body', x: 0.02, y: 0.36, rx: 5, ry: 3.2, color: '#e8b84b', opacity: 0.9, rotation: 0.12 },
     ],
   },
   {

@@ -68,6 +68,10 @@ export interface CatSkinConfig {
   pawOutlineColor?: string;
   armCreaseColor?: string;
 
+  // 唐装外套(穿在身上):衣身包住躯干+袖子套到手臂,配金色镶边/盘扣
+  jacketColor?: string;
+  jacketTrimColor?: string;
+
   accentColor?: string;
   accentSideColor?: string;
 
@@ -115,6 +119,8 @@ export interface ResolvedSkin {
   pawColor: string;
   pawOutlineColor: string | null;
   armCreaseColor: string | null;
+  jacketColor: string | null;
+  jacketTrimColor: string | null;
   accentColor: string;
   accentSideColor: string;
   spots: CatSpot[];
@@ -200,6 +206,8 @@ export function resolveCustomSkin(raw: CatSkinConfig): ResolvedSkin {
       raw.armCreaseColor !== undefined
         ? (raw.armCreaseColor || null)
         : (!pawIsLight ? 'rgba(216, 218, 222, 0.62)' : null),
+    jacketColor: raw.jacketColor || null,
+    jacketTrimColor: raw.jacketTrimColor || null,
     accentColor: raw.accentColor || '#2f7dff',
     accentSideColor: raw.accentSideColor || '#1b4fd8',
     spots: Array.isArray(raw.spots) ? raw.spots : [],

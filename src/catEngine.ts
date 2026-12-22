@@ -4304,6 +4304,61 @@ export class OkmCatEngine {
       ctx.fill();
     }
 
+    // 唐装外套:衣身包住躯干(肩到腰线),金色门襟/盘扣/下摆/领口
+    if (s.jacketColor) {
+      const trim = s.jacketTrimColor || '#e0b13f';
+      const neckSp = this.spinePoint(0.50, breath);
+      const hemSp = this.spinePoint(0.94, breath);
+      const jwTop = 42;
+      const jwBot = 54;
+      const jcx = (neckSp.x + hemSp.x) * 0.5 + purrShift;
+      const jcy = (neckSp.y + hemSp.y) * 0.5;
+      // 衣身(圆领对襟,左右两片在门襟处合拢)
+      ctx.fillStyle = s.jacketColor;
+      ctx.beginPath();
+      ctx.moveTo(jcx - jwTop, neckSp.y + 4);
+      ctx.quadraticCurveTo(jcx - jwBot - 10, jcy, jcx - jwBot, hemSp.y);
+      ctx.quadraticCurveTo(jcx, hemSp.y + 12, jcx + jwBot, hemSp.y);
+      ctx.quadraticCurveTo(jcx + jwBot + 10, jcy, jcx + jwTop, neckSp.y + 4);
+      ctx.quadraticCurveTo(jcx + 14, neckSp.y - 10, jcx, neckSp.y - 6);
+      ctx.quadraticCurveTo(jcx - 14, neckSp.y - 10, jcx - jwTop, neckSp.y + 4);
+      ctx.closePath();
+      ctx.fill();
+      // 金色镶边
+      ctx.save();
+      ctx.strokeStyle = trim;
+      ctx.fillStyle = trim;
+      ctx.lineCap = 'round';
+      // 门襟线
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(jcx, neckSp.y - 4);
+      ctx.quadraticCurveTo(jcx + 2, jcy, jcx, hemSp.y + 2);
+      ctx.stroke();
+      // 盘扣
+      for (let i = 0; i < 4; i++) {
+        const t = 0.2 + i * 0.2;
+        const by = neckSp.y + (hemSp.y - neckSp.y) * t;
+        ctx.beginPath();
+        ctx.arc(jcx + 5, by, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // 下摆金边
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(jcx - jwBot + 2, hemSp.y - 2);
+      ctx.quadraticCurveTo(jcx, hemSp.y + 10, jcx + jwBot - 2, hemSp.y - 2);
+      ctx.stroke();
+      // 领口金边
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(jcx - jwTop + 1, neckSp.y + 4);
+      ctx.quadraticCurveTo(jcx - 14, neckSp.y - 10, jcx, neckSp.y - 6);
+      ctx.quadraticCurveTo(jcx + 14, neckSp.y - 10, jcx + jwTop - 1, neckSp.y + 4);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (s.pattern === 'tabby' && s.stripeColor) {
       ctx.strokeStyle = s.stripeColor;
       ctx.lineCap = 'round';

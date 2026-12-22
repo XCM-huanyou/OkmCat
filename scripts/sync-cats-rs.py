@@ -26,7 +26,7 @@ FIELD_ORDER = [
     'id', 'name', 'emoji', 'builtin',
     'furColor', 'furSecondaryColor', 'outlineColor', 'legLineColor',
     'pattern', 'maskColor', 'foreheadBridgeColor', 'flankColor', 'bellyBibColor',
-    'stripeColor', 'calicoPatchColor',
+    'stripeColor', 'calicoPatchColor', 'jacketColor', 'jacketTrimColor',
     'earOuterColor', 'earTipColor', 'earInnerColor', 'earTuftColor',
     'tailColor', 'tailTipColor', 'tailFluffy', 'tailStripes', 'faceStripes',
     'eyeColorTop', 'eyeColorBottom', 'pupilColor', 'eyeCatchlight', 'eyeRimColor',
@@ -43,6 +43,7 @@ RUST_NAME = {
     'foreheadBridgeColor': 'forehead_bridge_color', 'flankColor': 'flank_color',
     'bellyBibColor': 'belly_bib_color', 'stripeColor': 'stripe_color',
     'calicoPatchColor': 'calico_patch_color',
+    'jacketColor': 'jacket_color', 'jacketTrimColor': 'jacket_trim_color',
     'earOuterColor': 'ear_outer_color', 'earTipColor': 'ear_tip_color',
     'earInnerColor': 'ear_inner_color', 'earTuftColor': 'ear_tuft_color',
     'tailColor': 'tail_color', 'tailTipColor': 'tail_tip_color',
@@ -133,5 +134,11 @@ if 'pub face_stripes' not in rs:
     assert anchor in rs
     rs = rs.replace(anchor, anchor + '    #[serde(default)]\n    pub face_stripes: Option<bool>,\n')
 
+# 结构体补 jacket 字段(calico_patch_color 之后)
+if 'pub jacket_color' not in rs:
+    anchor = '    #[serde(default)]\n    pub calico_patch_color: Option<String>,\n'
+    assert anchor in rs
+    rs = rs.replace(anchor, anchor + '    #[serde(default)]\n    pub jacket_color: Option<String>,\n    #[serde(default)]\n    pub jacket_trim_color: Option<String>,\n')
+
 io.open(rs_path, 'w', encoding='utf-8', newline='\n').write(rs)
-print('cats.rs synced, face_stripes field added')
+print('cats.rs synced, jacket fields added')
