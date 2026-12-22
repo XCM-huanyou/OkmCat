@@ -165,7 +165,7 @@ pub fn builtin_cats() -> Vec<CatSkinConfig> {
     vec![
         CatSkinConfig {
             id: "ok-hesui".to_string(),
-            name: "OK送喜".to_string(),
+            name: "OK贺喜".to_string(),
             emoji: Some("🧧".to_string()),
             builtin: true,
             fur_color: "#42a4f4".to_string(),

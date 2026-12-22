@@ -258,7 +258,7 @@ export class PerformanceMode {
     }
   }
 
-  // 过年红款式(配 OK送喜):金红龙纹面板
+  // 过年红款式(配 OK贺喜):金红龙纹面板
   public setFestive(on: boolean): void {
     if (this.festive === on) return;
     this.festive = on;
