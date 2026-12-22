@@ -4309,19 +4309,20 @@ export class OkmCatEngine {
       const trim = s.jacketTrimColor || '#e0b13f';
       const neckSp = this.spinePoint(0.50, breath);
       const hemSp = this.spinePoint(0.94, breath);
-      const jwTop = 42;
-      const jwBot = 54;
       const jcx = (neckSp.x + hemSp.x) * 0.5 + purrShift;
       const jcy = (neckSp.y + hemSp.y) * 0.5;
-      // 衣身(圆领对襟,左右两片在门襟处合拢)
+      // 衣身放宽至躯干轮廓(超出部分被身体裁剪),只露蓝头/蓝腿/蓝掌
+      const jwTop = 62;
+      const jwMid = 82;
+      const jwBot = 72;
       ctx.fillStyle = s.jacketColor;
       ctx.beginPath();
-      ctx.moveTo(jcx - jwTop, neckSp.y + 4);
-      ctx.quadraticCurveTo(jcx - jwBot - 10, jcy, jcx - jwBot, hemSp.y);
-      ctx.quadraticCurveTo(jcx, hemSp.y + 12, jcx + jwBot, hemSp.y);
-      ctx.quadraticCurveTo(jcx + jwBot + 10, jcy, jcx + jwTop, neckSp.y + 4);
-      ctx.quadraticCurveTo(jcx + 14, neckSp.y - 10, jcx, neckSp.y - 6);
-      ctx.quadraticCurveTo(jcx - 14, neckSp.y - 10, jcx - jwTop, neckSp.y + 4);
+      ctx.moveTo(jcx - jwTop, neckSp.y + 2);
+      ctx.quadraticCurveTo(jcx - jwMid, jcy - 10, jcx - jwBot, hemSp.y);
+      ctx.quadraticCurveTo(jcx, hemSp.y + 14, jcx + jwBot, hemSp.y);
+      ctx.quadraticCurveTo(jcx + jwMid, jcy - 10, jcx + jwTop, neckSp.y + 2);
+      ctx.quadraticCurveTo(jcx + 20, neckSp.y - 14, jcx, neckSp.y - 8);
+      ctx.quadraticCurveTo(jcx - 20, neckSp.y - 14, jcx - jwTop, neckSp.y + 2);
       ctx.closePath();
       ctx.fill();
       // 金色镶边
@@ -4332,7 +4333,7 @@ export class OkmCatEngine {
       // 门襟线
       ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(jcx, neckSp.y - 4);
+      ctx.moveTo(jcx, neckSp.y - 6);
       ctx.quadraticCurveTo(jcx + 2, jcy, jcx, hemSp.y + 2);
       ctx.stroke();
       // 盘扣
@@ -4347,14 +4348,14 @@ export class OkmCatEngine {
       ctx.lineWidth = 4.5;
       ctx.beginPath();
       ctx.moveTo(jcx - jwBot + 2, hemSp.y - 2);
-      ctx.quadraticCurveTo(jcx, hemSp.y + 10, jcx + jwBot - 2, hemSp.y - 2);
+      ctx.quadraticCurveTo(jcx, hemSp.y + 12, jcx + jwBot - 2, hemSp.y - 2);
       ctx.stroke();
       // 领口金边
       ctx.lineWidth = 3.2;
       ctx.beginPath();
-      ctx.moveTo(jcx - jwTop + 1, neckSp.y + 4);
-      ctx.quadraticCurveTo(jcx - 14, neckSp.y - 10, jcx, neckSp.y - 6);
-      ctx.quadraticCurveTo(jcx + 14, neckSp.y - 10, jcx + jwTop - 1, neckSp.y + 4);
+      ctx.moveTo(jcx - jwTop + 2, neckSp.y + 2);
+      ctx.quadraticCurveTo(jcx - 20, neckSp.y - 14, jcx, neckSp.y - 8);
+      ctx.quadraticCurveTo(jcx + 20, neckSp.y - 14, jcx + jwTop - 2, neckSp.y + 2);
       ctx.stroke();
       ctx.restore();
     }
