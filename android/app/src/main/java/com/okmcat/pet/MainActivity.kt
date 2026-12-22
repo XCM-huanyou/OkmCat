@@ -306,7 +306,7 @@ class MainActivity : AppCompatActivity(), OkmPetListener {
         a11yStatusBadge = a11yBadge
         a11yPermBtn = a11yBtn
 
-        val skinCard = makeCard(root, "切换外观（7 款猫咪）")
+        val skinCard = makeCard(root, "切换外观（8 款猫咪）")
         val skinScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
         }

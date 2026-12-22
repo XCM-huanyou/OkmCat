@@ -13,8 +13,9 @@ data class OkmSkinOption(
 object OkmPrefs {
     private const val PREF_NAME = "okmcat_prefs"
 
-    // 与桌面端/网页端 BUILTIN_WEB_CATS 完全一致的 7 款内置猫咪(顺序、名称、emoji、主题色)
+    // 与桌面端/网页端 BUILTIN_WEB_CATS 完全一致的 8 款内置猫咪(顺序、名称、emoji、主题色)
     val SKINS = listOf(
+        OkmSkinOption("ok-hesui", "🧧", "OK贺年", 0xFFE8B64C.toInt()),
         OkmSkinOption("okcat", "💙", "OK蓝猫", 0xFF42A4F4.toInt()),
         OkmSkinOption("okwhite", "🤍", "OK白猫", 0xFF7CC9E8.toInt()),
         OkmSkinOption("okpanda", "🐼", "OK大熊猫", 0xFFA8B0B8.toInt()),

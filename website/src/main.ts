@@ -346,6 +346,13 @@ function initPlayground(): void {
     b.classList.toggle('active', b.dataset.webCollar === currentCollar);
   });
 
+  const KEYBOARD_BODY_THEME: Record<string, { deep: string; tint: string }> = {
+    'ok-hesui': { deep: '#8f1f18', tint: '#e05244' },
+    tuxedo: { deep: '#23262c', tint: '#7d838f' },
+    siamese: { deep: '#4a382c', tint: '#f3eadb' },
+    okpanda: { deep: '#2a2e33', tint: '#a8b0b8' },
+  };
+
   const getActiveSkin = () => BUILTIN_WEB_CATS.find((c) => c.id === currentSkinId) ?? BUILTIN_WEB_CATS[0];
 
   const wants3D = () =>
@@ -364,6 +371,11 @@ function initPlayground(): void {
     engine3d.setKeyboardConfig(currentLayout, currentOrient);
     engine3d.setTailKeyConfig(currentTailMode, currentTailKeyIds);
     engine3d.setPrivacyMode(engine.privacyMode);
+    const activeSkin = getActiveSkin();
+    const kbBody = KEYBOARD_BODY_THEME[activeSkin.id];
+    const kbDeep = kbBody?.deep || activeSkin.accentSideColor || activeSkin.accentColor || '#1b62b8';
+    const kbTint = kbBody?.tint || activeSkin.accentColor || '#2f8de8';
+    engine3d.setKeyboardTheme(kbDeep, kbTint);
   };
 
   const syncRenderEngine = () => {
