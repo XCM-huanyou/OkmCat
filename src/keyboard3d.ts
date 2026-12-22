@@ -848,23 +848,38 @@ export class KeyboardAndMouse3D {
 
   // 金红龙纹模式:键盘前面板绘金龙,配唐装皮肤
   private dragonMode = false;
+  private lastDeepHex = '#1b62b8';
+  private lastTintHex = '#2f8de8';
   public setDragonMode(on: boolean): void {
     if (this.dragonMode === on) return;
     this.dragonMode = on;
     this.themeRev += 1;
+    this.applyMouseFestive();
     this.rebuildBoard(this.layoutId, this.orientation);
+  }
+
+  // 滚轮/左右键缝配色:龙纹过年红款或跟随主题色
+  private applyMouseFestive(): void {
+    if (this.dragonMode) {
+      this.wheelMat.color.set('#bf2d1f');
+      this.mouseSeamMat.color.set('#8f1f18');
+    } else {
+      this.mouseSeamMat.color.set(this.lastDeepHex).multiplyScalar(0.55);
+      this.wheelMat.color.set(this.lastDeepHex).multiplyScalar(0.72);
+    }
   }
 
   // 设置键盘整体主题(键帽/底座/鼠标配色,深色猫种专属分支)
   public setTheme(deepHex: string, tintHex: string): void {
+    this.lastDeepHex = deepHex;
+    this.lastTintHex = tintHex;
     setKeyAtlasAccent(deepHex);
     this.sideColorOrange.set(deepHex);
     this.hitColor.set(deepHex);
     this.leftBtnMat.color.set(deepHex);
     this.rightBtnColor.set(tintHex);
     this.rightBtnMat.color.set(tintHex);
-    this.mouseSeamMat.color.set(deepHex).multiplyScalar(0.55);
-    this.wheelMat.color.set(deepHex).multiplyScalar(0.72);
+    this.applyMouseFestive();
     this.mouseSkirtMat.color.set(tintHex).lerp(new THREE.Color('#9db8d9'), 0.45);
     this.bodyWash.set(tintHex).lerp(new THREE.Color('#ffffff'), 0.72);
     if (this.styleIs3d) this.mouseBodyMat.color.copy(this.bodyWash);
