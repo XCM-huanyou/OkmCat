@@ -703,16 +703,17 @@ export class FurShaderSystem {
             jacket = (1.0 - smoothstep(jw * 0.92, jw, jang))
                    * smoothstep(0.18, 0.30, p.y)
                    * (1.0 - smoothstep(1.04, 1.18, p.y));
-            // 领口:衣料环颈一周至肩线,上沿金边收在颈根(参照唐装金领,上方露蓝颈)
+            // 领口:衣料环颈一周至肩后(上沿前低侧高弧线),金边收拢,上方露蓝颈
+            float topY = mix(1.32, 1.46, smoothstep(0.55, 1.20, jang));
             float collarBand = smoothstep(1.04, 1.12, p.y)
-                             * (1.0 - smoothstep(1.24, 1.32, p.y))
-                             * (1.0 - smoothstep(1.10, 1.42, jang));
+                             * (1.0 - smoothstep(topY - 0.08, topY, p.y))
+                             * (1.0 - smoothstep(1.30, 1.62, jang));
             jacket = max(jacket, collarBand);
             if (jacket > 0.001) {
-              // 门襟金线(前中)+ 盘扣
+              // 门襟金线(前中,穿过领口直至领边)+ 盘扣
               float placket = (1.0 - smoothstep(0.020, 0.055, jang))
                             * smoothstep(0.30, 0.42, p.y)
-                            * (1.0 - smoothstep(0.98, 1.08, p.y));
+                            * (1.0 - smoothstep(1.24, 1.30, p.y));
               float buttons = 0.0;
               buttons = max(buttons, 1.0 - smoothstep(0.028, 0.052, length(vec2(jang, p.y - 0.46))));
               buttons = max(buttons, 1.0 - smoothstep(0.028, 0.052, length(vec2(jang, p.y - 0.64))));
@@ -720,8 +721,8 @@ export class FurShaderSystem {
               // 下摆金边 + 领口金边
               float hem = smoothstep(0.34, 0.26, p.y) * smoothstep(0.16, 0.22, p.y);
               float collar = smoothstep(0.94, 1.04, p.y) * (1.0 - smoothstep(1.08, 1.16, p.y));
-              // 颈根金领边(横向一整圈,参照唐装领口)
-              float bandTop = collarBand * smoothstep(1.14, 1.20, p.y) * (1.0 - smoothstep(1.25, 1.30, p.y));
+              // 颈根金领边(沿上沿弧线一整圈,参照唐装领口)
+              float bandTop = collarBand * smoothstep(topY - 0.18, topY - 0.10, p.y) * (1.0 - smoothstep(topY - 0.04, topY + 0.02, p.y));
               jtrim = clamp(placket + buttons * step(0.02, placket) + hem + collar + bandTop, 0.0, 1.0) * jacket;
             }
           }
