@@ -35,6 +35,12 @@ const COLLAR_COLORS: Record<Exclude<CollarColorId, 'none'>, string> = {
   green: '#4fa368',
 };
 
+// 财神金链:链环几何(椭圆环)与双色金(交替营造环扣层次)
+const COLLAR_LINK_GEO = new THREE.TorusGeometry(0.05, 0.023, 8, 20);
+const CHAIN_GOLD_A = new THREE.MeshBasicMaterial({ color: '#f0c45a' });
+const CHAIN_GOLD_B = new THREE.MeshBasicMaterial({ color: '#d9a53a' });
+const CHAIN_Z_AXIS = new THREE.Vector3(0, 0, 1);
+
 const EYE_MAX_RX = 0.175;
 const EYE_MAX_RY = 0.160;
 const Z_SCALE = 0.82;
@@ -541,8 +547,9 @@ export class OkmCatEngine3D {
   private collarBand!: SimpleLimb3D;
   private bellHang!: THREE.Group;
   private collarGoldMode = false;
+  private readonly chainGroup = new THREE.Group();
 
-  // 项圈样式:财神爷大金圈(鎏金粗圈+大铃铛)或默认红色毛线项圈
+  // 项圈样式:财神爷金链(一环扣一环)或默认红色毛线项圈
   private applyCollarStyle(): void {
     const gold = this.collarGoldMode;
     this.collarMat.color.set(gold ? '#e2ac3c' : '#d9483b');
@@ -558,6 +565,10 @@ export class OkmCatEngine3D {
       },
       (t) => thick * (0.28 + 0.72 * smoothstep(0, 0.22, Math.min(t, 1 - t))),
     );
+    // 金链模式下隐藏光面带,显示链环
+    this.collarBand.fill.mesh.visible = !gold;
+    this.collarBand.caps.forEach((c) => (c.visible = !gold));
+    this.chainGroup.visible = gold;
     // 金圈更粗,铃铛相应前移并放大
     this.bellGroup.position.set(0, -0.012, (this.collarR + (gold ? 0.1 : 0.044)) * Z_SCALE);
     this.bellHang.scale.setScalar(gold ? 1.3 : 1);
@@ -931,6 +942,32 @@ export class OkmCatEngine3D {
       this.bellHang = hang;
       this.bellGroup.add(hang);
       this.bellGroup.position.set(0, -0.012, (this.collarR + 0.044) * Z_SCALE);
+    }
+    // 财神金链:一环扣一环,偶数环沿切向、奇数环沿径向,交替互锁
+    {
+      const N = 14;
+      const Rp = this.collarR + 0.012;
+      for (let i = 0; i < N; i++) {
+        const a = mix(-1.35, 1.35, (i + 0.5) / N);
+        const pos = new THREE.Vector3(
+          Math.sin(a) * Rp,
+          0.012 * (1 - Math.cos(a)),
+          Math.cos(a) * Rp * Z_SCALE,
+        );
+        const tan = new THREE.Vector3(
+          Math.cos(a),
+          0.012 * Math.sin(a),
+          -Math.sin(a) * Z_SCALE,
+        ).normalize();
+        const radial = new THREE.Vector3(Math.sin(a), 0, Math.cos(a)).normalize();
+        const link = new THREE.Mesh(COLLAR_LINK_GEO, i % 2 ? CHAIN_GOLD_A : CHAIN_GOLD_B);
+        link.position.copy(pos);
+        link.quaternion.setFromUnitVectors(CHAIN_Z_AXIS, i % 2 ? radial : tan);
+        link.scale.set(1, 1.45, 1);
+        this.chainGroup.add(link);
+      }
+      this.chainGroup.visible = false;
+      this.collarGroup.add(this.chainGroup);
     }
     this.collarGroup.add(this.bellGroup);
     this.collarGroup.visible = false;
