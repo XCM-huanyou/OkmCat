@@ -7,7 +7,7 @@ import type { CatSkinConfig } from '../../src/catSkins';
 export const BUILTIN_WEB_CATS: CatSkinConfig[] = [
   {
     id: 'ok-hesui',
-    name: 'OK贺年',
+    name: 'OK送喜',
     emoji: '🧧',
     builtin: true,
     // 形象沿用 OK蓝猫(蓝毛蓝点),穿唐装:正红外衣+金边盘扣,袖子套到手臂(参考贺年唐装风格)
