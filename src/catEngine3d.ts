@@ -1573,7 +1573,7 @@ export class OkmCatEngine3D {
   public setCatSkin(skin: CatSkinConfig): void {
     this.currentSkin = skin;
     // 穿唐装的猫:项圈下移至衣襟金领带中段,铃铛正好落在金色带上
-    this.collarY = skin.jacketColor ? 1.17 : 1.32;
+    this.collarY = skin.jacketColor ? 1.13 : 1.32;
     const p = resolveFurPalette3D(skin, this.renderStyle);
     this.currentPalette = p;
     this.furSystem.applyPalette(p, skin.spots || []);
