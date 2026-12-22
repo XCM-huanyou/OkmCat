@@ -696,16 +696,16 @@ export class FurShaderSystem {
             );
           }
 
-          // 唐装外套:衣身包裹躯干正面+两侧(肩→腰线),立领收拢颈根,金色门襟/盘扣/下摆/领口
+          // 唐装外套:衣身包裹躯干正面+两侧(肩→腰线),领口环于衣襟处,金色门襟/盘扣/下摆/领口
           if (uJacketAmt > 0.01) {
             float jang = abs(atan(p.x, p.z));
-            float jw = mix(1.80, 1.52, smoothstep(0.20, 1.20, p.y));
+            float jw = mix(1.80, 1.64, smoothstep(0.20, 1.20, p.y));
             jacket = (1.0 - smoothstep(jw * 0.92, jw, jang))
                    * smoothstep(0.18, 0.30, p.y)
                    * (1.0 - smoothstep(1.04, 1.18, p.y));
-            // 领口:衣料环颈一周至肩后(上沿前低侧高弧线),金边收拢,上方露蓝颈
-            float topY = mix(1.32, 1.46, smoothstep(0.55, 1.20, jang));
-            float collarBand = smoothstep(1.04, 1.12, p.y)
+            // 领口:衣料环颈一周至肩后(前低侧高弧线),红衣同色宽带收在衣襟领口处,上沿细金边
+            float topY = mix(1.22, 1.36, smoothstep(0.55, 1.20, jang));
+            float collarBand = smoothstep(0.98, 1.06, p.y)
                              * (1.0 - smoothstep(topY - 0.08, topY, p.y))
                              * (1.0 - smoothstep(1.30, 1.62, jang));
             jacket = max(jacket, collarBand);
@@ -713,7 +713,7 @@ export class FurShaderSystem {
               // 门襟金线(前中,穿过领口直至领边)+ 盘扣
               float placket = (1.0 - smoothstep(0.020, 0.055, jang))
                             * smoothstep(0.30, 0.42, p.y)
-                            * (1.0 - smoothstep(1.24, 1.30, p.y));
+                            * (1.0 - smoothstep(1.16, 1.22, p.y));
               float buttons = 0.0;
               buttons = max(buttons, 1.0 - smoothstep(0.028, 0.052, length(vec2(jang, p.y - 0.46))));
               buttons = max(buttons, 1.0 - smoothstep(0.028, 0.052, length(vec2(jang, p.y - 0.64))));
@@ -721,8 +721,8 @@ export class FurShaderSystem {
               // 下摆金边 + 领口金边
               float hem = smoothstep(0.34, 0.26, p.y) * smoothstep(0.16, 0.22, p.y);
               float collar = smoothstep(0.94, 1.04, p.y) * (1.0 - smoothstep(1.08, 1.16, p.y));
-              // 颈根金领边(沿上沿弧线一整圈,参照唐装领口)
-              float bandTop = collarBand * smoothstep(topY - 0.18, topY - 0.10, p.y) * (1.0 - smoothstep(topY - 0.04, topY + 0.02, p.y));
+              // 颈根金领边(沿上沿弧线一整圈,细边)
+              float bandTop = collarBand * smoothstep(topY - 0.14, topY - 0.08, p.y) * (1.0 - smoothstep(topY - 0.02, topY + 0.03, p.y));
               jtrim = clamp(placket + buttons * step(0.02, placket) + hem + collar + bandTop, 0.0, 1.0) * jacket;
             }
           }
