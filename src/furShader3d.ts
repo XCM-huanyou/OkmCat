@@ -703,10 +703,10 @@ export class FurShaderSystem {
             jacket = (1.0 - smoothstep(jw * 0.92, jw, jang))
                    * smoothstep(0.18, 0.30, p.y)
                    * (1.0 - smoothstep(1.04, 1.18, p.y));
-            // 立领:颈根一圈衣料向上收拢贴至下颌(上窄下宽梯形),盖住颈下蓝条
+            // 立领:颈根一圈衣料向上收拢贴至下颌,横向放宽越过颈侧直至肩线
             float collarBand = smoothstep(1.04, 1.12, p.y)
-                             * (1.0 - smoothstep(1.36, 1.48, p.y))
-                             * (1.0 - smoothstep(0.72, 1.05, jang));
+                             * (1.0 - smoothstep(1.38, 1.50, p.y))
+                             * (1.0 - smoothstep(1.10, 1.42, jang));
             jacket = max(jacket, collarBand);
             if (jacket > 0.001) {
               // 门襟金线(前中)+ 盘扣
@@ -721,7 +721,7 @@ export class FurShaderSystem {
               float hem = smoothstep(0.34, 0.26, p.y) * smoothstep(0.16, 0.22, p.y);
               float collar = smoothstep(0.94, 1.04, p.y) * (1.0 - smoothstep(1.08, 1.16, p.y));
               // 立领上沿金边
-              float bandTop = collarBand * smoothstep(1.28, 1.34, p.y) * (1.0 - smoothstep(1.38, 1.44, p.y));
+              float bandTop = collarBand * smoothstep(1.30, 1.36, p.y) * (1.0 - smoothstep(1.40, 1.46, p.y));
               jtrim = clamp(placket + buttons * step(0.02, placket) + hem + collar + bandTop, 0.0, 1.0) * jacket;
             }
           }
