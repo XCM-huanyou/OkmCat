@@ -419,6 +419,7 @@ export function resolveFurPalette3D(skin: CatSkinConfig, style: RenderStyle3D): 
         squintLine: skin.squintColor || '#282c36',
         eyeCatchlight: skin.eyeCatchlight !== false,
         showBrows: Boolean(skin.showBrows),
+        closedHappyEyes: Boolean(skin.closedHappyEyes),
         isDarkFur: isDark,
         lightContour: isDark ? null : skin.outlineColor || '#6b5e54',
         accent,
