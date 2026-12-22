@@ -347,7 +347,7 @@ function initPlayground(): void {
   });
 
   const KEYBOARD_BODY_THEME: Record<string, { deep: string; tint: string }> = {
-    'ok-hesui': { deep: '#8f1f18', tint: '#e05244' },
+    'ok-hesui': { deep: '#7e1812', tint: '#c62e24' },
     tuxedo: { deep: '#23262c', tint: '#7d838f' },
     siamese: { deep: '#4a382c', tint: '#f3eadb' },
     okpanda: { deep: '#2a2e33', tint: '#a8b0b8' },
@@ -376,6 +376,7 @@ function initPlayground(): void {
     const kbDeep = kbBody?.deep || activeSkin.accentSideColor || activeSkin.accentColor || '#1b62b8';
     const kbTint = kbBody?.tint || activeSkin.accentColor || '#2f8de8';
     engine3d.setKeyboardTheme(kbDeep, kbTint);
+    engine3d.setKeyboardDragon(activeSkin.id === 'ok-hesui');
   };
 
   const syncRenderEngine = () => {

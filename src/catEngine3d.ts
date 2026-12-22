@@ -1806,6 +1806,11 @@ export class OkmCatEngine3D {
     this.desk.setTheme(deepHex, tintHex);
   }
 
+  // 金红龙纹键盘模式(配唐装皮肤)
+  public setKeyboardDragon(on: boolean): void {
+    this.desk.setDragonMode(on);
+  }
+
   // 设置毛线球颜色(跟随项圈)
   public setYarnTheme(deepHex: string, tintHex: string): void {
     this.yarnBallMat.color.set(tintHex).lerp(new THREE.Color(deepHex), 0.35);

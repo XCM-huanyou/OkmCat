@@ -11,6 +11,79 @@ import {
 } from './keyboardLayout';
 import type { KeyboardOrientation } from './catEngine';
 
+// 金红龙纹键盘前面板纹理(红底金漆龙纹+祥云)
+function makeDragonApronTexture(): THREE.CanvasTexture {
+  const cv = document.createElement('canvas');
+  cv.width = 512;
+  cv.height = 96;
+  const g = cv.getContext('2d')!;
+  g.fillStyle = '#7e1812';
+  g.fillRect(0, 0, 512, 96);
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  // 龙身:S 形金漆
+  g.strokeStyle = '#e8b84b';
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(36, 62);
+  g.bezierCurveTo(120, 8, 196, 102, 276, 50);
+  g.bezierCurveTo(336, 12, 420, 72, 470, 42);
+  g.stroke();
+  // 背鳍
+  g.fillStyle = '#e8b84b';
+  for (const [x, y, r] of [
+    [104, 34, -0.5],
+    [188, 66, 0.45],
+    [296, 30, -0.45],
+    [392, 58, 0.5],
+  ] as const) {
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + 12 * Math.cos(r), y - 15);
+    g.lineTo(x + 18, y + 4);
+    g.closePath();
+    g.fill();
+  }
+  // 龙尾
+  g.beginPath();
+  g.moveTo(36, 62);
+  g.lineTo(18, 54);
+  g.lineTo(30, 70);
+  g.closePath();
+  g.fill();
+  // 龙头
+  g.beginPath();
+  g.arc(478, 40, 11, 0, Math.PI * 2);
+  g.fill();
+  g.lineWidth = 3.5;
+  g.beginPath();
+  g.moveTo(472, 31);
+  g.lineTo(464, 14);
+  g.stroke();
+  g.beginPath();
+  g.moveTo(483, 30);
+  g.lineTo(490, 13);
+  g.stroke();
+  g.beginPath();
+  g.arc(482, 37, 2, 0, Math.PI * 2);
+  g.fillStyle = '#7e1812';
+  g.fill();
+  // 祥云点缀
+  g.strokeStyle = '#c98f2e';
+  g.lineWidth = 2.5;
+  for (const cx of [70, 250, 430]) {
+    g.beginPath();
+    g.arc(cx, 18, 7, Math.PI * 0.5, Math.PI * 1.8);
+    g.stroke();
+    g.beginPath();
+    g.arc(cx + 10, 20, 5, Math.PI * 0.6, Math.PI * 1.9);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export class Spring1D {
   public x: number;
   public v = 0;
@@ -773,6 +846,14 @@ export class KeyboardAndMouse3D {
     this.rightBtnMat.color.set(rightHex);
   }
 
+  // 金红龙纹模式:键盘前面板绘金龙,配唐装皮肤
+  private dragonMode = false;
+  public setDragonMode(on: boolean): void {
+    if (this.dragonMode === on) return;
+    this.dragonMode = on;
+    this.rebuildBoard(this.layoutId, this.orientation);
+  }
+
   // 设置键盘整体主题(键帽/底座/鼠标配色,深色猫种专属分支)
   public setTheme(deepHex: string, tintHex: string): void {
     setKeyAtlasAccent(deepHex);
@@ -881,6 +962,19 @@ export class KeyboardAndMouse3D {
     const chassisMesh = new THREE.Mesh(chassisGeo, this.chassisMat);
     this.boardDisposables.push(chassisGeo);
     this.boardGroup.add(kbShadow, chassisMesh);
+
+    // 金红龙纹:前面板(面向镜头一侧)贴红底金龙纹
+    if (this.dragonMode) {
+      const apronGeo = new THREE.PlaneGeometry(W * 0.92, this.boardH * 0.8);
+      const apronTex = makeDragonApronTexture();
+      const apron = new THREE.Mesh(
+        apronGeo,
+        new THREE.MeshBasicMaterial({ map: apronTex }),
+      );
+      apron.position.set(0, this.boardH * 0.42, D / 2 + 0.004);
+      this.boardGroup.add(apron);
+      this.boardDisposables.push(apronGeo, apronTex);
+    }
 
     const keyCount = layout.keys.length;
     const atlas = getKeycapAtlas(layoutId, layout.keys, isCatFacing);

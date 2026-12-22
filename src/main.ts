@@ -291,6 +291,7 @@ function syncEngine3DState(): void {
   const kbDeep = kbBody?.deep || activeCat?.accentSideColor || activeCat?.accentColor || '#1b62b8';
   const kbTint = kbBody?.tint || activeCat?.accentColor || '#2f8de8';
   engine3d.setKeyboardTheme(kbDeep, kbTint);
+  engine3d.setKeyboardDragon(activeCat?.id === 'ok-hesui');
   engine3d.setYarnTheme(
     COLLAR_DEEP_MAP[collar] ?? COLLAR_DEEP_MAP.none,
     COLLAR_TINT_MAP[collar] ?? COLLAR_TINT_MAP.none,
@@ -299,7 +300,7 @@ function syncEngine3DState(): void {
 }
 
 const KEYBOARD_BODY_THEME: Record<string, { deep: string; tint: string }> = {
-  'ok-hesui': { deep: '#8f1f18', tint: '#e05244' },
+  'ok-hesui': { deep: '#7e1812', tint: '#c62e24' },
   tuxedo: { deep: '#23262c', tint: '#7d838f' },
   siamese: { deep: '#4a382c', tint: '#f3eadb' },
   okpanda: { deep: '#2a2e33', tint: '#a8b0b8' },
