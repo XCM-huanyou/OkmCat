@@ -696,11 +696,11 @@ export class FurShaderSystem {
             );
           }
 
-          // 唐装外套:衣身包裹正面躯干(肩→腰线),金色门襟/盘扣/下摆/领口
+          // 唐装外套:衣身包裹躯干正面+两侧(肩→腰线),金色门襟/盘扣/下摆/领口
           if (uJacketAmt > 0.01) {
             float jang = abs(atan(p.x, p.z));
-            float jw = mix(1.30, 1.02, smoothstep(0.20, 1.20, p.y));
-            jacket = (1.0 - smoothstep(jw * 0.90, jw, jang))
+            float jw = mix(1.80, 1.52, smoothstep(0.20, 1.20, p.y));
+            jacket = (1.0 - smoothstep(jw * 0.92, jw, jang))
                    * smoothstep(0.18, 0.30, p.y)
                    * (1.0 - smoothstep(1.04, 1.18, p.y));
             if (jacket > 0.001) {
