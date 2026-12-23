@@ -39,7 +39,12 @@ ready(function(){
     (function(){
       function getCookie(n){var m=document.cookie.match(new RegExp('(?:^|;\\s*)'+n+'=([^;]+)'));return m?decodeURIComponent(m[1]):null;}
       function mode(){var v=getCookie('mbt_theme_night');return v==='2'?'day':'night';}
-      function apply(){var d=mode()==='day';document.body.classList.toggle('day',d);
+      function apply(){var d=mode()==='day';
+        document.body.classList.toggle('day',d);
+        /* 与官方data-theme主题系统双向归一: 防官方脚本按localStorage/系统偏好强刷白昼 */
+        if(d){document.documentElement.setAttribute('data-theme','light');}
+        else{document.documentElement.removeAttribute('data-theme');}
+        try{localStorage.setItem('okmcat-theme',d?'light':'dark')}catch(e){}
         var th=document.querySelector('.okmcat-dn .th');if(th)th.textContent=d?'☀️':'🌙';}
       function setMode(m){document.cookie='mbt_theme_night='+(m==='day'?'2':'1')+';path=/;max-age=31536000';apply();}
       function mount(){
